@@ -4040,6 +4040,16 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
 **Rationale:** Reclaims ~7.3 GB of disk swap, clamps host RSS below 1.2 GB, prevents thermal and memory collisions during nightly maintenance, and preserves 60+ tok/s CUDA prefill velocity.
 
 ## [LAB-123] Heterogeneous Silicon Media Isolation & Dynamic DRM Alignment Standard
+
+## [LAB-126] Dual-Homed Network Precedence, AX210 Microcode Hangs & Powerline Jitter Mitigation Standard
+**Sprint:** Sprint 115.0 / Sprint 108.10 | **Status:** ACTIVE | **Code:** `HomeLabAI/docs/LAB_INFRASTRUCTURE.md:LAB-126`  
+**Tags:** `#networking`, `#dual_homed`, `#iwlwifi`, `#ax210`, `#route_metrics`, `#powerline_ethernet`, `[LAB-126]`, `[FEAT-665]`  
+**Pointers:**
+- **Infrastructure Architecture:** [`HomeLabAI/docs/LAB_INFRASTRUCTURE.md:LAB-126`](file:///home/jallred/Dev_Lab/HomeLabAI/docs/LAB_INFRASTRUCTURE.md)
+- **Historical Playbook Anchor:** [`Portfolio_Dev/docs/playbooks/OPENAGENT_HANDOVER_PLAYBOOK.md:Spr 108.10`](file:///home/jallred/Dev_Lab/Portfolio_Dev/docs/playbooks/OPENAGENT_HANDOVER_PLAYBOOK.md#L30)
+- **Modprobe Power Config:** `/etc/modprobe.d/iwlwifi.conf`
+**Rationale:** Establishes permanent operational guidance for Intel AX210 Wi-Fi card microcode hangs (`iwlwifi err=-5`). When Wi-Fi drops, the host falls back to high-jitter Ethernet over Powerline (`eno1`), which isolates the host from Node KENDER (`192.168.1.26`) and trips false 127.0.0.1 loopback failures during nightly accountability probes. Standardizes route metric precedence (Wi-Fi metric `100` vs Powerline metric `150`), `modprobe -r iwlmvm iwlwifi && modprobe iwlwifi` register resets, power management parameter clamps, and `linux-firmware` package hold recommendations.
+
 **Sprint:** Sprint 111.0
 **Status:** ACTIVE
 **Tags:** `#heterogeneous_silicon`, `#arc_b580`, `#intel_qsv`, `#jellyfin`, `#drm_node_enumeration`, `#vram_isolation`, `#zero_vram_impact`, `[LAB-122]`, `[FEAT-069]`, `[FEAT-427]`, `[BKM-024]`
@@ -4239,3 +4249,13 @@ First-run execution mandate requiring immediate end-to-end execution of modified
 - **Subconscious Dream Engine:** [`HomeLabAI/src/dream_cycle.py:81-99`](file:///home/jallred/Dev_Lab/HomeLabAI/src/dream_cycle.py#L81-L99)
 - **Round Table Delta Ledger:** [`Portfolio_Dev/field_notes/data/round_table_deltas.json`](file:///home/jallred/Dev_Lab/Portfolio_Dev/field_notes/data/round_table_deltas.json)
 **Rationale:** Subconscious dream passes (`[DREAM_PASS]`) emitted during nightly synthesis execute full multi-actor division of labor across Brain, Deep Thought, Pinky, and the Sovereign Critic. While `[INTERNAL]` and `[REFINE]` passes are isolated from conversational queues to avoid loops, `[DREAM_PASS]` is explicitly protected and un-gagged in the Foyer router queue drainer, guaranteeing that overnight synthesis deliberations are evaluated across the full actor cluster and recorded in the permanent Round Table latency ledger.
+
+### [FEAT-688] Asynchronous Pre-Triage Silicon Priming & Holistic Wake-on-LAN Pipeline
+**Sprint:** Sprint 114.0 | **Status:** ACTIVE | **Code:** `HomeLabAI/src/logic/cognitive_hub.py:step_pre_triage`, `HomeLabAI/src/infra/engine_client.py:wake_m5_air`  
+**Tags:** `[BKM-103]`, `[FEAT-500]`, `[FEAT-531]`, `[FEAT-586]`, `[FEAT-685]`, `[BKM-024]`, `[BKM-083]`  
+**Pointers:**
+- **Cognitive Pre-Triage Stage:** [`HomeLabAI/src/logic/cognitive_hub.py:step_pre_triage`](file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/cognitive_hub.py#L3405-L3422)
+- **Canonical Engine Client Wake:** [`HomeLabAI/src/infra/engine_client.py:wake_m5_air`](file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/engine_client.py#L22-L55)
+- **Speculative Triage Relay:** [`HomeLabAI/src/logic/speculative_triage.py:resolve_active_deep_thought_target`](file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/speculative_triage.py#L171-L203)
+- **Infrastructure Architecture:** [`HomeLabAI/docs/LAB_INFRASTRUCTURE.md:Node 3`](file:///home/jallred/Dev_Lab/HomeLabAI/docs/LAB_INFRASTRUCTURE.md#L30-L55)
+**Rationale:** Eliminates isolated script-level wake hacks and artificial sleep gates (such as the 6-second watchdog settle pause) by embedding Wake-on-LAN directly into the native query ingress lifecycle. In `step_pre_triage` (Stage 1), the engine fires an unacknowledged UDP broadcast Magic Packet to Apple Silicon (Node 3 / M5 Air) with a 30s rate-limiting throttle (`< 1ms` dispatch). Adheres strictly to the asynchronous, non-blocking invariant: turn execution does not wait for wake confirmation. While pre-triage (CLaRa-DNA vector search), speculative triage relay (Kender vs Local vLLM), and RAG retrieval execute across local and remote silicon, M5 Air completes macOS Dark Wake concurrently in the background. Downstream reasoning stages (Step 5 Deep Thought synthesis and Step 7 MLX Judge) opportunistically utilize the awakened silicon if ready, while the fast dual-check gate (`SOCKET_TIMEOUT_S = 0.2`) guarantees instantaneous fallback with zero added latency if M5 Air remains asleep.
