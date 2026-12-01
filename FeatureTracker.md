@@ -4042,7 +4042,7 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
 ## [LAB-123] Heterogeneous Silicon Media Isolation & Dynamic DRM Alignment Standard
 
 ## [LAB-126] Dual-Homed Network Precedence, AX210 Microcode Hangs & Powerline Jitter Mitigation Standard
-**Sprint:** Sprint 115.0 / Sprint 108.10 | **Status:** ACTIVE | **Code:** `HomeLabAI/docs/LAB_INFRASTRUCTURE.md:LAB-126`  
+**Sprint:** Sprint 115.0 / Sprint 108.10 | **Status:** ACTIVE | **Code:** [docs/LAB_INFRASTRUCTURE.md](https://github.com/kEnder242/HomeLabAI/blob/main/docs/LAB_INFRASTRUCTURE.md#L702)  
 **Tags:** `#networking`, `#dual_homed`, `#iwlwifi`, `#ax210`, `#route_metrics`, `#powerline_ethernet`, `[LAB-126]`, `[FEAT-665]`  
 **Pointers:**
 - **Infrastructure Architecture:** [`HomeLabAI/docs/LAB_INFRASTRUCTURE.md:LAB-126`](file:///home/jallred/Dev_Lab/HomeLabAI/docs/LAB_INFRASTRUCTURE.md)
@@ -4259,3 +4259,22 @@ First-run execution mandate requiring immediate end-to-end execution of modified
 - **Speculative Triage Relay:** [`HomeLabAI/src/logic/speculative_triage.py:resolve_active_deep_thought_target`](file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/speculative_triage.py#L171-L203)
 - **Infrastructure Architecture:** [`HomeLabAI/docs/LAB_INFRASTRUCTURE.md:Node 3`](file:///home/jallred/Dev_Lab/HomeLabAI/docs/LAB_INFRASTRUCTURE.md#L30-L55)
 **Rationale:** Eliminates isolated script-level wake hacks and artificial sleep gates (such as the 6-second watchdog settle pause) by embedding Wake-on-LAN directly into the native query ingress lifecycle. In `step_pre_triage` (Stage 1), the engine fires an unacknowledged UDP broadcast Magic Packet to Apple Silicon (Node 3 / M5 Air) with a 30s rate-limiting throttle (`< 1ms` dispatch). Adheres strictly to the asynchronous, non-blocking invariant: turn execution does not wait for wake confirmation. While pre-triage (CLaRa-DNA vector search), speculative triage relay (Kender vs Local vLLM), and RAG retrieval execute across local and remote silicon, M5 Air completes macOS Dark Wake concurrently in the background. Downstream reasoning stages (Step 5 Deep Thought synthesis and Step 7 MLX Judge) opportunistically utilize the awakened silicon if ready, while the fast dual-check gate (`SOCKET_TIMEOUT_S = 0.2`) guarantees instantaneous fallback with zero added latency if M5 Air remains asleep.
+
+
+### [FEAT-689] Single-Source Dirty-Lab State & Passive-Commit Reconciliation
+**Sprint:** Sprint 116.0 | **Status:** ACTIVE | **Code:** `HomeLabAI/src/infra/lab_dirty_state.py`  
+**Tags:** `[FEAT-524]`, `[FEAT-537]`, `[BKM-024]`, `[INS-047]`, `[LAB-119]`  
+**Pointers:**
+- **Canonical Helper:** [`HomeLabAI/src/infra/lab_dirty_state.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/lab_dirty_state.py)
+- **Git Reset Hook:** [`HomeLabAI/src/infra/git_reset_hook.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/git_reset_hook.py)
+- **Round Table Gate:** [`HomeLabAI/src/infra/probe_round_table_accountability.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/probe_round_table_accountability.py)
+- **Live Pytest Gate:** [`HomeLabAI/src/tests/conftest.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/tests/conftest.py)
+**Rationale:** Eliminates criteria drift across four separate dirty-lab evaluators by consolidating file classification and commit-drift evaluation into `lab_dirty_state.py`. Pure passive documentation/asset commits (`.md`, `.txt`, `.log`, `.html`, `.css`, `.svg`, images) fast-forward `boot_commit` cleanly without triggering false `DEGRADED (8/9)` bytecode failures, while all active code AND `config/*.json` mutations remain 100% hard-gated under `[BKM-024]`.
+
+### [FEAT-690] Two-Way Engine Liveness Probe & Watchdog Truth Gate
+**Sprint:** Sprint 116.0 | **Status:** ACTIVE | **Code:** `HomeLabAI/src/v5/ignition/manager.py:main_loop`, `HomeLabAI/src/infra/standalone_accountability_watchdog.py:check_foyer_and_vram`  
+**Tags:** `[FEAT-035]`, `[FEAT-125]`, `[FEAT-619]`, `[BKM-024]`, `[INS-010]`  
+**Pointers:**
+- **Ignition Liveness Loop:** [`HomeLabAI/src/v5/ignition/manager.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/v5/ignition/manager.py)
+- **Accountability Watchdog:** [`HomeLabAI/src/infra/standalone_accountability_watchdog.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/standalone_accountability_watchdog.py)
+**Rationale:** Closes the "Green-Lie Engine Blind Spot" where `IgnitionManager` never re-probed `:8088` after latching `OPERATIONAL` and the watchdog blindly trusted cached `engine_up: true`. Adds an `asyncio.Lock`-guarded, 3-miss (90s) debounced `:8088/v1/models` + cmdline-verified PID probe inside `main_loop()` (avoiding the Sprint 110 flapping-preemption trap) and an independent debounced `:8088` truth probe in the morning watchdog.

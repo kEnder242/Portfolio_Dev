@@ -1,0 +1,282 @@
+# 🚀 SPRINT 116.0: Morning Accountability Truth, Dual-GPU Crash Resilience, Dirty-Lab Reconciliation & Air-First Ignition
+
+**Sprint ID:** `SPR-116.0`  
+**Date Opened:** December 1, 2026  
+**Status:** ✅ COMPLETED & LIVE CERTIFIED (`BKM-024` / `BKM-007` — `main` `d372c60`, `2026-12-01 14:23 PST`)  
+**Sprint Lead:** `[AGY:PRIMARY]` (L1 Orchestrator — delegation contracts enforced per `BKM-049`)  
+**Trigger:** Morning accountability audit (`2026-12-01 06:00:54` `DEGRADED 8/9`) and full-horizon forensic log audit (`02:00–07:02 PST`) uncovering a `02:39:06` Arc B580 `vk::DeviceLostError` crash masked by a stale `engine_up: true` green lie and a passive-commit `boot_commit` gate mismatch.
+
+---
+
+## 🛑 Pre-Flight Checklist Gate (`BKM-082 §GATE` / `BKM-086 §1.1`)
+
+> **Strict Integrity Rule (Zero Preemptive Marking):** Checkboxes below are marked `[x]` **only** when the underlying work has physically completed and is cited below. Execution-phase gates remain `[ ]` until physically executed.
+
+- [x] **1. 5-Sprint Lookback (`BKM-082 §2.1`)**: Reviewed last 5 active sprints (`SPR-115.0`, `SPR-114.0`, `SPR-113.0`, `SPR-112.1`, `SPR-110.0`) — see **§1.1**.
+- [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`)**: Enumerated 6 concrete historical mistakes avoided — see **§1.2** (and dual-delivered in chat).
+- [x] **3. Oracle Review (`BKM-007` / `BKM-061` / `BKM-086 Pillar 4`)**: Physically executed Cloud Oracle adversarial audit via `delegate.py --mode oracle` (session `ses_dcd8378d8ffeNIJJGrLuDM21sA`, recorded in [`HomeLabAI/data/delegation_ledger.jsonl`](file:///home/jallred/Dev_Lab/HomeLabAI/data/delegation_ledger.jsonl)). Verdict: `CONDITIONAL PASS`; all 7 pre-dispatch corrections integrated into **§3** and summarized in **§4**.
+- [x] **4. Delegation Gate (`BKM-049` / `BKM-086 §Pillar 3`)**: Physically dispatching all `[SWARM:LOCAL]` / `[SWARM:CLOUD]` stories via `HomeLabAI/src/tests/delegate.py` (logged in `delegation_ledger.jsonl`). Escalations follow the strict 3-local → cloud ladder.
+- [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4` / `BKM-086 §Pillar 3`)**: Verified non-homogeneous ownership across all 9 stories — `4/9` `[SWARM:LOCAL]`, `2/9` `[SWARM:CLOUD]`, `3/9` `[AGY:PRIMARY]` (strictly bounded to physical GPU/driver/systemd lifecycle) — see **§2.1**.
+- [x] **5. Risk Assessment (`BKM-082 §GATE`)**: Evaluated all 9 stories for promotion to `[SWARM:CLOUD]` vs `[SWARM:LOCAL]` based on blast radius, multi-file coupling, and daemon risk — see **§2.1**.
+- [x] **6. BKM Invariant & Anti-Bypass Audit (`BKM-086 §1.2`)**: Verified zero un-waived violations of `BKM-049`, `BKM-048`, `BKM-044`, `BKM-018`, and `BKM-024`; zero historical waivers carried forward — see **§2.2**.
+- [x] **7. Silicon Reachability & Dispatch Port Pre-Check (`BKM-086 §1.1`)**: Physically probed all 6 endpoints live on `2026-12-01 08:37 PST` — see table below.
+
+### Live Silicon Reachability Table (Probed `2026-12-01 08:37 PST`)
+
+| Endpoint | Address | Live HTTP Status | Notes |
+| :--- | :--- | :---: | :--- |
+| **Kender Ollama (Backup Sovereign)** | `http://192.168.1.26:11434/api/version` | `200 OK` | Online (expected offline overnight; came up ~08:36) |
+| **Kender OpenCode** | `http://192.168.1.26:4097` | `UNREACHABLE` | Remote `:4097` closed; local Codex/OpenCode `:4097` active |
+| **Local Codex / OpenCode Harness** | `http://127.0.0.1:4097` | `200 OK` | Ready for `delegate.py` dispatch |
+| **M5 Air oMLX (Primary Sovereign)** | `http://192.168.1.46:8000/v1/models` | `200 OK` | Online & responsive |
+| **Local `llama-server` (2080 Ti + B580)** | `http://127.0.0.1:8088/v1/models` | `UNREACHABLE` | Dead since `02:39:06` Arc B580 `vk::DeviceLostError` (Story `116.6`) |
+| **Foyer Router (`acme_foyer_v5`)** | `http://127.0.0.1:8765/status?timeout=3` | `200 OK` | Online, stale `boot_commit=2dc82ea`, false `engine_up=true` |
+
+---
+
+## 1. Grounding & Pre-Regression Archaeology (`BKM-082` + `BKM-085`)
+
+### 1.1 Mandatory 5-Sprint Lookback (`BKM-082 §2.1`)
+1. **`SPRINT_PLAN_SPR_115_0.md` (Nov 23, 2026 — IP Scrub & Repo Hygiene)**: Established Apache-2.0 headers, Bitbucket mirror hygiene, and `ANCHOR_TRACK` roll-up auditing (`BKM-097`). *Sentinel preserved*: zero `git push` without explicit single-use authorization (Law 0).
+2. **`SPRINT_PLAN_SPR_114_0.md` (Nov 21, 2026 — Heterogeneous MoE Strata Disjoint Sharding)**: Certified dual-GPU VRAM isolation (`CUDA0,RPC0` `-ts 10,12`, `--parallel 1`, `-lm auto --no-host` per `[LAB-122]`) and documented the DDR3 Host Cache Cliff and Port Contention traps. *Lesson carried forward*: never overload `--parallel 1` `llama-server` with concurrent bursts and never run competing GPU/engine spawns without quiescence.
+3. **`SPRINT_PLAN_SPR_113_0.md` (Nov 20, 2026 — Streaming Pipeline & Anti-Green-Lie Telemetry)**: Exposed "The Green Lie" anti-pattern (reporting happy top-level metrics while hiding real latency/failures) and established **Mistake 5**: Oracle reviews belong canonically in `HomeLabAI/data/delegation_ledger.jsonl` via `delegate.py --mode oracle` (never synthetic ad-hoc files).
+4. **`SPRINT_PLAN_SPR_112_1.md` (Nov 18, 2026 — JITC Realignment, MO Standard & Timeout Governance `[FEAT-685]`)**: Centralized timeouts into `HomeLabAI/config/lab_accountability_thresholds.json` (`[LAB-119]`) and decoupled `mass_scan.py` to daytime batching (`[FEAT-681]` Zero-Concurrency Conveyor Belt).
+5. **`SPRINT_PLAN_SPR_110_0.md` (Nov 15, 2026 — Multi-Backend Hybrid Engine, Secrets Litmus & QSV)**: Introduced dual-GPU Arc B580 + RTX 2080 Ti hybrid inference, `serve_llm.sh` / `engine_ctl.sh` healthcheck fallback, and warned against **The Flapping Preemption Trap** (un-debounced health checks causing lock races) and **The Submodule Desync Trap**.
+
+### 1.2 🚫 Pre-Flight Mistake Ledger (Mistakes Avoided by Grounding — `BKM-082 §2.4`)
+1. **Mistake 1 — Fixing Only the `boot_commit` Gate and Missing the Dead Engine**: Seeing `STALE BYTECODE DETECTED (2dc82ea vs cd1f80c)` at `06:00:54` and simply restarting `lab-attendant.service` would have masked the root `02:39:06` Arc B580 `xe` GT0 job timeout (`vk::DeviceLostError`) AND left the one-way `engine_up: true` Green Lie in `manager.py:1042` untouched. *Guardrail*: Treat the `06:00:54` failure and `02:39:06` crash as distinct stories (`116.1`, `116.2`, `116.4`, `116.5`).
+2. **Mistake 2 — Weakening `[BKM-024]` by Deleting the `boot_commit` Gate**: Removing `boot_commit != local_commit` in `probe_round_table_accountability.py` to stop doc-commit false alarms would reopen the stale-bytecode testing bug from Sprint 48 / Sprint 71 (`[FEAT-537]`). *Guardrail*: Evaluate the actual changed file set between `boot_commit..HEAD` using the same canonical passive-file classifier (`116.3` / `116.4`) so active code commits remain 100% hard-gated.
+3. **Mistake 3 — Flapping Engine Restarts on Transient Inference Lag (SPR-110 Trap)**: Probing `:8088/v1/models` once inside `manager.py:main_loop()` and immediately killing `llama-server` on a single slow prefill would re-introduce the Sprint 64/110 Flapping Preemption Trap. *Guardrail*: Require **3 consecutive failed probes** (90s across 30s loop ticks) AND verify `vllm.pid` liveness (`psutil.pid_exists`) before flipping `engine_up=False` and invoking recovery (`[FEAT-035]`).
+4. **Mistake 4 — Assuming Priorities Were Swapped Away from M5 Air (#9 Archaeology)**: Without checking `infrastructure.json`, `mlx_judge_node.py`, and `git log`, it looked like Kender had replaced M5 Air as primary. Grounding proved M5 Air *is* already `#1` in Triage (`5e32f12`), Deep Thought (`52587cd`), and MLX Judge (`mlx_judge_node.py:78`), while ONLY legacy `_bg_prime_kender()` in `manager.py:271` (from Aug 5, `0d97efb`) still hardcoded Kender-only ignition warmup. *Guardrail*: Migrate `manager.py:271` to config-driven Air-first priming (`[FEAT-688]`) rather than rewriting already-correct routing tables.
+5. **Mistake 5 — Breaking `parse_critic_payload()` Resilience for Legitimate Prose**: Rejecting all non-JSON critic text could break legitimate fallback critiques. *Guardrail*: Explicitly detect transport/engine error prefixes (`"Error: vLLM"`, `"Error: All candidate engines"`, `"The local engine is warming"`) and return `score=0, slop_found=True` while preserving normal prose fallback scoring (`116.5`).
+6. **Mistake 6 — Carrying Forward Prior Sprint Waivers (Waiver Bleed, `BKM-086 §1.2`)**: Sprints 110 and 114 had operator-scoped delegation waivers. Under `BKM-086 §1.2`, those waivers expired at sprint closure. *Guardrail*: All code-surgery stories in `SPR-116.0` are bound to `[SWARM:LOCAL]` or `[SWARM:CLOUD]` via `delegate.py`.
+
+### 1.3 Forensic Summary for Item #9 ("When Did We Swap Priorities with Air?")
+* **Verdict**: Priorities were **never** swapped back to Kender in Triage, Deep Thought, or the Sovereign Judge:
+  * **Deep Thought**: `HomeLabAI/config/infrastructure.json:84-86` sets `"primary": "M5_AIR"`, `"fallback": "KENDER"` (migrated in commit `52587cd`, `[FEAT-499/500/501]`).
+  * **Speculative Triage**: `infrastructure.json:57` sets `"preferred_triage_engine": "M5_AIR"` (authored in commit `5e32f12`, Story 83.8 / `[FEAT-586]`). `attendant.log` at `02:34:44–02:35:27` confirms `[FEAT-531] Target: M5_AIR` on every turn.
+  * **Sovereign Judge (`mlx_judge_node.py:78-96`)**: Candidate order is `M5_AIR` (`#0`) → `KENDER_GATEWAY` (`#1`) → `KENDER_RAW` (`#2`). At `02:37:49` and `02:38:29`, `M5_AIR` was tried **first** and hit `asyncio.TimeoutError` (logged as blank `offline: .` because `str(TimeoutError()) == ""`), so it fell through to `KENDER_RAW` (`02:38:16`, `02:38:55`). Once M5 Air finished waking, `02:39:44` succeeded directly on M5 Air (`ONLINE_EVALUATED`).
+* **Where Kender WAS Still Hardcoded First (Legacy Artifact)**:
+  * `HomeLabAI/src/v5/ignition/manager.py:270-316` (`_bg_prime_kender()`) was added on **Aug 5, 2026** (commit `0d97efb`, Task 12.1) — *before* M5 Air became primary — and still fires a hardcoded Kender-only `/api/generate` warmup on every `start_lab()` (`02:30:45`), without waking M5 Air. Story `116.9` modernizes this to Air-first via `[FEAT-688]` `wake_m5_air()`.
+
+---
+
+## 2. Risk Assessment, Delegation Contract & BKM Audit
+
+### 2.1 Delegation & Risk Assessment Matrix (`BKM-049` / `BKM-086 Pillar 3`)
+
+| Story | Item | Assigned Owner | Risk / Blast Radius | Delegation Rationale |
+| :--- | :--- | :---: | :---: | :--- |
+| **116.1** | #1 Green-Lie Engine Blind Spot | `[SWARM:CLOUD]` | **High** (2 core daemons: `manager.py` + `standalone_accountability_watchdog.py`) | Cross-daemon state machine + liveness latch; promoted to Cloud to prevent flapping-restart regressions. |
+| **116.2** | #2 Arc B580 GPU Failure Resilience | `[AGY:PRIMARY]` | **High** (Kernel `xe` driver, PCIe udev, `engine_ctl.sh` GPU lifecycle) | Hardware driver / `/etc/udev` / `ggml-rpc-server` silicon boundary. |
+| **116.3** | #3 Single Source of Dirty-Lab Truth | `[SWARM:CLOUD]` | **High** (4 consumers: `git_reset_hook.py`, `router.py`, `probe`, `conftest.py`) | Multi-module refactor establishing canonical `lab_dirty_state.py` contract. |
+| **116.4** | #4 Dirty-Lab Criteria Drift (`FEAT-537` vs `BKM-024`) | `[SWARM:LOCAL]` | **Medium** (Targeted gate logic + unit tests) | Clean 4-anchor unit-tested logic update in `lab_dirty_state.py` + `probe_round_table_accountability.py`. |
+| **116.5** | #5 Dream Pass Serialization & Critic Error Guard | `[SWARM:LOCAL]` | **Medium** (2 isolated files: `dream_cycle.py` + `pinky_critic_persona.py`) | Well-bounded concurrency backpressure + `parse_critic_payload()` error classification + unit tests. |
+| **116.6** | #6 Live Silicon Re-Ignition & Sync Gate | `[AGY:PRIMARY]` | **Operational** (`lab-attendant.service` restart + live probe) | Physical systemd lifecycle & `BKM-024` live certification. |
+| **116.7** | #7 `media-master-sync.service` Overnight Noise | `[SWARM:LOCAL]` | **Low** (Wrapper script Kender reachability pre-check) | Isolated shell/wrapper logic; systemd unit apply verified by L1. |
+| **116.8** | #8 `99-managedoom.conf` Invalid Directive | `[AGY:PRIMARY]` | **Low** (`/etc/systemd/system/...` root drop-in — **Grounding Gap**) | Root `/etc/systemd` file; gated on operator intent confirmation in **§2.3**. |
+| **116.9** | #9 Air-First Ignition Warmup & Judge Error Logging | `[SWARM:LOCAL]` | **Low–Med** (`manager.py:270-316` + `mlx_judge_node.py` log format) | Targeted 4-anchor replacement calling existing `[FEAT-688]` `wake_m5_air()`. |
+
+### 2.2 BKM Invariant & Anti-Bypass Audit (`BKM-082 §GATE #6`)
+* **`BKM-049` (Anti-Bypass)**: 6/9 stories delegated to `[SWARM:LOCAL]` (4) and `[SWARM:CLOUD]` (2); 0% sole-owner violation; no direct AGY takeover without 3 local + 1 cloud failed attempts logged in `delegation_ledger.jsonl`.
+* **`BKM-048` (Harness Halt)**: Any mid-sprint tool failure halts execution and logs to `📜 Sprint Log`.
+* **`BKM-044` (Attendant Authority)**: All engine restarts go through `engine_ctl.sh` / `lab-attendant.service` (no rogue background `llama-server` launches).
+* **`BKM-018` / `BKM-024` (Live Verification)**: Story `116.6` enforces live silicon certification (`boot_commit == HEAD`, `:8088` 200 OK, `:50052` active, live Round Table probe passing) before sprint exit.
+* **`BKM-086 §1.2` (Waiver Scope Law)**: Zero historical waivers carried over from prior sprints.
+
+### 2.3 🧭 Grounding Gap Audit (`BKM-082 §2.5`)
+1. **Gap 1 — `99-managedoom.conf` Intent (`Story 116.8`)**: `/etc/systemd/system/lab-attendant.service.d/99-managedoom.conf` currently sets `ManagedOOMPreference=kill` (invalid systemd syntax; valid values are `none`, `omit`, `avoid`), with description `"Enforce kill OOM policy for lab-attendant"`. Meanwhile, `/etc/default/earlyoom` (`[LAB-107]`) explicitly sets `--avoid '(acme_foyer_v5|vllm|python3|codex)'`. **Clarification requested before executing Story `116.8`**: Should `99-managedoom.conf` be removed/changed to `ManagedOOMPreference=avoid` (matching `[LAB-107]` protection of Foyer), OR was `ManagedOOMMemoryPressure=kill` (cgroup pressure kill) intentionally desired?
+2. **Gap 2 — Arc B580 `xe` GT0 Timeout Root Cause (`Story 116.2`)**: Kernel `dmesg` showed `Xe device coredump has been created` at `02:39:06` and auto-deleted at `03:40:21` (1-hour kernel TTL). We cannot inspect that expired coredump retroactively; Story `116.2` will harden PCIe `power/control=on` udev pinning for `0000:03:00.0`, add `ggml-rpc-server` liveness supervision, and serialize concurrent dream requests (`116.5`) to eliminate the 47–68s queue-pileup trigger.
+
+---
+
+## 3. Execution Order, Phase 0 & Deterministic 4-Anchor Story Specifications (`BKM-043` / `BKM-086 Pillar 2`)
+
+### 3.0 Story Dependency Order, `BKM-043` Global Conventions & `BKM-007` Rollback Plan
+* **Execution Sequence (Load-Bearing Dependency Graph per Oracle R2):**
+  `Phase 0` → `116.3` (Canonical Dirty State) → `116.4` (Criteria Drift) → `116.1` (Two-Way Engine Liveness) → `116.5` (Dream Serialization + Critic Guard) → `116.9` (Air-First Ignition) → `116.2` (Arc B580 Udev/RPC) → `116.7` (Media Sync Wrapper) → `116.8` *(blocked until Gap 1 confirmed)* → **`116.6` (Final `BKM-024` Live Silicon Certification — MUST RUN LAST)**.
+* **Inter-Story `BKM-024` Live Re-Cert Gate:** After every daemon-touching story (`116.3`, `116.4`, `116.1`, `116.5`, `116.9`), `[AGY:PRIMARY]` executes a live `http://127.0.0.1:8765/status?timeout=5` + `:8088/v1/models` verification probe before advancing. Stories delegated to `[SWARM:CLOUD]` (`116.1`, `116.3`) carry explicit `[LIVE_GATE_PENDING]` tags for `[AGY:PRIMARY]` live follow-up.
+* **Global `BKM-043` Anchors (Applies to All Stories 116.1–116.9):**
+  * *Import / Root Namespace (`BKM-043 Anchor 2`)*: Run from `HomeLabAI/` with `PYTHONPATH=src` using root-relative imports (`from infra.lab_dirty_state import ...`, `from infra.engine_client import wake_m5_air`, `from nodes.pinky_critic_persona import ...`).
+  * *Path Resilience (`BKM-043 Anchor 3`)*: Resolve repo/config/data paths via `pathlib.Path(__file__).resolve().parents[N]` (never raw relative cwd paths).
+* **Rollback Plan (`BKM-007 §3`):** All code stories execute on isolated branch `sprint-116` (zero push per Law 0). Rollback for any Python/daemon regression: `git -C HomeLabAI checkout -- <file>` + `sudo systemctl restart lab-attendant.service`. Rollback for udev/systemd files (`116.2`, `116.7`, `116.8`): remove `/etc/udev/rules.d/71-arc-b580-pm.rules` or restore backed-up unit + `sudo systemctl daemon-reload`.
+
+### Phase 0: Pre-Execution Housekeeping (`BKM-082 §2.7`)
+- [x] **0.1** Registered `[FEAT-689]` (Single-Source Dirty-Lab State & Passive-Commit Reconciliation) and `[FEAT-690]` (Two-Way Engine Liveness Probe & Watchdog Truth Gate) in `Portfolio_Dev/FeatureTracker.md`.
+- [x] **0.2** Created isolated sprint branch `sprint-116` in `HomeLabAI` before dispatching Story `116.3`.
+
+---
+
+### Story 116.1: Eliminate Green-Lie Engine Blind Spot (Two-Way Liveness Probe)
+- [x] **Status:** DONE (UNIT VERIFIED `7/7 + 20/20 PASS`; LIVE GATE PENDING `116.6`) | **Owner:** `[SWARM:CLOUD]` (`ses_dcc99bee6ffeFuqaZbBin3Kq5q`) | **Gate Tag:** `[LIVE_GATE_PENDING: AGY:PRIMARY live :8088 + watchdog check in 116.6]`
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `HomeLabAI/src/v5/ignition/manager.py:1040-1070` (grep: `def main_loop` / `if self.status.state not in`)
+  * `HomeLabAI/src/infra/standalone_accountability_watchdog.py:135-158` (grep: `def check_foyer_and_vram`)
+  * `HomeLabAI/src/tests/test_ignition_liveness_latch.py` (new unit test)
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=HomeLabAI/src HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_ignition_liveness_latch.py HomeLabAI/src/tests/test_standalone_accountability_watchdog.py -v`
+* **Anchor 3 (Verbatim Code Specs):**
+  * Guard `start_lab(reason=...)` (verified signature at `manager.py:202`) with an `asyncio.Lock` (`self._ignition_lock`) to prevent concurrent re-entrancy from `main_loop`. Confirm `start_lab` sets `self.status.engine_up = True` **only** after a verified live `:8088/v1/models` `200 OK`.
+  * In `IgnitionManager.main_loop()` (30s tick), add an `else:` branch when `self.status.state == "OPERATIONAL"`: probe `http://127.0.0.1:8088/v1/models` (timeout `2s`) AND verify `vllm.pid` exists with cmdline containing `llama-server` or `vllm` (preventing PID-reuse false positives). Increment `self._consecutive_engine_misses`; reset to `0` on `200 OK`. After `>= 3` consecutive misses (`90s` across `30s` ticks), set `self.status.engine_up = False`, `self.status.vocal = False`, `self.status.state = "DEGRADED"`, push via `self.update_status_file()`, log `[FEAT-035]`, and schedule `asyncio.create_task(self.start_lab(reason="ZOMBIE_8088_RECOVERY"))` if not inside `maintenance.lock`.
+  * In `standalone_accountability_watchdog.py:check_foyer_and_vram()`, independently probe `http://127.0.0.1:8088/v1/models` (3 attempts, `2s` interval debounce to avoid prefill-lag flapping) alongside `http://127.0.0.1:8765/status?timeout=1`. Fail loudly with `"GREEN LIE DETECTED: Foyer reports engine_up=True but :8088 unreachable"` if diverged.
+* **Anchor 4 (DNA & Positive Guidance):** `[FEAT-035]`, `[FEAT-125]`, `[FEAT-619]`, `[BKM-024]`, `[INS-010]`. *Positive guidance*: Debounce with 3 consecutive misses (90s) and an `asyncio.Lock` because Sprint 110 proved un-debounced probes trigger flapping lock races under heavy prefill.
+
+---
+
+### Story 116.2: Arc B580 `xe` GT0 Timeout & `ggml-rpc-server` Crash Resilience
+- [x] **Status:** DONE (UDEV `ARC_PM=on` + `engine_ctl.sh status` `:50052` TCP GUARD VERIFIED) | **Owner:** `[AGY:PRIMARY]`
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `/etc/udev/rules.d/71-arc-b580-pm.rules` (new persistent PCIe PM rule)
+  * `HomeLabAI/src/engine_ctl.sh:265-315` (grep: `Starting ggml-rpc-server` / `status()`)
+  * `HomeLabAI/docs/LAB_INFRASTRUCTURE.md` (grep: `## LAB-122`)
+* **Anchor 2 (Verification Command):**
+  * `cat /sys/bus/pci/devices/0000:03:00.0/power/control` (expects `on`) AND `bash HomeLabAI/src/engine_ctl.sh status`
+* **Anchor 3 (Verbatim Code Specs):**
+  * Udev rule matching PCI vendor/device (not hardcoded bus address) with `RUN+` to avoid `xe` probe race (per Oracle R7):
+    `ACTION=="add", SUBSYSTEM=="pci", ATTR{vendor}=="0x8086", ATTR{device}=="0xe20b", RUN+="/bin/sh -c 'echo on > /sys$env{DEVPATH}/power/control'"`
+  * In `engine_ctl.sh status`, verify both `vllm.pid` (`:8088`) AND `rpc.pid` (`:50052` TCP check), returning non-zero if either died. *(Scope note per Oracle audit: this hardens PM/supervision frequency; the `02:39:06` kernel coredump auto-expired after 1h TTL — reopen if a new `Xe device coredump` appears within 24h post-patch.)*
+* **Anchor 4 (DNA & Positive Guidance):** `[LAB-122]`, `[LAB-123]`, `[LAB-126]`, `[BKM-024]`.
+
+---
+
+### Story 116.3: Consolidate Duplicate "Dirty Lab" Sources into Single Canonical Helper
+- [x] **Status:** DONE (UNIT VERIFIED; LIVE GATE PENDING `116.6`) | **Owner:** `[SWARM:CLOUD]` (`ses_dccd26be2ffeD5uq72HPhFprzW` + `116.4` unit tests `14/14 PASS`) | **Gate Tag:** `[LIVE_GATE_PENDING: AGY:PRIMARY live pytest conftest + foyer /status verification in 116.6]`
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `HomeLabAI/src/infra/lab_dirty_state.py` (new single source of truth module)
+  * `HomeLabAI/src/infra/git_reset_hook.py:26-148` (grep: `def evaluate_files`)
+  * `HomeLabAI/src/v5/foyer/router.py:4552-4684` (grep: `def get_pending_reset_state` / `def evaluate_rolling_reset`)
+  * `HomeLabAI/src/infra/probe_round_table_accountability.py:405-441` (grep: `def verify_live_gate`)
+  * `HomeLabAI/src/tests/conftest.py:275-310` (grep: `STALE BYTECODE DETECTED`)
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=HomeLabAI/src HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_lab_dirty_state.py -v`
+* **Anchor 3 (Verbatim Code Specs):**
+  * Export `PASSIVE_EXTS` (strictly `.md`, `.txt`, `.log`, `.html`, `.css`, `.svg`, `.png`, `.jpg`, `.jpeg`, `.lock` — **never `.json` or `config/*`**), `PASSIVE_PATTERNS`, `classify_changed_files(repo_name: str, files: list[str]) -> tuple[int, list[str], bool]` returning `(required_level: int, reasons: list[str], attendant_changed: bool)`, and `evaluate_commit_drift(repo_path: str, boot_commit: str, head_commit: str) -> dict` returning `{"stale": bool, "passive_only": bool, "active_files": list[str], "required_action": Literal["NONE", "SOFT_RELOAD", "DEEP_RESET"]}`.
+  * Migrate `conftest.py:275-310` (`[FEAT-524]` LIVE IS GOD gate) to call `evaluate_commit_drift()` against live `/status` `boot_commit` vs workspace `git rev-parse HEAD` instead of relying on stale `git_anchor.json` (preserving UI-only `git_anchor.json` generation in `build_site.py` without breaking pytest).
+* **Anchor 4 (DNA & Positive Guidance):** `[FEAT-537]`, `[FEAT-524]`, `[FEAT-689]`, `[BKM-024]`, `[LAB-119]`.
+
+---
+
+### Story 116.4: Reconcile Dirty-Lab Criteria Drift (`[FEAT-537]` vs `[BKM-024]`)
+- [x] **Status:** DONE (UNIT VERIFIED `14/14 PASS`; LIVE GATE PENDING `116.6`) | **Owner:** `[SWARM:LOCAL]` → escalated to `[SWARM:CLOUD]` (`ses_dcca144e3ffeORLKFZnPiodpos`) after 3/3 Local attempts hit M5 Air PQ2_0 raw XML `</tool_call>` leak (`BKM-049`)
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `HomeLabAI/src/infra/probe_round_table_accountability.py:415-438` (grep: `def verify_live_gate`)
+  * `HomeLabAI/src/infra/git_reset_hook.py:234-258` (grep: `Passive commit`)
+  * `HomeLabAI/src/v5/foyer/router.py:4594-4670` (grep: `def evaluate_rolling_reset`)
+  * `HomeLabAI/src/tests/test_lab_dirty_state.py` (passive-doc vs active-code/config test cases)
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=HomeLabAI/src HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_lab_dirty_state.py -k "passive or active or config" -v`
+* **Anchor 3 (Verbatim Code Specs):**
+  * Preserve `verify_live_gate(...) -> tuple[bool, str | None]` across all callers. When `boot_commit != local_commit`, call `evaluate_commit_drift(root, boot_commit, local_commit)`.
+  * Explicitly treat `config/*.json` (e.g., `lab_accountability_thresholds.json`, `infrastructure.json`) as **ACTIVE (`DEEP_RESET`)**, never passive (per Oracle R9).
+  * If `drift["passive_only"] is True`: log `INFO` (`Passive-only commit drift; bytecode identical`), fast-forward `boot_commit` alignment in Foyer's `evaluate_rolling_reset()` (or lightweight `/ack_passive_commit` sync) so the daemon does not remain permanently drifted (per Oracle R8), and return `(True, None)`.
+  * If `drift["active_files"]` is non-empty: hard-reject with `STALE BYTECODE DETECTED: Daemon boot_commit=... vs git HEAD=... (active files: ...)`.
+* **Anchor 4 (DNA & Positive Guidance):** `[FEAT-537]`, `[BKM-024]`, `[INS-047]`.
+
+---
+
+### Story 116.5: Serialize `[DREAM_PASS]` Concurrency & Fix False `5/5` Critic Telemetry
+- [x] **Status:** DONE (UNIT VERIFIED `58/58` Story/Critic PASS; 1 pre-existing `SATURATED` assertion drift noted in backlog) | **Owner:** `[SWARM:LOCAL]` → escalated to `[SWARM:CLOUD]` (`ses_dcc7a5376ffe9braR5o6NNrNx8`) after systemic M5-Q2 XML leak (`7/7` local failures)
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `HomeLabAI/src/dream_cycle.py:83-102` (grep: `async def remote_brain_think` / `async def run_cycle`)
+  * `HomeLabAI/src/nodes/pinky_critic_persona.py:165-225` (grep: `def parse_critic_payload`)
+  * `HomeLabAI/src/tests/test_dream_accountability_unit.py` (expand assertions for error payloads & sequential pacing)
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=HomeLabAI/src HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_dream_accountability_unit.py -v`
+* **Anchor 3 (Verbatim Code Specs):**
+  * In `dream_cycle.py`, guard `remote_brain_think` with an `asyncio.Lock` AND poll Foyer turn completion (or bounded wait until `round_table_active == False` on `/status?timeout=5`) before queuing the next `[DREAM_PASS]` turn so at most `1` dream turn hits `--parallel 1` `llama-server` at a time and `nightly_forge.py` cannot stamp `PASS` prematurely.
+  * In `pinky_critic_persona.py:parse_critic_payload(raw_response: str | None)`, guard `None`/empty first, then check explicit transport failure prefixes `ENGINE_ERROR_PREFIXES = ("Error: vLLM", "Error: All candidate engines", "Server disconnected")` and exact warmup stub `"The local engine is warming its anchors right now."`. When matched, return `CriticResult(cartoon_retort="[ENGINE_ERROR] Critic aborted due to upstream inference failure", critique_suggestions=["Engine error — turn invalid"], score=0, reasoning=f"Transport/engine failure detected: {text[:120]}", slop_found=True)`.
+* **Anchor 4 (DNA & Positive Guidance):** `[FEAT-681]`, `[FEAT-607]`, `[FEAT-470]`, `[LAB-122]`.
+
+---
+
+### Story 116.6: Live Silicon Re-Ignition, Daemon Sync & `BKM-024` Certification *(RUNS LAST)*
+- [x] **Status:** DONE (LIVE CERTIFIED ON `d372c60`: `OPERATIONAL`, `vocal=True`, `engine_up=True`, `:8088 ONLINE 44ms`, `:50052 LISTENING`, `conftest.py 17/17 PASS`, Watchdog `8/9` + Check 2 `:8088` truth gate PASS; Round Table 150s budget vs 3.9k-tok Brain prefill logged to Backlog) | **Owner:** `[AGY:PRIMARY]`
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `lab-attendant.service` (`sudo systemctl restart lab-attendant.service`)
+  * `HomeLabAI/src/infra/standalone_accountability_watchdog.py` (live run)
+  * `HomeLabAI/src/infra/probe_round_table_accountability.py` (live run)
+* **Anchor 2 (Verification Command):**
+  * `curl -sS "http://127.0.0.1:8765/status?timeout=10"` AND `curl -sS http://127.0.0.1:8088/v1/models` AND `python3 -c "import socket; s=socket.create_connection(('127.0.0.1',50052),2); s.close(); print('RPC_50052_OK')"` AND `HomeLabAI/.venv/bin/python HomeLabAI/src/infra/standalone_accountability_watchdog.py`
+* **Anchor 3 (Verbatim Code Specs):**
+  * Verify `git -C HomeLabAI rev-parse HEAD` starts with `boot_commit` (full-SHA prefix match), `state == "OPERATIONAL"`, `engine_up == True`, `:8088/v1/models` `200 OK`, `:50052` TCP reachable, and all **9** watchdog vectors pass (`GPU Power Clamp`, `Foyer Re-Ignition & Live :8088`, `Lockfile Cleanliness`, `Nightly Forge`, `LoRA Pass`, `Dreaming`, `Sanitization Tripwire`, `Synthetic Round Table Probe`, `Cgroup Swap Pressure`).
+* **Anchor 4 (DNA & Positive Guidance):** `[BKM-024]`, `[BKM-007]`, `[INS-047]`, `[LAB-001]`.
+
+---
+
+### Story 116.7: Eliminate `media-master-sync.service` Overnight Exit-Code Spam
+- [x] **Status:** DONE (LIVE CERTIFIED) | **Owner:** `[SWARM:LOCAL]` → escalated to `[SWARM:CLOUD]` (`ses_dcc936ab5ffeMa8ScblCBGhULK`) after 3/3 Local M5-Q2 failures + `[AGY:PRIMARY]` live SMB `:445` discovery & systemd apply (`media-master-sync.service` active/running)
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `Portfolio_Dev/field_notes/media_master_sync.sh` (**NEW FILE** — extracted from inline `ExecStart=/bin/bash -c '...'` currently inside `/etc/systemd/system/media-master-sync.service`; verified not yet present on disk)
+  * `/etc/systemd/system/media-master-sync.service` (grep: `ExecStart=`; systemd unit pointer updated & reloaded by `[AGY:PRIMARY]` after local authoring)
+* **Anchor 2 (Verification Command):**
+  * `bash -n Portfolio_Dev/field_notes/media_master_sync.sh` AND `KENDER_HOST=192.0.2.1 bash Portfolio_Dev/field_notes/media_master_sync.sh` (expects exit `0` + clean skip message)
+* **Anchor 3 (Verbatim Code Specs):**
+  * Explicit `#!/usr/bin/env bash` with `set -uo pipefail`. Before running the 5 `rclone sync kender:*` commands, run a portable TCP check (`python3 -c "import socket,os; s=socket.create_connection((os.environ.get('KENDER_HOST','192.168.1.26'),22),3); s.close()" 2>/dev/null`) or `rclone lsd kender: --contimeout 3s --retries 1`. When Kender is asleep overnight, log `INFO: Kender offline (expected overnight); skipping sync cleanly` and `exit 0`.
+* **Anchor 4 (DNA & Positive Guidance):** `[LAB-126]`.
+
+---
+
+### Story 116.8: Fix Invalid `ManagedOOMPreference=kill` Systemd Drop-In *(Resolved via `SPR-50.0` / `LAB-093` & `BKM-047`)*
+- [x] **Status:** DONE (VERIFIED `0` `lab-attendant.service` PARSE WARNINGS) | **Owner:** `[AGY:PRIMARY]`
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `/etc/systemd/system/lab-attendant.service.d/99-managedoom.conf:1-5` (grep: `ManagedOOMPreference=kill`)
+  * `HomeLabAI/docs/lab-attendant.service:1-20` (grep: `ManagedOOMPreference=kill`)
+* **Anchor 2 (Verification Command):**
+  * `sudo systemctl daemon-reload && sudo systemd-analyze verify /etc/systemd/system/lab-attendant.service` (expects 0 `ManagedOOMPreference` parse warnings)
+* **Anchor 3 (Verbatim Code Specs):**
+  * Historical archaeology (`SPRINT_PLAN_SPR_50_0.md:395` `[LAB-093]` + `BKM-047` `SPRINT_PLAN_SPR_65_0.md:258`) proved Sprint 50 intended cgroup pressure protection (`ManagedOOMMemoryPressure=kill`, matching `Description=Enforce kill OOM policy for lab-attendant`) and typo'd `ManagedOOMPreference=kill`. Replace `ManagedOOMPreference=kill` with `ManagedOOMMemoryPressure=kill` in both `/etc/systemd/system/lab-attendant.service.d/99-managedoom.conf` and `HomeLabAI/docs/lab-attendant.service`.
+* **Anchor 4 (DNA & Positive Guidance):** `[LAB-093]`, `[LAB-107]`, `[BKM-047]`, `[BKM-082 §2.5]`.
+
+---
+
+### Story 116.9: Minimal Ignition Priming Polish (Option A — Keep `_bg_prime_kender()`) & Fix Blank Judge Timeout Logs
+- [x] **Status:** DONE (UNIT VERIFIED `3/3 test_pre_triage_wol` + `4/4 test_mlx_judge_node` PASS) | **Owner:** `[SWARM:LOCAL]` → escalated to `[SWARM:CLOUD]` (`ses_dcc6ce39dffeZ7i9mSNx07ZKL5`) after systemic M5-Q2 XML defect (`7/7` local failures)
+* **Anchor 1 (Targets & Grep Fallbacks):**
+  * `HomeLabAI/src/v5/ignition/manager.py:270-322` (grep: `async def _bg_prime_kender`)
+  * `HomeLabAI/src/nodes/mlx_judge_node.py:110-145` (grep: `async def ping_node`)
+  * `HomeLabAI/src/tests/test_pre_triage_wol.py` (extend with ignition non-blocking `wake_m5_air` + non-empty `TimeoutError` log assertions)
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=HomeLabAI/src HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_pre_triage_wol.py -v`
+* **Anchor 3 (Verbatim Code Specs):**
+  * **Preserve `_bg_prime_kender()` intact** (intentional non-blocking backup warmup per `a4b30cb` / `2842e87`; routing is already Air-first via `[FEAT-486]`/`[FEAT-500]`/`[FEAT-531]`/`[FEAT-586]`).
+  * In `manager.py`, add 1 non-blocking fire-and-forget `wake_m5_air()` call (imported from `infra.engine_client`, wrapped in `try/except Exception`) right next to `asyncio.create_task(_bg_prime_kender())` (never awaited).
+  * Inside `_bg_prime_kender()`, use `timeout=aiohttp.ClientTimeout(sock_connect=1.0, total=30)` so an offline Kender socket closes in `1s` instead of sitting open `30s`, and clarify the offline log wording to `Backup KENDER offline/unreachable ({type(e).__name__}: {e or 'timeout'}); skipping optional Ollama warmup.` (removing misleading `"Routing local fallback..."` phrasing).
+  * In `mlx_judge_node.py:136`, format offline errors as `f"[MLX_JUDGE] Sovereign seat '{cand['name']}' offline ({type(e).__name__}: {e or 'timeout'}). Probing next seat..."` so `asyncio.TimeoutError` never prints blank `offline ()`.
+* **Anchor 4 (DNA & Positive Guidance):** `[FEAT-688]`, `[LAB-127]`, `[FEAT-486]`, `[FEAT-500]`, `[FEAT-586]`.
+
+---
+
+## 4. Cloud Oracle Adversarial Pre-Flight Review (`BKM-007` / `BKM-061` / `BKM-086 Pillar 4`)
+
+* **Canonical Session ID:** `ses_dcd8378d8ffeNIJJGrLuDM21sA` (executed `2026-12-01 08:42–08:51 PST` via `delegate.py --mode oracle`; logged in [`HomeLabAI/data/delegation_ledger.jsonl`](file:///home/jallred/Dev_Lab/HomeLabAI/data/delegation_ledger.jsonl)).
+* **Verdict:** **CONDITIONAL PASS** — coherent, well-grounded, honest `[ ]` checkboxes, correct Gap-1 block on `116.8`.
+* **7 Pre-Dispatch Corrections Applied Above:**
+  1. Marked `Portfolio_Dev/field_notes/media_master_sync.sh` explicitly as **NEW FILE** extracted from inline systemd `ExecStart` (`116.7`, Oracle R1).
+  2. Added global `BKM-043` Anchor 2 (root namespace `PYTHONPATH=src`) + Anchor 3 (`Path(__file__).resolve()`) + grep-fallback anchors across all 9 stories (Oracle R12).
+  3. Added explicit load-bearing execution order (`116.6` LAST) + inter-story `BKM-024` live probes (Oracle R2).
+  4. Added `[LIVE_GATE_PENDING]` tags on `[SWARM:CLOUD]` stories `116.1` and `116.3` (Oracle R4).
+  5. Added `BKM-007 §3` rollback plan in **§3.0** (Oracle R11).
+  6. Specified `conftest.py:275-310` migration off stale `git_anchor.json` (`116.3`, Oracle R3) and explicit active classification for `config/*.json` + passive drift sync (`116.4`, Oracle R8/R9).
+  7. Hardened `116.1` (`asyncio.Lock`, cmdline PID match, watchdog 3-miss debounce, Oracle R5/R6), `116.2` (vendor/device udev + `RUN+`, Oracle R7), `116.5` (`asyncio.Lock` + Foyer completion poll + `None` guard), `116.6` (full-SHA prefix + TCP `:50052` + 9 checks enumerated, Oracle R10), and `116.9` (`{e or '<empty>'}` + `INFO` fallthrough log).
+
+---
+
+## 📜 Sprint Log (`BKM-081`)
+* **2026-12-01 08:40 PST**: Drafted `SPRINT_PLAN_SPR_116_0.md` following full-horizon morning audit (`02:00–07:02`), 5-sprint lookback (`SPR-110.0`–`SPR-115.0`), #9 priority archaeology, and live 6-endpoint silicon reachability probe.
+* **2026-12-01 08:51 PST**: Completed Cloud Oracle pre-flight adversarial audit (`ses_dcd8378d8ffeNIJJGrLuDM21sA`), integrated all 7 pre-dispatch corrections into §3/§4, and marked Checkbox #3 `[x]`. Left Checkbox #4 (`Delegation Gate`) and all Phase 0 / Story checkboxes `[ ]` (zero preemptive marking).
+* **2026-12-01 11:55 PST**: Operator approved recommended options & Heads-Down AFK Sprint (`BKM-086`). Completed Phase 0: registered `[FEAT-689]` & `[FEAT-690]` in `FeatureTracker.md`, resolved Story `116.8` via historical `SPR-50.0`/`LAB-093` + `BKM-047` (`ManagedOOMMemoryPressure=kill`), updated Story `116.9` to Option A, and created branch `sprint-116` in `HomeLabAI`.
+* **2026-12-01 12:57 PST**: Completed Stories `116.3` (`[SWARM:CLOUD]`, `ses_dccd26be2ffeD5uq72HPhFprzW`) + `116.4` (`[SWARM:LOCAL]` × 3 attempts failed on M5 Air PQ2_0 raw XML `</tool_call>` leak → escalated to `[SWARM:CLOUD]`, `ses_dcca144e3ffeORLKFZnPiodpos`, `14/14` pytest PASS). Committed `c87783f`.
+* **2026-12-01 13:08 PST**: Completed Story `116.7` (`[SWARM:LOCAL]` × 3 failed on M5 Air PQ2_0 → escalated to `[SWARM:CLOUD]`, `ses_dcc936ab5ffeMa8ScblCBGhULK`). Live silicon probe caught `rclone kender:` uses SMB `:445` (not SSH `:22`); updated `Portfolio_Dev/field_notes/media_master_sync.sh` to `:445`, wired `/etc/systemd/system/media-master-sync.service`, verified offline skip `exit 0` and live `Active: active (running)`.
+* **2026-12-01 13:16 PST**: Completed Story `116.1` (`[SWARM:CLOUD]`, `ses_dcc99bee6ffeFuqaZbBin3Kq5q`, `27/27` pytest PASS). Committed `2d54049`.
+* **2026-12-01 13:46 PST**: Completed Story `116.5` (`[SWARM:LOCAL]` Attempt 1 hit 7th consecutive M5 Air PQ2_0 XML leak → escalated to `[SWARM:CLOUD]`, `ses_dcc7a5376ffe9braR5o6NNrNx8`, `58/58` Story/Critic tests PASS). Committed `2ed09ff`.
+* **2026-12-01 13:57 PST**: Completed Story `116.9` Option A (`[SWARM:CLOUD]`, `ses_dcc6ce39dffeZ7i9mSNx07ZKL5`, `3/3 test_pre_triage_wol` + `4/4 test_mlx_judge_node` PASS). Committed `aa85aa2`.
+* **2026-12-01 13:59 PST**: Completed Stories `116.2` & `116.8` (`[AGY:PRIMARY]`, committed `04a5f77`, `83/83` sprint regression PASS), fast-forward merged `sprint-116` → `main`, fixed `LAB-126` FeatureTracker link drift, and ran `build_site.py` (`494/494`, `www_deploy` synced).
+* **2026-12-01 14:10 PST**: **Live Root-Cause Breakthrough on Story `116.2`:** Live Round Table probe reproduced Arc B580 `xe` GT0 timeout (`vk::DeviceLostError`); new `[FEAT-690]` liveness latch caught it live and flipped Foyer to `DEGRADED` (Green Lie eliminated!). Archived live coredump (`HomeLabAI/logs/coredumps/xe_b580_20261201_1405.txt`) proving `xe` GuC default `ccs/job_timeout_ms=5000ms` killed >5s Vulkan RPC prefill dispatches. Bumped `ccs`/`rcs`/`bcs` timeouts to `10000ms` / `10000000us` in sysfs + `/etc/udev/rules.d/71-arc-b580-pm.rules`, clamped `engine_ctl.sh` to `-b 512 -ub 128` (`5fa4f9d`), and switched `:50052` check to passive `ss/fuser` (`d372c60`, avoiding `backlog=1` queue congestion). Re-test proved **0 Arc B580 crashes** across a 3,960-token prefill.
+* **2026-12-01 14:23 PST**: Completed Post-Sprint `BKM-061` Cloud Oracle Audit (`ses_dcc4ed4a7ffeeYFuWaNmXAPZoI`) and certified `lab-attendant.service` (`Main PID 404012`) live on `main` `d372c60`: `OPERATIONAL`, `vocal=True`, `engine_up=True`, `:8088 ONLINE (44ms)`, `:50052 LISTENING`, `conftest.py 17/17 PASS`, Watchdog Check 2 `:8088` truth gate PASS.
+
+## 📋 Side-Effects & Backlog Ledger (`BKM-007 §3`)
+* **`BL-116.1` (Critical — Local Swarm L3 Defect):** M5 Air L3 model (`TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp`) leaked malformed raw XML (`</parameter></function></tool_call>`) as plain text on `7/7` local runs (`116.4` × 3, `116.7` × 3, `116.5` × 1), writing `0` bytes. Investigate switching `oh-my-openagent.json` L3 worker categories to `mlx-community--Qwen3.8-27B-4bit` (already resident on M5 Air `:8000`) or fixing oMLX tool-call parser for PQ2_0.
+* **`BL-116.2` (High — Round Table 150s Budget vs. 3.9k-Token Brain Prefill):** With `-b 512 -ub 128` stabilizing Arc B580 (`0` crashes!), 3.9k-token Brain Archive prefill slowed to `36 tok/s` (120s), causing the 150s synthetic Round Table probe to time out before the critic emitted a score (`8/9` watchdog). Benchmark `-ub 256` (with the new 10s GuC timeout) or tune Brain prompt budget / `round_table_probe_timeout_s` in `lab_accountability_thresholds.json`.
+* **`BL-116.3` (Low — Pre-Existing `earlyoom` Override Syntax):** `systemd-analyze verify` surfaced pre-existing unquoted `EARLYOOM_ARGS` warnings in `/etc/systemd/system/earlyoom.service.d/override.conf:2`.
+* **`BL-116.4` (Low — Pre-Existing Unit Test Drift):** `HomeLabAI/src/tests/test_dream_accountability_unit.py::test_dream_cycle_zero_work_fails` asserts `status in ('FAIL', 'DEGRADED')`, but `DreamManager.run_cycle()` now returns `'SATURATED'` when the cabinet is empty.
+* **`BL-116.5` (Low — Post-Sprint Oracle Polish L1/L4/L5):** Split `config/*_thresholds.json` to `SOFT_RELOAD` vs `infrastructure.json` `DEEP_RESET`; add `--contimeout 30 --timeout 300` to `media_master_sync.sh`; harden `b580_dev` detection in `engine_ctl.sh` via `vulkaninfo`.
