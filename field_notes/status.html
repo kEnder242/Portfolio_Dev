@@ -28,7 +28,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Lab Status | Jason Allred</title>
-    <link rel="stylesheet" href="style.css?v=9855deef">
+    <link rel="stylesheet" href="style.css?v=eee4fd93">
     <style>
         .vitals-grid {
             display: grid;
@@ -300,7 +300,7 @@
 </main>
 
     <script src="assets/marked.min.js"></script>
-    <script src="mission-control.js?v=8fef985d"></script>
+    <script src="mission-control.js?v=e5b66a86"></script>
     <script>
         const iframeMain = document.getElementById('grafana-main');
         const root = document.getElementById('log-tree-root');
@@ -1024,11 +1024,13 @@
                         const engineEl = document.getElementById('engine-mode');
                         const modelEl = document.getElementById('model-name');
                         const reasonEl = document.getElementById('ignition-reason');
+                        const siliconDegraded = (data.state === 'DEGRADED' || data.silicon_health === 'DEGRADED' || (data.silicon_warnings && data.silicon_warnings.length > 0));
                         
                         let engineClass = data.vitals.brain === 'ONLINE' ? 'led-online' : 'led-offline';
-                        if (data.vitals.mode === 'SWAPPING' || data.vitals.mode === 'DOWNSHIFTING' || data.vitals.mode === 'HIBERNATING') engineClass = 'led-busy';
+                        if (siliconDegraded || data.vitals.mode === 'DEGRADED' || data.vitals.mode === 'SWAPPING' || data.vitals.mode === 'DOWNSHIFTING' || data.vitals.mode === 'HIBERNATING') engineClass = 'led-busy';
                         
-                        engineEl.innerHTML = `<span class="status-led ${engineClass}"></span>${data.vitals.mode || 'OFFLINE'}`;
+                        const displayMode = siliconDegraded ? 'DEGRADED (SILICON)' : (data.vitals.mode || 'OFFLINE');
+                        engineEl.innerHTML = `<span class="status-led ${engineClass}"></span>${displayMode}`;
                         modelEl.textContent = data.vitals.mode === 'HIBERNATING' ? 'Engines Parked' : (data.vitals.model || '-');
                         reasonEl.textContent = data.vitals.reason ? `[${data.vitals.reason.toUpperCase()}]` : '-';
                         
@@ -1037,11 +1039,17 @@
                         if (ram) ram.textContent = data.vitals.ram;
                     }
 
-                    // [FEAT-607 / FEAT-641] Green-Lie Discrepancy Sentry & 6:00 AM Daily Sanity Check Badges
+                    // [FEAT-607 / FEAT-641 / LAB-120] Green-Lie Discrepancy Sentry & 6:00 AM Daily Sanity Check Badges
+                    const liveSiliconWarnings = Array.isArray(data.silicon_warnings) ? data.silicon_warnings : [];
                     fetch('data/daily_accountability_digest.json?t=' + Date.now())
                         .then(r => r.ok ? r.json() : null)
                         .then(digest => {
                             if (!digest) {
+                                const sentryBanner = document.getElementById('discrepancy-sentry-banner');
+                                if (sentryBanner && liveSiliconWarnings.length > 0) {
+                                    sentryBanner.style.display = 'block';
+                                    sentryBanner.innerHTML = `🚨 <strong>DISCREPANCY SENTRY [SILICON REGRESSION]:</strong> ${liveSiliconWarnings.join(' • ')}`;
+                                }
                                 ['scanner-health-badge', 'engine-health-badge', 'model-health-badge', 'intercom-health-badge', 'job-health-badge'].forEach(id => {
                                     const el = document.getElementById(id);
                                     if (el) el.innerHTML = `<span style="background:rgba(227,179,65,0.15);color:#e3b341;border:1px solid rgba(227,179,65,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;" title="6:00 AM Daily Sanity Check (No Audit Digest Found)">[HEALTH: AUDIT_STALE]</span>`;
@@ -1050,10 +1058,11 @@
                             }
                             
                             const sentryBanner = document.getElementById('discrepancy-sentry-banner');
-                            if (digest.discrepancies && digest.discrepancies.length > 0) {
+                            const allDiscrepancies = [...liveSiliconWarnings, ...(digest.discrepancies || [])];
+                            if (allDiscrepancies.length > 0) {
                                 if (sentryBanner) {
                                     sentryBanner.style.display = 'block';
-                                    sentryBanner.innerHTML = `🚨 <strong>DISCREPANCY SENTRY [GREEN LIE DETECTED]:</strong> ${digest.discrepancies.join(' • ')}`;
+                                    sentryBanner.innerHTML = `🚨 <strong>DISCREPANCY SENTRY [GREEN LIE DETECTED]:</strong> ${allDiscrepancies.join(' • ')}`;
                                 }
                             } else if (sentryBanner) {
                                 sentryBanner.style.display = 'none';
@@ -1063,8 +1072,9 @@
                             const now = Date.now();
                             const auditDate = digest.timestamp ? new Date(digest.timestamp).getTime() : 0;
                             const ageHours = (now - auditDate) / (1000 * 3600);
-                            const isNominal = digest.overall_status === 'PASS' && ageHours < 26.0;
-                            const isDegraded = digest.overall_status === 'DEGRADED' && ageHours < 26.0;
+                            const siliconDegradedLive = (data.state === 'DEGRADED' || data.silicon_health === 'DEGRADED' || liveSiliconWarnings.length > 0);
+                            const isNominal = !siliconDegradedLive && digest.overall_status === 'PASS' && ageHours < 26.0;
+                            const isDegraded = siliconDegradedLive || (digest.overall_status === 'DEGRADED' && ageHours < 26.0);
 
                             let badgeText = '[HEALTH: AUDIT_STALE]';
                             let badgeStyle = 'background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
@@ -1073,7 +1083,7 @@
                                 badgeText = '[HEALTH: NOMINAL]';
                                 badgeStyle = 'background:rgba(40,167,69,0.15);color:#28a745;border:1px solid rgba(40,167,69,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
                             } else if (isDegraded) {
-                                badgeText = `[HEALTH: DEGRADED (${ageHours.toFixed(1)}h)]`;
+                                badgeText = siliconDegradedLive ? '[HEALTH: DEGRADED (SILICON)]' : `[HEALTH: DEGRADED (${ageHours.toFixed(1)}h)]`;
                                 badgeStyle = 'background:rgba(227,179,65,0.15);color:#e3b341;border:1px solid rgba(227,179,65,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
                             }
 
