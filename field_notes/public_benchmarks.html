@@ -315,9 +315,9 @@
                     </div>
                     <span id="badge-z87_2080ti" style="font-size:0.68rem; font-weight:700; background:#1b4728; color:#3fb950; padding:2px 6px; border-radius:4px; border:1px solid #238636;">ONLINE</span>
                 </div>
-                <div class="seat-stat"><span style="color:var(--sub-color);">Model:</span><span id="model-z87_2080ti" style="color:#d2a8ff;">Qwen3.6-35B-A3B (CUDA+RPC)</span></div>
-                <div class="seat-stat"><span style="color:var(--sub-color);">Throughput:</span><span id="tp-z87_2080ti" style="color:#3fb950; font-weight:700;">35.9 tok/s</span></div>
-                <div class="seat-stat"><span style="color:var(--sub-color);">TTFT:</span><span id="ttft-z87_2080ti">180 ms (62.4 tok/s pp)</span></div>
+                <div class="seat-stat"><span style="color:var(--sub-color);">Model:</span><span id="model-z87_2080ti" style="color:#d2a8ff;">MiniCPM5-15B-A2.5B Q8_0 (CUDA+RPC, --parallel 2)</span></div>
+                <div class="seat-stat"><span style="color:var(--sub-color);">Throughput:</span><span id="tp-z87_2080ti" style="color:#3fb950; font-weight:700;">25.5 tok/s (37.9 par-2)</span></div>
+                <div class="seat-stat"><span style="color:var(--sub-color);">TTFT:</span><span id="ttft-z87_2080ti">~150 ms (983.9 tok/s pp)</span></div>
                 <div class="seat-stat"><span style="color:var(--sub-color);">Efficiency:</span><span id="eff-z87_2080ti" style="color:#e3b341;">0.326 Tok/J</span></div>
             </div>
 
@@ -532,7 +532,7 @@
     </footer>
 </main>
 
-    <script src="mission-control.js?v=8fef985d"></script>
+    <script src="mission-control.js?v=e5b66a86"></script>
     <script>
     // [Story 107.21] Dynamic binding to live benchmarks cache with honest zero-fallback N/A states
     async function syncPublicBenchmarks() {
