@@ -398,17 +398,20 @@
 
 # 🚀 SPRINT 116.0 — PHASE 2: Concurrency Truth (`FEAT-691`), Gem Flow Unblocking, RSI Web Surface & Local Delegation Proof
 
-> **Phase Status:** `ROLLED UP — READY FOR ORACLE PRE-FLIGHT AUDIT (BKM-061)` *(Awaiting Cloud Oracle Audit, operator review of `#4.1` timeline + `LOOP-003`/`LOOP-005` badge scope, and explicit Heads-Down `GO`.)*  
-> **Primary Goal:** Prove end-to-end sovereign `[SWARM:LOCAL]` delegation (`Atlas` 4090 + `Junior` M5 Air Bonsai on single underscore-only `clara_dna` MCP) across real fixes for concurrency buffer isolation (`[FEAT-691]` Format-Bleed Canary), dream-cycle deduplication & real write-back, watchdog hygiene (`250W` stock power + orphan removal), `LOOP-004` + sparse daytime Nibbler flow restoration, and the Option C Hybrid `research.html` RSI surface + compressed `status.html` vitals.
+> **Phase Status:** `HEADS DOWN — PRE-FLIGHT ORACLE GATE ACTIVE (BKM-086)` *(Operator greenlight received `2026-12-04 11:03 PST`. Executing `BKM-082`/`BKM-086` checklist strictly without pre-emptive marks.)*  
+> **Primary Goal:** Prove end-to-end sovereign `[SWARM:LOCAL]` delegation (`Atlas` 4090 + `Junior` M5 Air Bonsai on single underscore-only `clara_dna` MCP) across real fixes for concurrency buffer isolation (`[FEAT-691]` Format-Bleed Canary), dream-cycle deduplication & real write-back, watchdog hygiene (`250W` stock power + orphan removal), `LOOP-004` + sparse daytime Nibbler flow restoration (`nibble_v2.py` native default + `mass_scan.py` retirement + DNA cleanup), and the Option C Hybrid `research.html` RSI surface + compressed `status.html` vitals.
 
-## 🛑 Phase 2 AFK Pre-Flight Checklist (`BKM-086 §1.1` / `BKM-082 §GATE`)
-- [x] **1. Operator Reboot Verification (`#1` — CERTIFIED `2026-12-04 09:45 PST`):** Z87 nominal post-reboot; NVIDIA kernel & userspace synced (`580.196.07 == 580.196.07`, `0` NVRM errors); Arc B580 `BAR2=16.0 GiB` auto-restored by `99-acpi-override-rebar` (`DSDT 00000032`, `bar2=16384M`); `llama-server` PID `4121` (`:8088 ONLINE 46ms -> MiniCPM5-15B-A2.5B`), `ggml-rpc-server` PID `3814` (`:50052 LISTENING`), Foyer `OPERATIONAL / vocal=True / silicon_health=NOMINAL / boot_commit=aa87dbf`, `cloudflared`, `field-notes`, `chroma-server`, `opencode-core` (`v1.18.34`) all `active`. Stock `250W` RTX 2080 Ti power limit accepted by operator → Watchdog Check 1 threshold reconciled in `Story 116.19`.
-- [x] **2. Tracked Conversation Roll-Up (`BKM-097`):** All numbered swim lanes (`#0`, `#1`, `#2.1–2.4`, `#4.1–4.2`, `#5`, `#6`, `#6.1–6.2`, `#7`, `#7.15`, `#7.21`, `#7.24`, `#7.28`, `#7.30–7.35`) reconciled 1:1 into `ANCHOR_TRACK` and 9 concrete 4-Anchor (`BKM-043` + `BKM-086 Pillar 2`) stories (`Story 116.17`–`116.25`).
-- [x] **3. 5-Sprint Historical Lookback & Mistake-Avoidance Ledger (`BKM-082 §2.1 / §2.4`):** Correlated against Sprints `44`, `52`, `88`, `98`, `106`, `108`, `110`, `112.1`, and `116 Phase 1` (see table below).
-- [x] **4. Live Silicon & Delegation Reachability Table (`BKM-086 §1.1`):** All 6 live endpoints verified ONLINE at `2026-12-04 10:43 PST` (see table below).
-- [x] **5. Delegation Ownership Confirmation (`Law 7` / `BKM-049`):** Balanced split: **5 stories `[SWARM:LOCAL]`** (`116.18`, `116.19`, `116.20` code, `116.23`, `116.24`), **2 stories `[SWARM:CLOUD]`** (`116.17`, `116.22`), **3 slices `[AGY:PRIMARY]`** (`116.20` DNA sync, `116.21` systemd timer, `116.25` root `earlyoom` + final `BKM-024` live cert).
-- [ ] **6. Cloud Oracle Adversarial Pre-Flight Audit (`BKM-061` / `BKM-086 Pillar 4`):** Run read-only `delegate.py --mode oracle` against `Story 116.17`–`116.25` and log session ID + remediations before code dispatch.
-- [ ] **7. Operator `#4.1` Review & Heads-Down Greenlight (`BKM-082 §2.5`):** Confirm operator sign-off on `#4.1` sparse 30m `nibble_v2.py --limit=2` cadence, confirm `LOOP-003`/`LOOP-005` stay honestly badged as `STALLED`/`STAGED` (not expanded into revival stories in Phase 2), and receive explicit `GO` command.
+## 🛑 Phase 2 AFK Pre-Flight Checklist (`BKM-086 §1.1` / `BKM-082 §PRE-FLIGHT CHECKLIST GATE`)
+*Strict Anti-Preemption Rule: No checkbox may be marked `[x]` until the physical action, artifact, or command output exists and is cited.*
+- [x] **0. Operator Reboot Verification & Heads-Down Greenlight (`#1` — `2026-12-04 09:45 / 11:03 PST`):** Z87 nominal post-reboot (`580.196.07 == 580.196.07`, Arc B580 `BAR2=16.0 GiB`, `:8088 ONLINE 46ms`, Foyer `OPERATIONAL / boot_commit=aa87dbf`); operator accepted `250W` power limit, `#4.1` full `mass_scan.py` retirement + `30m` `nibble_v2.py` timer + DNA cleanup, `#6` `LOOP-003`/`005` badge-only, and issued explicit `Heads down` command.
+- [x] **1. 5-Sprint Lookback (`BKM-082 §2.1`):** Correlated against Sprints `44`, `52`, `88`, `98`, `106`, `108`, `110`, `112.1`, and `116 Phase 1` (see `5-Sprint Historical Lookback` table below).
+- [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`):** 5 concrete mistakes avoided enumerated below under `## 🚫 Pre-Flight Mistake Ledger (Mistakes Avoided by Grounding)`.
+- [ ] **3. Cloud Oracle Adversarial Pre-Flight Review (`BKM-061` / `BKM-086 Pillar 4`):** Run `HomeLabAI/src/tests/delegate.py --mode oracle --dir /home/jallred/Dev_Lab/Portfolio_Dev`, save findings to `ORACLE_REVIEW_SPRINT_116_PH2.md`, log Session ID, and remediate any blockers BEFORE code dispatch.
+- [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4` / `BKM-086 Pillar 3`):** Verified AGY is NOT sole owner — balanced split across **5 `[SWARM:LOCAL]`** (`116.18`, `116.19`, `116.20` code, `116.23`, `116.24`), **2 `[SWARM:CLOUD]`** (`116.17`, `116.22`), and **3 `[AGY:PRIMARY]`** slices (`116.20` DNA, `116.21` systemd/DNA, `116.25` root `earlyoom` + `BKM-024` cert).
+- [ ] **4. Delegation Gate Execution (`BKM-049` / `BKM-086 Pillar 3`):** Physically dispatch all `[SWARM:LOCAL]` and `[SWARM:CLOUD]` stories via `HomeLabAI/src/tests/delegate.py` and verify `delegation_ledger.jsonl` records (zero unauthorized `[AGY:PRIMARY]` takeovers).
+- [x] **5. Risk Assessment (`BKM-082 §GATE`):** Evaluated blast radius — promoted `116.17` (4.2k-line async `cognitive_hub.py` concurrency refactor) and `116.22` (multi-file static site compiler + airlock cutover) to `[SWARM:CLOUD]`; kept bounded single-module Python/HTML/test stories on `[SWARM:LOCAL]`.
+- [x] **6. BKM Invariant, Silicon Reachability & Anti-Bypass Audit (`BKM-086 §1.1 / §1.2`):** All 6 live endpoints probed ONLINE (`2026-12-04 10:43 PST`: Z87 `:8088`/`:8765`, KENDER 4090 `:11435`, M5 Air `:8002`, OpenCode `:4097` single underscore `clara_dna`, ChromaDB `:8001`). Zero un-waived protocol violations; zero historical waiver bleed (`BKM-086 §1.2`).
+- [ ] **7. Mandatory Live Deployment, Silicon Probe & Post-Sprint Oracle Gate (`BKM-024` / `BKM-007` / `BKM-061`):** Reload live daemons matching `git HEAD`, pass live `:8088`/`:8765`/Watchdog `10/10` + Format-Bleed Canary + `build_site.py` + `verify_feature_links.py`, run Post-Sprint Oracle audit, and deliver full `BKM-007` Heads-Up Report.
 
 ## 📡 Live Silicon & Delegation Reachability (`2026-12-04 10:43 PST`)
 | Endpoint | Role | Address | Live Probe Status |
@@ -434,6 +437,13 @@
 * **`#4.2` (`LOOP-004` `refine_gem.py` L0 Catch-22 Deadlock):** `refine_gem.py:950-966` only increments `refinement_level` when `delta > 0`, yet graduation (`is_saturated`) requires `refinement_level >= 2 and consecutive_zero_deltas >= 2`. Every `L0` gem hitting `delta == 0` permanently locks its slot (64/64 stuck at `L0`, `consecutive_zero_deltas: 17`, `total_delta=0, graduations=0` across epochs 254–266, older gems hitting 477–513 passes), starving 4,779/5,200 untouched gems. Fix both code AND DNA (`LOOP_LEDGER.md`, `Protocols.md` `BKM-069`, `sync_chroma_dna.py`).
 * **`#7.28` (`research.html` Airlock Bypass):** `Portfolio_Dev/field_notes/research.html` and `www_deploy/research.html` are byte-identical (`mission-control.js` routes directly to `www.jason-lab.dev/research.html`), and `build_site.py:176-188` copies `research.html` raw before `sync_research.sh` runs (`lines 211-244`), bypassing sanitization. Fix: compile directly to `www_deploy/research.html` and retire `field_notes/research.html` + `sync_research.sh`.
 
+## 🚫 Pre-Flight Mistake Ledger (Mistakes Avoided by Grounding — `BKM-082 §2.4`)
+1. **Re-enabling Duplicate `mass_scan.py` Daemon Instead of `nibble_v2.py` Oneshot Timer (`SPR-110`/`SPR-112.1`/`INS-051`):** Stale `ACTIVE` DNA pointers (`FEAT-101`, `FEAT-416`, `SCR-067`) nearly pointed us back to `mass_scan.py` (which still carries a dead `5..22` hibernation blackout). Grounding revealed `nibble_v2.py` is already a clean oneshot script defaulting to `limit=2` with `should_yield()` Foyer preemption; `Story 116.21` wires Linux `systemd` `Type=oneshot` + `.timer` and cleans up the stale DNA pointers.
+2. **Updating Only Flat `"power_clamp_watts"` in `lab_accountability_thresholds.json` (`SPR-116 Ph1`):** Reading `standalone_accountability_watchdog.py:107-108` revealed `check_gpu_power_clamp()` reads nested `gpu_power_clamp.max_watts` (defaulting to `170.0W`), ignoring flat `power_clamp_watts: 165`. Updating only the flat key would have caused tomorrow's 06:00 AM audit to fail at `250W`!
+3. **Buffering WebSocket Streaming for Judge Verification (`#2.1`):** Moving Judge inline before streaming would have destroyed interactive perceived latency. Grounding kept streaming real-time and designed `[FEAT-691]` as an async post-delivery Reverse-Delta & Format-Bleed Canary (`<1ms`, zero streaming slowdown).
+4. **Silently Patching `field_notes/research.html` While `build_site.py` Bypassed `sync_research.sh` (`#7.28`):** Without inspecting `build_site.py:176-244`, editing `field_notes/research.html` would have copied unsanitized HTML straight into `www_deploy/` and left `sync_research.sh` skipped forever.
+5. **Running Parallel `[SWARM:LOCAL]` Swarms Against Single-Slot M5 Air / 4090 (`SPR-116 Ph1`):** Hammering M5 Air `:8002` with concurrent local stories risks KV/Metal contention; Phase 2 runs `[SWARM:LOCAL]` stories strictly sequentially (optionally overlapping only with independent `[SWARM:CLOUD]` stories).
+
 ## 🕰️ 5-Sprint Historical Lookback & Mistake-Avoidance Ledger (`BKM-082 §2.1 / §2.4`)
 | Sprint / Commit | Relevant Lesson | Guardrail Enforced in Phase 2 |
 | :--- | :--- | :--- |
@@ -453,9 +463,9 @@
 | **`#2.2`** | Fix `dream_cycle.py` duplicate picks + real archive write-back; preserve forensic *why* | `Story 116.18` | `[SWARM:LOCAL]` | `STAGED` |
 | **`#2.3`** | Retire orphan `watchdog_status.json` writer/file; preserve forensic *why* | `Story 116.19` | `[SWARM:LOCAL]` | `STAGED` |
 | **`#2.4`** | Approved 1-line WYWO label polish (`Chat Turns Synthesized`); close once `#2.2` verified | `Story 116.18` | `[SWARM:LOCAL]` | `STAGED` |
-| **`#4.1`** | Sprint+Git timeline report on `mass_scan`/`nibble_v2`; automatic tuned daytime cadence (staged in-sync pending review) | `Story 116.21` (`field-notes-nibbler.timer` every `30m`, `--limit=2`) | `[AGY:PRIMARY]` | `STAGED (PENDING REVIEW)` |
-| **`#4.2`** | Unblock `LOOP-004` (`refine_gem.py`) L0 deadlock + update DNA (`LOOP_LEDGER.md`, `Protocols.md`) | `Story 116.20` | `[SWARM:LOCAL]` + `[AGY:PRIMARY]` | `STAGED` |
-| **`#5` (`LOOP-003`/`005`)** | Open detail flagged under `#6`: badge honestly as `STALLED`/`STAGED` in Phase 2 (no unrequested revival) | `Story 116.22` & `Story 116.23` (truthful status badges) | `[SWARM:CLOUD]` / `[SWARM:LOCAL]` | `CONFIRM WITH OPERATOR` |
+| **`#4.1`** | Retire duplicate `mass_scan.py` + stale DNA (`FEAT-101`/`FEAT-416`/`SCR-067`); schedule `nibble_v2.py` native default (`limit=2`) via Linux `systemd` `Type=oneshot` timer every `30m` | `Story 116.21` | `[AGY:PRIMARY]` | `APPROVED` |
+| **`#4.2`** | Unblock `LOOP-004` (`refine_gem.py`) L0 deadlock + update DNA (`LOOP_LEDGER.md`, `Protocols.md`) | `Story 116.20` | `[SWARM:LOCAL]` + `[AGY:PRIMARY]` | `APPROVED` |
+| **`#5` (`LOOP-003`/`005`)** | Badge honestly as `STALLED`/`STAGED` in Phase 2 (no unrequested revival) | `Story 116.22` & `Story 116.23` (truthful status badges) | `[SWARM:CLOUD]` / `[SWARM:LOCAL]` | `APPROVED` |
 | **`#6`** | Option C Hybrid RSI section (Class-1 top tabs + sidebar anchors + Operator Heads-Up Visual Review Gate) | `Story 116.22` | `[SWARM:CLOUD]` + Operator Review | `STAGED` |
 | **`#6.1` & `#6.2`** | Compress `status.html` Live Lab Vitals (6→3 cards), add Closed-Loop Health (`L1–L6`), comment out `Recruiter Brief` | `Story 116.23` (`Recruiter Usefulness` backlog logged ✅) | `[SWARM:LOCAL]` | `STAGED` |
 | **`#7` Bucket A** | `BL-116.3` (`earlyoom`), `BL-116.4` (`SATURATED` test drift), `BL-116.5` (config split, rsync timeouts, `vulkaninfo`) | `Story 116.24` (`116.4`–`116.5`) & `Story 116.25` (`116.3`) | `[SWARM:LOCAL]` + `[AGY:PRIMARY]` | `STAGED` |
@@ -555,24 +565,29 @@
   * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_gem_refine_quality.py -v`
   * Literal Assertions: (a) an `L0` gem with 3 consecutive `delta == 0` epochs graduates (`is_saturated == True`, `saturation_reason == "diminishing_returns_l0"`); (b) any gem reaching `passes == 6` graduates with `saturation_reason == "rotation_pass_cap"`; (c) slot vacates and next untouched gem enters rotation.
 
-### Story 116.21 — Restore Sprint 110 Sparse Daytime Intake Cadence (`field-notes-nibbler.timer`)
-* **Owner:** `[AGY:PRIMARY]` | **Lane:** `#4.1` *(Staged in-sync pending operator review of `#4.1` Sprint+Git timeline report)*
-* **Why It Broke & Root Cause:** `SPR-110` (`c0fc7d3d`) implemented sparse `nibble_v2.py` (`limit=2`, Foyer WS preemption) and `SPR-112.1` (`24146c7`) removed `run_mass_scan()` from `nightly_forge.py`, but neither created a daytime systemd timer — leaving `queue.json` frozen at `724` items since Nov 13.
+### Story 116.21 — Restore Sparse Daytime Intake (`field-notes-nibbler.timer`), Retire Duplicate `mass_scan.py` & Fix Stale DNA
+* **Owner:** `[AGY:PRIMARY]` | **Lane:** `#4.1` | **DNA:** `[FEAT-101]`, `[FEAT-416]`, `[SCR-067]`, `[INS-051]`, `[LOOP-006]`
+* **Why It Broke & Root Cause:** `SPR-110` (`c0fc7d3d`) built sparse oneshot `nibble_v2.py` (native default `limit=2`, Foyer WS preemption) and `SPR-112.1` (`24146c7`) removed `run_mass_scan()` from `nightly_forge.py`, but never created a systemd timer AND left `FEAT-101`, `FEAT-416`, and `SCR-067` marked `ACTIVE` pointing at `mass_scan.py` — freezing `queue.json` at `724` items for 21 days and repeatedly misleading agents.
 * **1. Target Scope:**
-  * `~/.config/systemd/user/field-notes-nibbler.service` (convert from disabled `mass_scan.py` daemon to `Type=oneshot` calling `nibble_v2.py --limit=2`).
-  * `~/.config/systemd/user/field-notes-nibbler.timer` (new user timer: `OnCalendar=*-*-* 00,01,06..23:00,30:00`, `RandomizedDelaySec=120`, `Persistent=false`).
-  * `Portfolio_Dev/field_notes/mass_scan.py` (add deprecation header pointing to `nibble_v2.py` + `field-notes-nibbler.timer` so no agent re-enables the legacy `5..22` daemon loop).
-  * `HomeLabAI/docs/LOOP_LEDGER.md` & `Portfolio_Dev/FeatureTracker.md` (`FEAT-416` / `FEAT-101` cadence pointer sync).
+  * `~/.config/systemd/user/field-notes-nibbler.service` (`Type=oneshot` invoking `nibble_v2.py` with native default `limit=2` — zero legacy `--once` flags!).
+  * `~/.config/systemd/user/field-notes-nibbler.timer` (`OnCalendar=*-*-* 00,01,06..23:00,30:00`, `RandomizedDelaySec=120`, `Persistent=false`).
+  * `Portfolio_Dev/field_notes/mass_scan.py` (retire cleanly: audit `distill_journal_ledger()` / `synthesize_career_mesh()` usage in `test_forge_distillation_unit.py` & `test_nightly_forge_shakedown.py`; extract active helper if still required or remove superseded `mass_scan.py` + `test_mass_scan_resilience.py`).
+  * **Surgical DNA Updates (`Law 12`):**
+    * `Portfolio_Dev/FeatureTracker.md`: Flip `[FEAT-101]` to `CONSOLIDATED` (superseded by `[FEAT-416]` + `nibble_v2.py` + `LAB-110`); repoint `[FEAT-416]` `**Code:**` from `mass_scan.py#L375` to `Portfolio_Dev/field_notes/nibble_v2.py` + `field-notes-nibbler.timer`.
+    * `HomeLabAI/docs/DIAGNOSTIC_SCRIPT_MAP.md`: Mark `[SCR-067]` (`mass_scan.py`) `RETIRED` and register `Portfolio_Dev/field_notes/nibble_v2.py` as active oneshot daytime nibbler.
+    * `HomeLabAI/docs/LOOP_LEDGER.md`: Verify `LOOP-006` actuator pointer cites `nibble_v2.py` + `field-notes-nibbler.timer` (zero `mass_scan.py` refs).
 * **2. Implementation Spec:**
-  1. Update `field-notes-nibbler.service` to `Type=oneshot` executing `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python /home/jallred/Dev_Lab/Portfolio_Dev/field_notes/nibble_v2.py --limit=2` with `Nice=15`, `IOSchedulingClass=idle`.
-  2. Create and enable `field-notes-nibbler.timer` running every 30 minutes (`:00` and `:30`) across daytime/evening hours while skipping the `02:00–05:59` nightly forge/dream/watchdog window (~`40` ticks/day × `<= 2` chunks = `~36–72` chunks/day; automatically yields via `nibble_v2.py:should_yield()` if Foyer WS `:8765` is active or load > `4.0`).
-  3. Run `systemctl --user daemon-reload && systemctl --user enable --now field-notes-nibbler.timer` and test one controlled manual trigger (`systemctl --user start field-notes-nibbler.service`).
+  1. Update `field-notes-nibbler.service` to `Type=oneshot` executing `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python /home/jallred/Dev_Lab/Portfolio_Dev/field_notes/nibble_v2.py` (using native `limit=2` default) with `Nice=15`, `IOSchedulingClass=idle`, `WorkingDirectory=/home/jallred/Dev_Lab/Portfolio_Dev/field_notes`.
+  2. Create and enable `field-notes-nibbler.timer` running every 30 minutes (`:00` and `:30`) across daytime/evening hours while skipping the `02:00–05:59` nightly window (`INS-051` conveyor-belt boundary).
+  3. Cleanly retire `mass_scan.py` (extracting `distill_journal_ledger` only if still referenced by active tests/code; otherwise removing dead scanner & updating `FEATURE_CODE_MAP.md`).
+  4. Apply the surgical DNA updates above and verify `verify_feature_links.py` (`0` drift) + ChromaDB `feature_dna` sync (automatically filtering `CONSOLIDATED` `[FEAT-101]`).
+  5. Run `systemctl --user daemon-reload && systemctl --user enable --now field-notes-nibbler.timer` and test one controlled manual trigger (`systemctl --user start field-notes-nibbler.service`).
 * **3. Negative Constraints:**
-  * Do NOT run during `02:00–05:59` (zero overlap with `nightly_forge.py` or `standalone_accountability_watchdog.py`).
-  * Do NOT run `mass_scan.py` as a continuous background daemon.
+  * Do NOT run during `02:00–05:59` (zero overlap with `nightly_forge.py` or `standalone_accountability_watchdog.py` per `INS-051`).
+  * Do NOT re-introduce any Python `while True:` daemon loop.
 * **4. Verification Gate:**
-  * Command: `systemctl --user list-timers field-notes-nibbler.timer --no-pager && systemctl --user status field-notes-nibbler.service --no-pager`
-  * Literal Assertions: Timer shows `NEXT` firing on next `:00` or `:30` outside `02:00–05:59`; single oneshot execution exits `0` and either processes `<= 2` chunks or cleanly logs `YIELD` if Foyer is active.
+  * Command: `systemctl --user list-timers field-notes-nibbler.timer --no-pager && python3 Portfolio_Dev/field_notes/verify_feature_links.py`
+  * Literal Assertions: Timer shows `NEXT` firing on next `:00` or `:30` outside `02:00–05:59`; single oneshot execution exits `0` (processes `<= 2` chunks or cleanly logs `YIELD` if Foyer is active); `verify_feature_links.py` exits `0` (`0` drift); `FEAT-101` skipped by `sync_chroma_dna.py` noise filter.
 
 ### Story 116.22 — Option C Hybrid RSI Section on `research.html` & Direct-to-`www_deploy` Airlock Cutover
 * **Owner:** `[SWARM:CLOUD]` (`[LIVE_GATE_PENDING]`) + **Operator Heads-Up Visual Review Gate** | **Lane:** `#6` & `#7.28`
