@@ -396,37 +396,260 @@
 
 ---
 
-# 🚀 SPRINT 116.0 — PHASE 2: Concurrency Truth, Gem Flow Unblocking, RSI Web Surface & Local Delegation Proof
+# 🚀 SPRINT 116.0 — PHASE 2: Concurrency Truth (`FEAT-691`), Gem Flow Unblocking, RSI Web Surface & Local Delegation Proof
 
-> **Phase Status:** `STAGING / PLANNING` — Awaiting Tracked Conversation Roll-Up (`BKM-097`) and Post-Reboot Verification (`#1`) before locking 4-Anchor stories or dispatching code.  
-> **Primary Goal:** Prove end-to-end sovereign `[SWARM:LOCAL]` delegation (`Atlas` 4090 + `Junior` M5 Air Bonsai on single underscore-only `clara_dna` MCP) across real fixes for concurrency buffer isolation, self-evaluating green-lie prevention, gem flow unblocking, and the `research.html` Recursive Self-Improvement (RSI) surface.
+> **Phase Status:** `ROLLED UP — READY FOR ORACLE PRE-FLIGHT AUDIT (BKM-061)` *(Awaiting Cloud Oracle Audit, operator review of `#4.1` timeline + `LOOP-003`/`LOOP-005` badge scope, and explicit Heads-Down `GO`.)*  
+> **Primary Goal:** Prove end-to-end sovereign `[SWARM:LOCAL]` delegation (`Atlas` 4090 + `Junior` M5 Air Bonsai on single underscore-only `clara_dna` MCP) across real fixes for concurrency buffer isolation (`[FEAT-691]` Format-Bleed Canary), dream-cycle deduplication & real write-back, watchdog hygiene (`250W` stock power + orphan removal), `LOOP-004` + sparse daytime Nibbler flow restoration, and the Option C Hybrid `research.html` RSI surface + compressed `status.html` vitals.
 
 ## 🛑 Phase 2 AFK Pre-Flight Checklist (`BKM-086 §1.1` / `BKM-082 §GATE`)
-- [x] **1. Operator Reboot Verification (`#1` — CERTIFIED `2026-12-04 09:45 PST`):** Z87 up `38m`; NVIDIA kernel & userspace synced (`580.196.07 == 580.196.07`, `0` NVRM errors); Arc B580 `BAR2=16.0 GiB` auto-restored by `99-acpi-override-rebar` (`DSDT 00000032`, `bar2=16384M`); `llama-server` PID `4121` (`:8088 ONLINE 46ms -> MiniCPM5-15B-A2.5B`), `ggml-rpc-server` PID `3814` (`:50052 LISTENING`), Foyer `OPERATIONAL / vocal=True / silicon_health=NOMINAL / boot_commit=aa87dbf`, `cloudflared`, `field-notes`, `chroma-server`, `opencode-core` (`v1.18.34`) all `active`. *(Post-reboot catch: RTX 2080 Ti power limit reset to `250W` on boot after closing Dropped Thread D — Watchdog Check 1 `<= 170W` gate needs reconciliation so tomorrow's 06:00 AM audit doesn't false-alarm!)*
-- [ ] **2. Tracked Conversation Roll-Up (`BKM-097`):** Reconcile all numbered swim lanes (`#1`, `#2.1–2.4`, `#4.1–4.2`, `#6`, `#6.1–6.2`, `#7`, `#7.28`) into 1:1 `ANCHOR_TRACK` table and concrete 4-Anchor (`BKM-043` + `BKM-086 Pillar 2`) story specs.
-- [ ] **3. 5-Sprint Historical Lookback & Mistake-Avoidance Ledger (`BKM-082 §2.1 / §2.4`):** Correlate Phase 2 changes against Sprints `88`, `98`, `106`, `108`, `109`, `112.1`, and `116 Phase 1` (preventing circular regressions on `dream_cycle.py`, `watchdog_status.json`, `nightly_forge.py` Step 7, `refine_gem.py`, and `build_site.py`).
-- [ ] **4. Live Silicon & Delegation Reachability Table (`BKM-086 §1.1`):** Probe Z87 `:8088` / `:8765`, KENDER 4090 `:11435`, M5 Air `:8002`, and OpenCode `:4097` (`clara_dna` connected) immediately before Heads-Down dispatch.
-- [ ] **5. Delegation Ownership Confirmation (`Law 7` / `BKM-049`):** Balanced, BKM-aligned split across `[SWARM:LOCAL]` (bounded Python/HTML/test stories to prove real local delegation), `[SWARM:CLOUD]` (complex multi-file concurrency refactor in `cognitive_hub.py`), and `[AGY:PRIMARY]` (systemd/root hygiene, live silicon cert, final review).
-- [ ] **6. Cloud Oracle Adversarial Pre-Flight Audit (`BKM-061` / `BKM-086 Pillar 4`):** Run read-only `delegate.py --mode oracle` against finalized Phase 2 stories and log session ID before dispatch.
-- [ ] **7. Grounding Gap & Operator Greenlight (`BKM-082 §2.5`):** Confirm zero unresolved design gaps (`#2.3` retire vs `else:`, `#4.1` daytime timer vs manual, `#6.2` vitals compression, Watchdog Check 1 `165W` power gate, `sprint_dna` HTTP 422) and receive explicit operator Heads-Down / AFK launch command.
+- [x] **1. Operator Reboot Verification (`#1` — CERTIFIED `2026-12-04 09:45 PST`):** Z87 nominal post-reboot; NVIDIA kernel & userspace synced (`580.196.07 == 580.196.07`, `0` NVRM errors); Arc B580 `BAR2=16.0 GiB` auto-restored by `99-acpi-override-rebar` (`DSDT 00000032`, `bar2=16384M`); `llama-server` PID `4121` (`:8088 ONLINE 46ms -> MiniCPM5-15B-A2.5B`), `ggml-rpc-server` PID `3814` (`:50052 LISTENING`), Foyer `OPERATIONAL / vocal=True / silicon_health=NOMINAL / boot_commit=aa87dbf`, `cloudflared`, `field-notes`, `chroma-server`, `opencode-core` (`v1.18.34`) all `active`. Stock `250W` RTX 2080 Ti power limit accepted by operator → Watchdog Check 1 threshold reconciled in `Story 116.19`.
+- [x] **2. Tracked Conversation Roll-Up (`BKM-097`):** All numbered swim lanes (`#0`, `#1`, `#2.1–2.4`, `#4.1–4.2`, `#5`, `#6`, `#6.1–6.2`, `#7`, `#7.15`, `#7.21`, `#7.24`, `#7.28`, `#7.30–7.35`) reconciled 1:1 into `ANCHOR_TRACK` and 9 concrete 4-Anchor (`BKM-043` + `BKM-086 Pillar 2`) stories (`Story 116.17`–`116.25`).
+- [x] **3. 5-Sprint Historical Lookback & Mistake-Avoidance Ledger (`BKM-082 §2.1 / §2.4`):** Correlated against Sprints `44`, `52`, `88`, `98`, `106`, `108`, `110`, `112.1`, and `116 Phase 1` (see table below).
+- [x] **4. Live Silicon & Delegation Reachability Table (`BKM-086 §1.1`):** All 6 live endpoints verified ONLINE at `2026-12-04 10:43 PST` (see table below).
+- [x] **5. Delegation Ownership Confirmation (`Law 7` / `BKM-049`):** Balanced split: **5 stories `[SWARM:LOCAL]`** (`116.18`, `116.19`, `116.20` code, `116.23`, `116.24`), **2 stories `[SWARM:CLOUD]`** (`116.17`, `116.22`), **3 slices `[AGY:PRIMARY]`** (`116.20` DNA sync, `116.21` systemd timer, `116.25` root `earlyoom` + final `BKM-024` live cert).
+- [ ] **6. Cloud Oracle Adversarial Pre-Flight Audit (`BKM-061` / `BKM-086 Pillar 4`):** Run read-only `delegate.py --mode oracle` against `Story 116.17`–`116.25` and log session ID + remediations before code dispatch.
+- [ ] **7. Operator `#4.1` Review & Heads-Down Greenlight (`BKM-082 §2.5`):** Confirm operator sign-off on `#4.1` sparse 30m `nibble_v2.py --limit=2` cadence, confirm `LOOP-003`/`LOOP-005` stay honestly badged as `STALLED`/`STAGED` (not expanded into revival stories in Phase 2), and receive explicit `GO` command.
+
+## 📡 Live Silicon & Delegation Reachability (`2026-12-04 10:43 PST`)
+| Endpoint | Role | Address | Live Probe Status |
+| :--- | :--- | :--- | :--- |
+| **Z87 Local Engine** | `MiniCPM5-15B-A2.5B-Q8_0` (`CUDA0+RPC0`) | `127.0.0.1:8088` | **ONLINE** (`46ms`, `200 OK`) |
+| **Z87 Foyer Bridge** | Bicameral WS + Ignition Manager | `127.0.0.1:8765` | **ONLINE** (`OPERATIONAL`, `vocal=True`, `silicon_health=NOMINAL`, `arc_rebar_gb=16.0`, `boot_commit=aa87dbf`) |
+| **Node KENDER (4090)** | `[SWARM:LOCAL]` L2 `Atlas` (`Qwen3.8-27B`) | `192.168.1.26:11435` | **ONLINE** (`Qwen3.8-27B` loaded; smoke test `PASS` `60.5s`) |
+| **Node M5 Air (32GB)** | `[SWARM:LOCAL]` L3 `Junior` (`Ternary-Bonsai-2-27B`) | `192.168.1.46:8002` | **ONLINE** (`0` XML leaks; smoke test `PASS` `136.5s`) |
+| **OpenCode Server** | Swarm Coordinator (`v1.18.34`, `clara_dna` MCP) | `127.0.0.1:4097` | **ONLINE** (single underscore-only `clara_dna` MCP connected) |
+| **ChromaDB Server** | Sovereign DNA Vector Store (`sprint_dna`: `897` docs) | `127.0.0.1:8001` | **ONLINE** (`2.7s` cold boot verified via `journalctl`) |
 
 ## 📜 Phase 2 Forensic Narrative (`BKM-081` — The *Why* Behind the *How*)
-* **`#2.1` (Concurrency Buffer Mixing & Wire-Truth Gate):** `cognitive_hub.py:1710-1713` keys `self.session_buffers` by `f"{request_id}_{node_id.lower()}"` — isolating across turns, **not** across concurrent calls to the same `node_id` within one turn. Under `--parallel 2`, `step_entailment_audit` (calling legacy `evaluate_grounding()` on `pinky`) and `step_pinky_voice` (also `pinky`) execute simultaneously and interleave prose + `{"score": 3, ...}` JSON token-for-token into `journal_ledger.jsonl` (Turns 164 & 166), while Sovereign Judge scored `0.95 PASS` on its uncorrupted input. Generic fix: per-call `stream_id` buffer keys across ALL waterfall stages + excise legacy `evaluate_grounding()` (`TODO-013`) + async post-delivery **Reverse-Delta Check** comparing what Judge evaluated against the final delivered/persisted text (`<1ms`, zero streaming slowdown).
-* **`#2.2` & `#2.4` (`dream_cycle.py` Duplicate Pick & Discarded Refinement):** Hash dedup lives in `mass_scan.py`/`nibble_v2.py` (intake), `refine_wisdom.py`, and `journal_to_dna_bridge.py` (`SPR-86`), **never** in `dream_cycle.py`. Sprint 106 (`9746705`, Story 106.1) switched `dream_cycle.py` to raw archive tables (`list_archive_tables()`) and filtered `refinement_level < 3`, selecting via `random.shuffle(target_files)` → `candidates[0]`. However, `dream_cycle.py:369-401` discards `remote_brain_think()`'s refined text and never updates `refinement_level`/`passes` on disk (only bumping `latest_synthesis_gems.json["last_refined"]`). Result: ~15% per-night duplicate picks (e.g., `2019_2024::SEC_185.json` twice back-to-back) AND `#2.4`'s `Items Refined: 5` is a partial green lie (while `Turns Synthesized: 0` is legitimate per Sprint 88/106 when `short_term_stream` has 0 interactive chat turns).
-* **`#2.3` (`watchdog_status.json` Sticky Alert):** Sprint 108 (`f50298f`, Story 108.15B `AR-3`) moved failure stamps out of `nightly_dialogue.json` into `watchdog_status.json` inside `if overall_status != "PASS":`, preventing failure banners from erasing dream dialogues — but never added a consumer in `status.html` (which reads `daily_accountability_digest.json` & `accountability_ledger.jsonl`) and never added an `else:` branch to clear it on `PASS`.
-* **`#4.1` (`mass_scan.py` Daytime Gap from Sprint 112.1):** In Sprint 112.1 (`Story 112.100`, executed by `[AGY:PRIMARY]`, commit `24146c7`), `run_mass_scan()` was intentionally excised from 02:00 AM `nightly_forge.py` Step 7 to eliminate VRAM/swap contention (while keeping `dream_cycle`, `refine_wisdom`, `sync_sprint_dna`, `refine_gem`, and `journal_to_dna_bridge` nightly), with the stated intent to run `mass_scan.py` as daytime batch tasks — **but no daytime systemd timer was ever created**, leaving `queue.json` frozen at 724 items since Nov 13.
-* **`#4.2` (`LOOP-004` `refine_gem.py` L0 Catch-22 Deadlock):** In `refine_gem.py:950-966`, `refinement_level` only increments when `delta > 0`, yet graduation (`is_saturated`) requires `refinement_level >= 2 and consecutive_zero_deltas >= 2`. Every `L0` gem that yields `delta == 0` traps its slot permanently (64/64 stuck at `L0`, `consecutive_zero_deltas: 17`, `total_delta=0, graduations=0` across epochs 254–266, older gems hitting 477–513 passes), starving 4,779/5,200 untouched gems. Requires both code fix AND DNA updates (`LOOP_LEDGER.md`, `LAB_INFRASTRUCTURE.md`/`Protocols.md` graduation flow, `sync_chroma_dna.py`).
-* **`#7.28` (`research.html` Airlock Bypass):** `Portfolio_Dev/field_notes/research.html` and `www_deploy/research.html` are byte-identical (`mission-control.js` already routes directly to `www.jason-lab.dev/research.html`), and `build_site.py` copies `research.html` before invoking `sync_research.sh`, bypassing the sanitizer. Fix: compile directly to `www_deploy/research.html`, remove legacy `field_notes/research.html` & `sync_research.sh`.
+* **`#2.1` (`[FEAT-691]` Concurrency Buffer Mixing & Format-Bleed Canary):** `cognitive_hub.py:1710-1713` keys `self.session_buffers` by `f"{request_id}_{node_id.lower()}"` — isolating across turns, **not** across concurrent calls to the same `node_id` within one turn. Under `--parallel 2`, `step_entailment_audit` (calling legacy `evaluate_grounding()` on `pinky`) and `step_pinky_voice` (also `pinky`) ran concurrently and interleaved prose + `{"score": 3, ...}` JSON token-for-token into `journal_ledger.jsonl` (Turns 164 & 166), while Sovereign Judge scored `0.95 PASS` on its clean input. Fix: generic per-call `stream_id` buffer keys across ALL waterfall stages + excise legacy `evaluate_grounding()` (`TODO-013`) + async post-delivery **Format-Bleed Canary & Reverse-Delta Check** comparing what Judge evaluated against the final delivered/persisted wire text (`<1ms`, zero streaming slowdown).
+* **`#2.2` & `#2.4` (`dream_cycle.py` Duplicate Pick & Discarded Refinement):** Hash dedup exists in `nibble_v2.py` (intake), `refine_wisdom.py`, and `journal_to_dna_bridge.py` (`SPR-86`), **never** in `dream_cycle.py`. Sprint 106 (`9746705`, Story 106.1) switched `dream_cycle.py` to raw archive tables (`list_archive_tables()`) filtering `refinement_level < 3` and selecting via `random.shuffle(target_files)` → `candidates[0]`. However, `dream_cycle.py:369-401` discards `remote_brain_think()`'s refined output and never updates `refinement_level`/`passes` on disk (only bumping `latest_synthesis_gems.json["last_refined"]`). Result: ~15% per-night duplicate picks (e.g., `2019_2024::SEC_185.json` twice back-to-back) AND `#2.4`'s `Items Refined: 5` is a partial green lie (`Turns Synthesized: 0` is legitimate per `SPR-88`/`SPR-106` when `short_term_stream` has 0 interactive turns).
+* **`#2.3` (`watchdog_status.json` Orphan Sticky Alert):** Sprint 108 (`f50298f`, Story 108.15B `AR-3`) diverted failure banners out of `nightly_dialogue.json` into `watchdog_status.json` inside `if overall_status != "PASS":`, never wired a consumer in `status.html` (which reads `daily_accountability_digest.json` & `accountability_ledger.jsonl`), and never cleared it on `PASS`. Operator approved clean retirement.
+* **`#4.1` (Sprint+Git Timeline of `mass_scan.py` / `nibble_v2.py` & Hibernation Waffle):**
+  1. **Jul 2026 (`SPR-42..44` / `FEAT-101`):** Continuous `field-notes-nibbler.service` ran `mass_scan.py` (`SLEEP_INTERVAL=60s`, VRAM `<=95%`, load `<=4.0`). Later disabled during the **Daytime Hibernation** era, and a hardcoded `if 5 <= now.hour < 22: break` daytime blackout was added to `mass_scan.py:551,606`.
+  2. **Aug–Sep 2026 (`SPR-52`, `b8d0608`/`da46e4f`/`fa921d6`, `FEAT-416`):** Moved `mass_scan.py --once` into `nightly_forge.py` Step 7 (`02:00–05:00 AM`) while daytime hibernation stayed active.
+  3. **Oct 2026 (`SPR-88` / `LAB-110`):** Daytime hibernation permanently retired (`idle_eviction_enabled: false`).
+  4. **Nov 4, 2026 (`SPR-110`, `SPRINT_PLAN_SPR_110_0.md:52-57`, `c0fc7d3d`):** Established intended post-hibernation 3-tier cadence: **Nibbler (`nibble_v2.py`) every 15–30 min, 1–2 chunks max (`limit=2`), instant yield (`should_yield()`) on Foyer WS `:8765` or load >4.0**; Refinement (`refine_gem.py`) nightly `02:00–05:00`; Dreaming (`dream_cycle.py`) nightly `04:00–05:30`. `c0fc7d3d` built `nibble_v2.py`'s `limit=2` + `should_yield()`, **but never created a systemd timer** (and left `mass_scan.py`'s legacy `5..22` blackout untouched).
+  5. **Nov 12–13, 2026 (`SPR-112.1`, Story `112.100`, `9ade4a0c`/`24146c7`, `[AGY:PRIMARY]`):** Excised `run_mass_scan()` from `nightly_forge.py` Step 7 to protect the `02:00–02:30` swap soak and pointed `FEAT-416` to daytime `nibble_v2.py --limit 2`, **still without creating the timer** — freezing `queue.json` at `724` items (`0` files/day).
+  * **Zero-Duplication Tuned Flow:** Retire legacy `mass_scan.py` daemon loop; repurpose `field-notes-nibbler.service` (`Type=oneshot` → `nibble_v2.py --limit=2`) + add `field-notes-nibbler.timer` (`OnCalendar=*:00,30`, skipping `02:00–06:00`, `RandomizedDelaySec=2m`). Throughput `~36–72` chunks/day (~10–20 days to drain `724`) cleanly matches `LOOP-004` (`25` gems/night once unblocked) with zero Foyer contention.
+* **`#4.2` (`LOOP-004` `refine_gem.py` L0 Catch-22 Deadlock):** `refine_gem.py:950-966` only increments `refinement_level` when `delta > 0`, yet graduation (`is_saturated`) requires `refinement_level >= 2 and consecutive_zero_deltas >= 2`. Every `L0` gem hitting `delta == 0` permanently locks its slot (64/64 stuck at `L0`, `consecutive_zero_deltas: 17`, `total_delta=0, graduations=0` across epochs 254–266, older gems hitting 477–513 passes), starving 4,779/5,200 untouched gems. Fix both code AND DNA (`LOOP_LEDGER.md`, `Protocols.md` `BKM-069`, `sync_chroma_dna.py`).
+* **`#7.28` (`research.html` Airlock Bypass):** `Portfolio_Dev/field_notes/research.html` and `www_deploy/research.html` are byte-identical (`mission-control.js` routes directly to `www.jason-lab.dev/research.html`), and `build_site.py:176-188` copies `research.html` raw before `sync_research.sh` runs (`lines 211-244`), bypassing sanitization. Fix: compile directly to `www_deploy/research.html` and retire `field_notes/research.html` + `sync_research.sh`.
 
-## 🧭 Phase 2 Staging Capture & Proposed Balanced Delegation Matrix (`BKM-077` / `BKM-049` — Awaiting Roll-Up)
-| Lane | Proposed Scope | Proposed Owner (`BKM-049`) | Rationale |
-| :--- | :--- | :--- | :--- |
-| **`#1`** | Host reboot sync (`580.196.07`, `BAR2=16G`, `:8088`) + reconcile Watchdog Check 1 `165W` power gate (since Dropped Thread D dismissed clamp) | `[AGY:PRIMARY]` / `[SWARM:LOCAL]` | Reboot verified ✅; Check 1 threshold update is a tiny bounded Python edit for local. |
-| **`#2.1`** | Generic per-call `stream_id` buffer isolation across ALL waterfall stages + excise legacy `evaluate_grounding()` (`TODO-013`) + async post-delivery **Reverse-Delta Check** & format-bleed canary | `[SWARM:CLOUD]` | Multi-file async concurrency refactor inside 4,200-line `cognitive_hub.py` + `loader.py` + `probe_round_table_accountability.py` (matches BKM-049 cloud tier). |
-| **`#2.2` / `#2.4`** | Add per-batch `seen_keys` dedup + real write-back of refined output & `refinement_level` in `dream_cycle.py` + 1-line WYWO label clarity in `nightly_forge.py` + verify `#2.4` closed | `[SWARM:LOCAL]` | Clean, bounded single-module Python refactor + unit tests (`test_dream_accountability_unit.py`) — great real proof of local delegation! |
-| **`#2.3`** | Clean up `watchdog_status.json` sticky alert (retire orphan writer vs add `else:` PASS clear — awaiting operator choice) | `[SWARM:LOCAL]` | Surgical ~15-line edit + unit test in `standalone_accountability_watchdog.py`. |
-| **`#4.1`** | Reconcile `mass_scan.py` daytime scheduling (bounded daytime systemd timer vs manual-only — awaiting operator choice) | `[AGY:PRIMARY]` (if systemd) | Systemd timer unit lifecycle belongs to `[AGY:PRIMARY]` per BKM-049. |
-| **`#4.2`** | Unblock `LOOP-004` graduation flow (`refine_gem.py`: L0 satiation graduation, `MAX_ROTATION_PASSES=6` cap, honest `STALLED`/`QUIESCENT` telemetry) + **DNA updates** (`LOOP_LEDGER.md`, `Protocols.md`/`BKM-069` or `LAB_INFRASTRUCTURE.md`, `sync_chroma_dna.py`) | `[SWARM:LOCAL]` (code+tests) + `[AGY:PRIMARY]` (DNA sync) | Self-contained graduation state-machine + unit tests in `test_gem_refine_quality.py` — strong local delegation test! |
-| **`#6` & `#7.28`** | Build **Option C Hybrid** RSI section (subtle Class-1 top tabs + sidebar anchor nav synced with URL hash, graceful no-JS stack) compiling directly to `www_deploy/research.html`, retire legacy `field_notes/research.html` & `sync_research.sh` + **Heads-Up Visual Review Gate** | `[SWARM:CLOUD]` or `[SWARM:LOCAL]` (build/HTML) + **Operator Heads-Up Review** | Clean static HTML/CSS/build script; pause for operator live preview at local static server before finalizing. |
-| **`#6.1` & `#6.2`** | Compress `status.html` Live Lab Vitals (merge redundant Online/Operational/Model cards), add **Closed-Loop Health (`LOOP-001`–`006`)** vital card, comment out `Recruiter Brief` (`00_FEDERATED_STATUS.md` backlog logged ✅) | `[SWARM:LOCAL]` | Bounded HTML/JS edit in `status.html` — matches `visual-engineering` local category! |
-| **`#7` Bucket A** | `BL-116.4` (`test_dream_cycle_zero_work_fails` `SATURATED` drift), `BL-116.5` (config `SOFT_RELOAD` vs `DEEP_RESET` split, `media_master_sync.sh` timeouts, `vulkaninfo` `b580_dev`) + `BL-116.3` (`earlyoom` override quotes) | `[SWARM:LOCAL]` (`116.4`, `116.5`) + `[AGY:PRIMARY]` (`116.3` root systemd) | Clean, surgical bounded edits with fast unit test gates. |
+## 🕰️ 5-Sprint Historical Lookback & Mistake-Avoidance Ledger (`BKM-082 §2.1 / §2.4`)
+| Sprint / Commit | Relevant Lesson | Guardrail Enforced in Phase 2 |
+| :--- | :--- | :--- |
+| **`SPR-88` / `LAB-110`** | Retired daytime VRAM hibernation; `Turns Synthesized: 0` in WYWO is valid on idle chat nights. | Do not re-introduce `5..22` daytime blackouts; clarify WYWO label (`Story 116.18`) instead of faking turns. |
+| **`SPR-98` / `BKM-072`** | Subversive local delegation succeeds on bounded, 4-Anchor single-module stories; fails on sprawling 4k-line async refactors. | Route `116.18`, `116.19`, `116.20` (code), `116.23`, `116.24` to `[SWARM:LOCAL]`; route `116.17` & `116.22` to `[SWARM:CLOUD]`. |
+| **`SPR-106` (`9746705`)** | Switched `dream_cycle.py` to raw archives but forgot to write refined text/`refinement_level` back or dedup picks. | `Story 116.18` adds per-batch `seen_keys` dedup + real archive write-back with unit tests asserting `passes`/`refinement_level` increment. |
+| **`SPR-108` (`f50298f`)** | Created `watchdog_status.json` with no UI reader and no `PASS` clear; silenced Stage 6 without excising `evaluate_grounding()`. | `Story 116.19` retires `watchdog_status.json`; `Story 116.17` excises legacy `evaluate_grounding()` (`TODO-013`). |
+| **`SPR-110` (`c0fc7d3d`) & `SPR-112.1` (`24146c7`)** | Designed sparse `nibble_v2.py --limit=2` with Foyer yield and removed `mass_scan` from `nightly_forge.py`, but forgot the systemd timer. | `Story 116.21` installs `field-notes-nibbler.timer` (`*:00,30`, quiet `02:00–06:00`) calling `nibble_v2.py --limit=2` directly. |
+| **`SPR-116 Ph1` (`116.12`–`116.16`)** | Dual-name MCP (`clara-dna` + `clara_dna`) broke Bonsai tool calls; `lab_accountability_thresholds.json` had flat `"power_clamp_watts"` while watchdog read nested `"gpu_power_clamp"`. | Preserve single underscore `clara_dna` MCP; unify `gpu_power_clamp` schema in `Story 116.19`; never weaken `BKM-024` dirty-lab gates. |
+
+## 🎯 Verbatim `ANCHOR_TRACK` Reconciliation Table (`BKM-077` / `BKM-097`)
+| Tracked Lane | Operator Decision / Mandate | Mapped Story / Disposition | Owner | Status |
+| :--- | :--- | :--- | :--- | :--- |
+| **`#0`** | Same sprint number (`116.0`), balanced `BKM-049` delegation, prove local fixes on real tasks | Phase 2 Matrix (`5 LOCAL`, `2 CLOUD`, `3 PRIMARY`) | Coordinator | `LOCKED` |
+| **`#1`** | Reboot nominal (`580.196.07`, `BAR2=16G`, `:8088`); `250W` stock power limit acceptable | `Story 116.19` (Watchdog Check 1 → `250W`/`260W`) | `[SWARM:LOCAL]` | `STAGED` |
+| **`#2.1`** | Generic all-stage buffer isolation + async Reverse-Delta Check + new feature **`Format-Bleed Canary`** | `Story 116.17` + `[FEAT-691]` registered in `FeatureTracker.md` | `[SWARM:CLOUD]` | `STAGED` |
+| **`#2.2`** | Fix `dream_cycle.py` duplicate picks + real archive write-back; preserve forensic *why* | `Story 116.18` | `[SWARM:LOCAL]` | `STAGED` |
+| **`#2.3`** | Retire orphan `watchdog_status.json` writer/file; preserve forensic *why* | `Story 116.19` | `[SWARM:LOCAL]` | `STAGED` |
+| **`#2.4`** | Approved 1-line WYWO label polish (`Chat Turns Synthesized`); close once `#2.2` verified | `Story 116.18` | `[SWARM:LOCAL]` | `STAGED` |
+| **`#4.1`** | Sprint+Git timeline report on `mass_scan`/`nibble_v2`; automatic tuned daytime cadence (staged in-sync pending review) | `Story 116.21` (`field-notes-nibbler.timer` every `30m`, `--limit=2`) | `[AGY:PRIMARY]` | `STAGED (PENDING REVIEW)` |
+| **`#4.2`** | Unblock `LOOP-004` (`refine_gem.py`) L0 deadlock + update DNA (`LOOP_LEDGER.md`, `Protocols.md`) | `Story 116.20` | `[SWARM:LOCAL]` + `[AGY:PRIMARY]` | `STAGED` |
+| **`#5` (`LOOP-003`/`005`)** | Open detail flagged under `#6`: badge honestly as `STALLED`/`STAGED` in Phase 2 (no unrequested revival) | `Story 116.22` & `Story 116.23` (truthful status badges) | `[SWARM:CLOUD]` / `[SWARM:LOCAL]` | `CONFIRM WITH OPERATOR` |
+| **`#6`** | Option C Hybrid RSI section (Class-1 top tabs + sidebar anchors + Operator Heads-Up Visual Review Gate) | `Story 116.22` | `[SWARM:CLOUD]` + Operator Review | `STAGED` |
+| **`#6.1` & `#6.2`** | Compress `status.html` Live Lab Vitals (6→3 cards), add Closed-Loop Health (`L1–L6`), comment out `Recruiter Brief` | `Story 116.23` (`Recruiter Usefulness` backlog logged ✅) | `[SWARM:LOCAL]` | `STAGED` |
+| **`#7` Bucket A** | `BL-116.3` (`earlyoom`), `BL-116.4` (`SATURATED` test drift), `BL-116.5` (config split, rsync timeouts, `vulkaninfo`) | `Story 116.24` (`116.4`–`116.5`) & `Story 116.25` (`116.3`) | `[SWARM:LOCAL]` + `[AGY:PRIMARY]` | `STAGED` |
+| **`#7.15`** | Do NOT build `TODO-008` in Sprint 116; keep in backlog with explicit activation conditions | Done ✅ (`00_FEDERATED_STATUS.md` updated) | — | `CLOSED (BACKLOGGED)` |
+| **`#7.21` / `#7.24` / `#7.30–7.35`** | `TODO-015` voice bubbled up; `TODO-003` licensing closed; Bucket E pruned | Done ✅ (committed `19021604`) | — | `CLOSED` |
+| **`#7.28`** | Compile directly to `www_deploy/research.html`; retire legacy `field_notes/research.html` & `sync_research.sh` | `Story 116.22` | `[SWARM:CLOUD]` | `STAGED` |
+
+## ⚙️ Global Conventions (`BKM-043`), Execution Order & Rollback Plan (`BKM-007`)
+* **Global Conventions:**
+  * **Git Discipline (`Law 0`):** NEVER push to any remote. Commit locally per story with clean messages after unit tests pass.
+  * **Python Interpreter:** `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python` (and `pytest` from `.venv/bin/pytest`).
+  * **No Self-Mocking Truth Gates (`BKM-024`):** Unit tests verify logic in isolation; final certification (`Story 116.25`) MUST reload live daemons (matching `git HEAD`), run live `:8088`/`:8765`/Watchdog probes, and verify `verify_feature_links.py` (`0` drift).
+  * **Operator Visual Gate (`#6`):** Pause after `Story 116.22` & `116.23` compile `www_deploy/research.html` and `field_notes/status.html` so operator can visually inspect Option C tabs + sidebar anchors and compressed vitals before final Phase 2 closeout.
+* **Dependency & Dispatch Wave Order:**
+  * **Wave 1 (Parallel Safe — Zero File Overlap):** `Story 116.17` (`[SWARM:CLOUD]`, `cognitive_hub.py` + `probe_round_table_accountability.py`), `Story 116.18` (`[SWARM:LOCAL]`, `dream_cycle.py` + `nightly_forge.py`), `Story 116.19` (`[SWARM:LOCAL]`, `standalone_accountability_watchdog.py` + `lab_accountability_thresholds.json`), `Story 116.20` (`[SWARM:LOCAL]`, `refine_gem.py`).
+  * **Wave 2 (Parallel Safe — Web & Polish):** `Story 116.22` (`[SWARM:CLOUD]`, `build_site.py` + `research.html` compiler), `Story 116.23` (`[SWARM:LOCAL]`, `status.html`), `Story 116.24` (`[SWARM:LOCAL]`, `lab_dirty_state.py` + `media_master_sync.sh` + `engine_ctl.sh` + `test_dream_accountability_unit.py`).
+  * **Wave 3 (Systemd + DNA + Live Certification — Runs Last):** `Story 116.20` DNA tail + `Story 116.21` (`[AGY:PRIMARY]`, `field-notes-nibbler.timer`), Operator Heads-Up Visual Review of `research.html`/`status.html`, and `Story 116.25` (`[AGY:PRIMARY]`, `earlyoom`, ChromaDB sync, full `BKM-024` live certification).
+* **Rollback Plan (`BKM-007`):** Each story is an atomic local git commit in either `HomeLabAI` or `Portfolio_Dev`. Any regression rolls back cleanly via `git revert <sha>` + `systemctl --user restart foyer.service` (or `systemctl --user disable --now field-notes-nibbler.timer` for `116.21`). Zero destructive DB drops or schema migrations occur in Phase 2.
+
+---
+
+## 📋 Phase 2 Concrete 4-Anchor Stories (`Story 116.17`–`Story 116.25`)
+
+### Story 116.17 — Generic All-Stage `stream_id` Buffer Isolation, Legacy `evaluate_grounding()` Excision & `[FEAT-691]` Format-Bleed Canary
+* **Owner:** `[SWARM:CLOUD]` (`[LIVE_GATE_PENDING]`) | **Lane:** `#2.1` | **Feature:** `[FEAT-691]`, `[TODO-013]`
+* **Why It Broke & Root Cause:** `cognitive_hub.py:1710-1713` keys `self.session_buffers` on `f"{request_id}_{src_key}"`, allowing two concurrent `--parallel 2` calls targeting `pinky` (`step_pinky_voice` + legacy `evaluate_grounding()`) to interleave tokens in `journal_ledger.jsonl` while Sovereign Judge scored `0.95 PASS` on clean text.
+* **1. Target Scope:**
+  * `HomeLabAI/src/logic/cognitive_hub.py` (`_consume_stream` / `session_buffers` lines `1695–1760`, legacy `evaluate_grounding()` lines `2324–2498` + callers, and post-delivery wire hook).
+  * `HomeLabAI/src/infra/probe_round_table_accountability.py` (Format-Bleed Canary + Reverse-Delta wire-truth assertion).
+  * `HomeLabAI/src/tests/test_format_bleed_canary.py` (new unit test suite).
+* **2. Implementation Spec:**
+  1. Generate a unique per-invocation `stream_id = uuid.uuid4().hex[:8]` for EVERY streaming inference call across ALL waterfall/Round Table stages (`triage`, `brain`, `pinky`, `deep_thought`, `judge`), keying `self.session_buffers` by `f"{request_id}_{src_key}_{stream_id}"` and popping strictly by that key in `finally:`.
+  2. Physically excise legacy `evaluate_grounding()` (`cognitive_hub.py:2324-2498`) and any `.round_table_evals.json` write path (`TODO-013`), routing Stage 6 exclusively through `[FEAT-667]` out-of-band `step_entailment_audit`.
+  3. Implement **`[FEAT-691]` Post-Delivery Reverse-Delta Check & Format-Bleed Canary**: capture the exact string evaluated by Judge (`judge_input_text`) in memory (a few KB per turn; zero streaming delay), and asynchronously after persistence/delivery compare `judge_input_text` against the final persisted/delivered wire text (`journal_ledger.jsonl` / `chat_response`). Flag failure (`format_bleed_detected: true` / `wire_delta_mismatch: true`) if: (a) Judge-evaluated text diverges materially from delivered wire text (`SequenceMatcher` ratio `< 0.98` after whitespace normalization), or (b) delivered user-facing prose contains leaked structural JSON critic keys (`"score":`, `"reason":`, `"verdict":`) or raw XML tool tags (`<tool_call>`, `</tool_call>`).
+  4. Wire the canary assertion into `probe_round_table_accountability.py` so any bleed/delta mismatch fails the morning probe even if Judge returned `>= 0.70`.
+* **3. Negative Constraints:**
+  * Do NOT block or buffer WebSocket streaming tokens before delivery (streaming stays real-time; Reverse-Delta runs post-delivery).
+  * Do NOT break `[FEAT-667]` `step_entailment_audit` or alter its M5 Air / KENDER routing.
+  * Do NOT touch `ignition/manager.py` or `engine_ctl.sh`.
+* **4. Verification Gate:**
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_format_bleed_canary.py -v`
+  * Literal Assertions: (a) two concurrent `asyncio.gather()` streams targeting identical `(request_id, "pinky")` yield 100% isolated buffers with zero token mixing; (b) `hasattr(CognitiveHub, "evaluate_grounding")` is `False`; (c) injecting `{"score": 3, "reason": "bleed"}` into delivered wire text triggers `format_bleed_detected == True` and `wire_delta_mismatch == True`; (d) clean match returns `passed == True` in `< 5ms`.
+
+### Story 116.18 — `dream_cycle.py` Per-Batch Deduplication, Real Archive Write-Back & WYWO Label Polish
+* **Owner:** `[SWARM:LOCAL]` | **Lane:** `#2.2` & `#2.4`
+* **Why It Broke & Root Cause:** `dream_cycle.py:302-401` (`SPR-106` `9746705`) selects gems via `random.shuffle()` with no per-batch `seen_keys` set and discards `remote_brain_think()`'s refined synthesis without updating `refinement_level` or `passes` on disk, causing duplicate picks in the same 5-gem night and making WYWO's `Items Refined: 5` a partial green lie.
+* **1. Target Scope:**
+  * `HomeLabAI/src/forge/dream_cycle.py` (candidate selection & post-refinement write-back lines `295–420`).
+  * `HomeLabAI/src/infra/nightly_forge.py` (1-line WYWO summary label: `Turns Synthesized` → `Chat Turns Synthesized`).
+  * `HomeLabAI/src/tests/test_dream_accountability_unit.py` (add dedup + write-back regression tests).
+* **2. Implementation Spec:**
+  1. Maintain a `seen_keys: set[str]` (`f"{archive_name}::{filename}"`) across the entire `dream_cycle` batch loop so the same archive file can NEVER be selected twice in one night.
+  2. When `remote_brain_think()` returns a valid non-empty refined synthesis (`len(refined) >= 50` and distinct from input), atomically write the updated synthesis, incremented `refinement_level` (capped at `3`), incremented `passes`, and `last_dreamed_at` ISO timestamp back to the source archive JSON file (via `.tmp` + `os.replace`) before updating `latest_synthesis_gems.json`.
+  3. Only increment the `items_refined` counter when the atomic archive write-back actually succeeds (zero green lies if inference returns empty/error).
+  4. In `nightly_forge.py`, clarify the WYWO label to `Chat Turns Synthesized` so `0` on quiet nights is immediately unambiguous.
+* **3. Negative Constraints:**
+  * Do NOT corrupt archive JSON schemas — preserve all existing keys in each archive JSON record.
+  * Do NOT mutate real `/speedy/archive` files during pytest (use `tmp_path` fixtures).
+* **4. Verification Gate:**
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_dream_accountability_unit.py -v`
+  * Literal Assertions: (a) running a 5-gem dream batch over a 5-file fixture visits 5 unique keys (`len(seen) == 5`, `0` dupes); (b) each processed fixture file on disk shows `refinement_level` incremented by `+1`, `passes >= 1`, and updated synthesis text; (c) failed/empty brain output does NOT increment `items_refined`.
+
+### Story 116.19 — Retire Orphan `watchdog_status.json` & Reconcile Watchdog Check 1 GPU Power Limit (`250W`)
+* **Owner:** `[SWARM:LOCAL]` | **Lane:** `#2.3` & `#1`
+* **Why It Broke & Root Cause:** (1) `SPR-108` (`f50298f`) wrote failure alerts into `watchdog_status.json` with no UI reader and no `PASS` clearing branch, leaving stale failure banners forever. (2) After accepting stock `250W` RTX 2080 Ti power (`#1`), Watchdog Check 1 (`standalone_accountability_watchdog.py:104-128`) still defaults to `170.0W`/`165.0W` because `lab_accountability_thresholds.json` used flat `"power_clamp_watts": 165` instead of nested `"gpu_power_clamp"`.
+* **1. Target Scope:**
+  * `HomeLabAI/src/infra/standalone_accountability_watchdog.py` (`check_gpu_power_clamp()` lines `104–133`, orphan `watchdog_status.json` writer lines `870–910`).
+  * `HomeLabAI/config/lab_accountability_thresholds.json` (lines `1–15`).
+  * `HomeLabAI/src/tests/test_standalone_watchdog.py` (or existing watchdog unit test file — verify path via `jit_locate`).
+* **2. Implementation Spec:**
+  1. Remove the dead `watchdog_status.json` write block in `standalone_accountability_watchdog.py` (lines `874–900`) and delete the stale on-disk file `/home/jallred/Dev_Lab/Portfolio_Dev/field_notes/data/watchdog_status.json` if present (confirm zero consumers via grep).
+  2. In `HomeLabAI/config/lab_accountability_thresholds.json`, set `"power_clamp_watts": 250` AND add `"gpu_power_clamp": {"target_watts": 250.0, "max_watts": 260.0}` so schema matches `check_gpu_power_clamp()`.
+  3. Update `check_gpu_power_clamp()` fallback defaults from `170.0`/`165.0` to `260.0`/`250.0` (while reading `gpu_power_clamp` with fallback to flat `power_clamp_watts`).
+* **3. Negative Constraints:**
+  * Do NOT alter `daily_accountability_digest.json` or `accountability_ledger.jsonl` (those ARE actively consumed by `status.html`).
+  * Do NOT weaken Checks 2–10 in `standalone_accountability_watchdog.py`.
+* **4. Verification Gate:**
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/ -k watchdog -v`
+  * Literal Assertions: (a) `check_gpu_power_clamp()` returns `passed == True` at `250.0W` and `passed == False` at `275.0W`; (b) `rg "watchdog_status\.json" HomeLabAI/src Portfolio_Dev/field_notes` returns 0 active code references.
+
+### Story 116.20 — Unblock `LOOP-004` (`refine_gem.py`) L0 Graduation Deadlock + DNA Sync
+* **Owner:** `[SWARM:LOCAL]` (code & tests) + `[AGY:PRIMARY]` (DNA updates & ChromaDB sync) | **Lane:** `#4.2`
+* **Why It Broke & Root Cause:** `refine_gem.py:950-966` only increments `refinement_level` when `delta > 0`, while graduation (`is_saturated`) requires `refinement_level >= 2 and consecutive_zero_deltas >= 2`. All 64 active `L0` gems with `delta == 0` loop infinitely (17 consecutive zero-delta epochs; older gems hit 500+ passes), starving 4,779/5,200 untouched gems.
+* **1. Target Scope:**
+  * `HomeLabAI/src/forge/refine_gem.py` (graduation & rotation eviction logic around lines `930–990` + telemetry summary).
+  * `HomeLabAI/src/tests/test_gem_refine_quality.py` (unit tests for L0 saturation & rotation cap).
+  * **DNA Updates (`[AGY:PRIMARY]`):** `HomeLabAI/docs/LOOP_LEDGER.md` (`LOOP-004` graduation contract) and `HomeLabAI/docs/Protocols.md` (`BKM-069` or Gem Flow graduation invariant).
+* **2. Implementation Spec:**
+  1. Fix `is_saturated` graduation condition in `refine_gem.py` so a gem graduates cleanly if: (a) `refinement_level >= 2 and consecutive_zero_deltas >= 2` (standard mastery), **OR** (b) `consecutive_zero_deltas >= 3` at ANY level (`L0`/`L1`, recording `saturation_reason = "diminishing_returns_l0"`), **OR** (c) `passes >= MAX_ROTATION_PASSES` (`MAX_ROTATION_PASSES = 6`, recording `saturation_reason = "rotation_pass_cap"`).
+  2. Ensure graduated gems vacate their active rotation slot immediately so untouched backlog gems (`4,779` waiting) rotate in on the next epoch.
+  3. Emit honest telemetry status (`ACTIVE`, `QUIESCENT`, or `STALLED` if `graduations == 0 and total_delta == 0` for `>= 2` consecutive epochs) in `refine_gem_status.json` / `nightly_forge.py` summary.
+  4. Document the exact graduation flow, `MAX_ROTATION_PASSES=6` invariant, and `STALLED` tripwire in `HomeLabAI/docs/LOOP_LEDGER.md` and `HomeLabAI/docs/Protocols.md`, then sync ChromaDB (`Story 116.25`).
+* **3. Negative Constraints:**
+  * Do NOT delete existing archive gems — mark them `is_saturated: true` with `saturation_reason` so audit trail stays intact.
+  * Do NOT break `test_gem_refine_quality.py` existing assertions.
+* **4. Verification Gate:**
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_gem_refine_quality.py -v`
+  * Literal Assertions: (a) an `L0` gem with 3 consecutive `delta == 0` epochs graduates (`is_saturated == True`, `saturation_reason == "diminishing_returns_l0"`); (b) any gem reaching `passes == 6` graduates with `saturation_reason == "rotation_pass_cap"`; (c) slot vacates and next untouched gem enters rotation.
+
+### Story 116.21 — Restore Sprint 110 Sparse Daytime Intake Cadence (`field-notes-nibbler.timer`)
+* **Owner:** `[AGY:PRIMARY]` | **Lane:** `#4.1` *(Staged in-sync pending operator review of `#4.1` Sprint+Git timeline report)*
+* **Why It Broke & Root Cause:** `SPR-110` (`c0fc7d3d`) implemented sparse `nibble_v2.py` (`limit=2`, Foyer WS preemption) and `SPR-112.1` (`24146c7`) removed `run_mass_scan()` from `nightly_forge.py`, but neither created a daytime systemd timer — leaving `queue.json` frozen at `724` items since Nov 13.
+* **1. Target Scope:**
+  * `~/.config/systemd/user/field-notes-nibbler.service` (convert from disabled `mass_scan.py` daemon to `Type=oneshot` calling `nibble_v2.py --limit=2`).
+  * `~/.config/systemd/user/field-notes-nibbler.timer` (new user timer: `OnCalendar=*-*-* 00,01,06..23:00,30:00`, `RandomizedDelaySec=120`, `Persistent=false`).
+  * `Portfolio_Dev/field_notes/mass_scan.py` (add deprecation header pointing to `nibble_v2.py` + `field-notes-nibbler.timer` so no agent re-enables the legacy `5..22` daemon loop).
+  * `HomeLabAI/docs/LOOP_LEDGER.md` & `Portfolio_Dev/FeatureTracker.md` (`FEAT-416` / `FEAT-101` cadence pointer sync).
+* **2. Implementation Spec:**
+  1. Update `field-notes-nibbler.service` to `Type=oneshot` executing `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python /home/jallred/Dev_Lab/Portfolio_Dev/field_notes/nibble_v2.py --limit=2` with `Nice=15`, `IOSchedulingClass=idle`.
+  2. Create and enable `field-notes-nibbler.timer` running every 30 minutes (`:00` and `:30`) across daytime/evening hours while skipping the `02:00–05:59` nightly forge/dream/watchdog window (~`40` ticks/day × `<= 2` chunks = `~36–72` chunks/day; automatically yields via `nibble_v2.py:should_yield()` if Foyer WS `:8765` is active or load > `4.0`).
+  3. Run `systemctl --user daemon-reload && systemctl --user enable --now field-notes-nibbler.timer` and test one controlled manual trigger (`systemctl --user start field-notes-nibbler.service`).
+* **3. Negative Constraints:**
+  * Do NOT run during `02:00–05:59` (zero overlap with `nightly_forge.py` or `standalone_accountability_watchdog.py`).
+  * Do NOT run `mass_scan.py` as a continuous background daemon.
+* **4. Verification Gate:**
+  * Command: `systemctl --user list-timers field-notes-nibbler.timer --no-pager && systemctl --user status field-notes-nibbler.service --no-pager`
+  * Literal Assertions: Timer shows `NEXT` firing on next `:00` or `:30` outside `02:00–05:59`; single oneshot execution exits `0` and either processes `<= 2` chunks or cleanly logs `YIELD` if Foyer is active.
+
+### Story 116.22 — Option C Hybrid RSI Section on `research.html` & Direct-to-`www_deploy` Airlock Cutover
+* **Owner:** `[SWARM:CLOUD]` (`[LIVE_GATE_PENDING]`) + **Operator Heads-Up Visual Review Gate** | **Lane:** `#6` & `#7.28`
+* **Why It Broke & Root Cause:** (1) `research.html` only presents *The Researcher's Ledger* and omits the lab's Recursive Self-Improvement (RSI) closed loops (`LOOP-001`–`006`). (2) `build_site.py:176-188` copies legacy `field_notes/research.html` into `www_deploy/research.html` BEFORE `sync_research.sh` runs (`lines 211-244`), bypassing sanitization.
+* **1. Target Scope:**
+  * `Portfolio_Dev/field_notes/build_site.py` (compile RSI + Researcher's Ledger directly into `Portfolio_Dev/www_deploy/research.html`, remove `"research.html"` from `PUBLIC_AIRLOCK_HTML` and `"sync_research.sh"` from `sync_map`).
+  * `Portfolio_Dev/field_notes/generate_research_page.py` (or existing research generator script — inspect via `jit_locate` before editing) to render Option C Hybrid layout from `RESEARCH_SYNTHESIS.md` + `HomeLabAI/docs/LOOP_LEDGER.md` + sanitized loop telemetry snapshot.
+  * Retire legacy `Portfolio_Dev/field_notes/research.html` and `Portfolio_Dev/www_deploy/sync_research.sh`.
+* **2. Implementation Spec:**
+  1. Implement **Option C Hybrid** inside Class-1 static `www_deploy/research.html` (zero external CDN frameworks, faithful to existing `style.css` aesthetic):
+     * **Subtle Top Tabs** (akin to `benchmarks.html`): `Overview & RSI Loops` | `The Researcher's Ledger` | `Live Loop Telemetry & Findings`, synced with URL hash (`#rsi`, `#ledger`, `#telemetry`).
+     * **Sidebar Section Anchors** (akin to `stories.html`) inside `<nav id="sidebar">` / page TOC so every RSI loop (`LOOP-001`–`006`) and major Ledger theme is directly clickable.
+     * **Graceful No-JS Fallback:** All sections remain readable stacked vertically if JS is disabled; activating a tab smoothly focuses that view while sidebar anchor clicks switch to the owning tab and scroll into view.
+  2. Display **truthful status badges** for `LOOP-001` through `LOOP-006` (`ACTIVE`, `UNBLOCKED`, `STALLED` for `LOOP-003`, `STAGED` for `LOOP-005`) sourced from sanitized public JSON — never leaking private paths, hostnames, IPs, or secrets (Class-1 Airlock sanitization built directly into the compiler).
+  3. Remove legacy `field_notes/research.html` and `www_deploy/sync_research.sh`, ensuring `mission-control.js` links cleanly to `www.jason-lab.dev/research.html` (and relative `research.html` locally).
+  4. **Operator Visual Review Gate:** After compiling `www_deploy/research.html`, expose a local static preview command/URL for the operator to inspect Option C tabs + sidebar anchors during Heads-Up review.
+* **3. Negative Constraints:**
+  * Strict Class-1 Airlock hygiene: ZERO internal IPs (`192.168.*`), usernames (`/home/jallred`), tokens, or private `field_notes` URLs in `www_deploy/research.html`.
+  * Do NOT break `verify_feature_links.py` or other airlock pages (`protocols.html`, `stories.html`, `public_benchmarks.html`, `timeline.html`).
+* **4. Verification Gate:**
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python Portfolio_Dev/field_notes/build_site.py && ! test -e Portfolio_Dev/field_notes/research.html && ! test -e Portfolio_Dev/www_deploy/sync_research.sh`
+  * Literal Assertions: `build_site.py` exits `0` with `0` JS lint errors; `www_deploy/research.html` contains `#rsi`, `#ledger`, `LOOP-001`..`LOOP-006`, and `0` matches for `192.168.` or `/home/jallred`.
+
+### Story 116.23 — Compress `status.html` Live Lab Vitals (6→3 Cards), Add Closed-Loop Health (`L1–L6`) & Comment Out `Recruiter Brief`
+* **Owner:** `[SWARM:LOCAL]` | **Lane:** `#6.1` & `#6.2`
+* **Why It Broke & Root Cause:** `field_notes/status.html:192-228` renders 6 repetitive vitals cards (`Scanner Engine`, `Bicameral State`, `Active Model`, `Web Intercom`, `Nightly Forge & Rotation`, `Recruiter Brief`), crowding the top fold and leaving zero visibility into `LOOP-001`–`006` closed-loop health while `Recruiter Brief` sits unused.
+* **1. Target Scope:**
+  * `Portfolio_Dev/field_notes/status.html` (Live Lab Vitals HTML lines `192–228` + associated JS DOM bindings).
+  * `Portfolio_Dev/field_notes/data/loop_health_snapshot.json` (or existing telemetry JSON feeder in `nightly_forge.py` / `build_site.py` — wire cleanly without breaking existing JS IDs).
+* **2. Implementation Spec:**
+  1. Compress the top `Live Lab Vitals` grid from 6 cards down to **3 dense, high-signal cards**:
+     * **Card 1 — `Silicon & Intercom`:** Merges `Bicameral State` (`#engine-mode`), `Active Model` (`#model-name`), `Web Intercom` (`#intercom-status`), and `Scanner` progress bar (`#burn-progress`) cleanly while preserving existing DOM `id`s so live WebSocket telemetry updaters keep working with zero regressions!
+     * **Card 2 — `Nightly Forge & Gem Flow`:** Existing `#forge-status-card` enhanced with queue backlog (`queue.json` count) + last Nibbler tick.
+     * **Card 3 — `Closed-Loop Health (L1–L6)`:** Compact 6-pill strip (`L1`..`L6`) showing live/last-run color badges (`GREEN`/`AMBER`/`STALLED`/`STAGED`) with hover tooltips describing each loop (`LOOP-001`–`006`).
+  2. Comment out `#job-hunt-card` (`Recruiter Brief`) in HTML with a `<!-- TODO: Recruiter Usefulness Review (00_FEDERATED_STATUS.md) -->` marker and guard any JS references (`if (el)`) so zero `TypeError: Cannot set properties of null` console errors occur.
+* **3. Negative Constraints:**
+  * Preserve all existing WebSocket telemetry element IDs (`#engine-mode`, `#model-name`, `#intercom-status`, `#scanner-status`, `#forge-status-val`, etc.) or guard null accesses cleanly so `status.html` throws **0** JS errors.
+  * Do NOT touch `Remote Lab Control` buttons or Grafana iframe tabs.
+* **4. Verification Gate:**
+  * Command: `node --check <(python3 -c 'import re,pathlib; t=pathlib.Path("Portfolio_Dev/field_notes/status.html").read_text(); print("\n".join(re.findall(r"<script[^>]*>(.*?)</script>", t, re.S)))')` + `build_site.py` JS syntax pass.
+  * Literal Assertions: Zero JS syntax errors; `status.html` has exactly 3 active `.vital-card` blocks inside `#vitals`, `#job-hunt-card` is HTML-commented, and `L1`–`L6` pills render cleanly.
+
+### Story 116.24 — Bucket A Polish (`BL-116.4` Test Drift & `BL-116.5` Config Split, Rsync Timeouts & `vulkaninfo` `b580_dev`)
+* **Owner:** `[SWARM:LOCAL]` | **Lane:** `#7` Bucket A (`BL-116.4`, `BL-116.5`)
+* **Why It Broke & Root Cause:** Carried over from Phase 1 Oracle polish: (1) `test_dream_cycle_zero_work_fails` asserted legacy `FAIL` instead of `SATURATED` (`SPR-115.2`); (2) `lab_dirty_state.py` flags `config/*_thresholds.json` as `DEEP_RESET` alongside `infrastructure.json`; (3) `media_master_sync.sh` lacks rsync `--contimeout`/`--timeout`; (4) `engine_ctl.sh` `b580_dev` detection can be hardened via `vulkaninfo`.
+* **1. Target Scope:**
+  * `HomeLabAI/src/tests/test_dream_accountability_unit.py` (`test_dream_cycle_zero_work_fails` assertion update).
+  * `HomeLabAI/src/infra/lab_dirty_state.py` & `HomeLabAI/src/tests/test_lab_dirty_state.py` (`config/*_thresholds.json` → `SOFT_RELOAD` vs `config/infrastructure.json` → `DEEP_RESET`).
+  * `HomeLabAI/src/infra/media_master_sync.sh` (add `--contimeout=30 --timeout=300` to `rsync`).
+  * `HomeLabAI/src/infra/engine_ctl.sh` (harden `b580_dev` detection via `vulkaninfo --summary` with safe fallback).
+* **2. Implementation Spec:**
+  1. Reconcile `test_dream_cycle_zero_work_fails` with `SPR-115.2`'s `SATURATED` zero-work behavior (ensuring genuine error failures still fail while legitimate 0-candidate saturation reports `SATURATED`).
+  2. In `lab_dirty_state.py`, classify `config/*_thresholds.json` as `SOFT_RELOAD` (runtime threshold tuning without full engine reboot) while keeping `config/infrastructure.json` and all `.py`/`.sh` files as `DEEP_RESET` (`BKM-024` invariant preserved).
+  3. Add `--contimeout=30 --timeout=300` to `rsync` invocations in `media_master_sync.sh`.
+  4. In `engine_ctl.sh`, prefer `vulkaninfo --summary` (when available) to verify Intel Arc B580 device index cleanly, falling back to existing `lspci`/sysfs detection without failing if `vulkaninfo` is absent.
+* **3. Negative Constraints:**
+  * Never downgrade `config/infrastructure.json` or any `.py`/`.sh` file from `DEEP_RESET`.
+  * Keep `bash -n` 100% clean on both `.sh` scripts.
+* **4. Verification Gate:**
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_lab_dirty_state.py HomeLabAI/src/tests/test_dream_accountability_unit.py -v && bash -n HomeLabAI/src/infra/media_master_sync.sh HomeLabAI/src/infra/engine_ctl.sh`
+  * Literal Assertions: All pytest cases pass (`0` failures); both shell scripts pass `bash -n`.
+
+### Story 116.25 — Root `earlyoom` Quote Fix (`BL-116.3`), ChromaDB DNA Sync & Full `BKM-024` Phase 2 Live Certification *(RUNS LAST)*
+* **Owner:** `[AGY:PRIMARY]` | **Lane:** `#7` Bucket A (`BL-116.3`) + Phase 2 Certification
+* **Why It Broke & Root Cause:** `/etc/systemd/system/earlyoom.service.d/override.conf` has a systemd quote syntax warning (`BL-116.3`), and `BKM-024` mandates certifying all Phase 2 changes against live daemons matching `git HEAD` and reachable silicon endpoints.
+* **1. Target Scope:**
+  * `/etc/systemd/system/earlyoom.service.d/override.conf` (fix quote syntax + `sudo systemctl daemon-reload && sudo systemctl restart earlyoom`).
+  * `Portfolio_Dev/FeatureTracker.md` (flip `[FEAT-691]` from `PROPOSED` to `ACTIVE` with exact implemented symbol pointers) & `Portfolio_Dev/FEATURE_CODE_MAP.md`.
+  * ChromaDB DNA vector store (`sync_chroma_dna.py`).
+* **2. Implementation Spec:**
+  1. Fix `/etc/systemd/system/earlyoom.service.d/override.conf` quote syntax and verify `systemd-analyze verify earlyoom.service` reports 0 warnings and `earlyoom` is `active (running)`.
+  2. Reload live Foyer (`foyer.service`) so `boot_commit` matches `HomeLabAI` `HEAD` (`dirty=False`).
+  3. Run live `probe_round_table_accountability.py` (verifying `[FEAT-691]` Format-Bleed Canary + Reverse-Delta Check passes on live `:8088` `MiniCPM5-15B-A2.5B`), live `standalone_accountability_watchdog.py` (`10/10 PASS` at `250W` stock power limit, `0` `watchdog_status.json` created), `build_site.py`, `verify_feature_links.py` (`0` drift), and `sync_chroma_dna.py`.
+  4. Record final Phase 2 Closeout Metrics & Delegation Audit (`delegation_ledger.jsonl` L2/L3 real-task pass rate) in `SPRINT_PLAN_SPR_116_0.md` and `00_FEDERATED_STATUS.md`.
+* **3. Negative Constraints:**
+  * **Law 0 (`DONT PUSH`):** ZERO `git push` commands.
+  * Do NOT certify Phase 2 until Operator Heads-Up Visual Review of `research.html` and `status.html` is approved.
+* **4. Verification Gate:**
+  * Commands: `systemd-analyze verify earlyoom.service`, `python3 Portfolio_Dev/field_notes/verify_feature_links.py`, `HomeLabAI/.venv/bin/python HomeLabAI/src/infra/standalone_accountability_watchdog.py --dry-run` (or live audit), and `curl -s http://127.0.0.1:8765/api/status`.
+  * Literal Assertions: `earlyoom` active with 0 warnings; `verify_feature_links.py` `100%` valid (`0` drift); Watchdog `10/10 PASS`; Foyer `OPERATIONAL`, `dirty=False`, `boot_commit == git rev-parse --short HEAD`.

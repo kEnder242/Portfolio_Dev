@@ -4278,3 +4278,12 @@ First-run execution mandate requiring immediate end-to-end execution of modified
 - **Ignition Liveness Loop:** [`HomeLabAI/src/v5/ignition/manager.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/v5/ignition/manager.py)
 - **Accountability Watchdog:** [`HomeLabAI/src/infra/standalone_accountability_watchdog.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/standalone_accountability_watchdog.py)
 **Rationale:** Closes the "Green-Lie Engine Blind Spot" where `IgnitionManager` never re-probed `:8088` after latching `OPERATIONAL` and the watchdog blindly trusted cached `engine_up: true`. Adds an `asyncio.Lock`-guarded, 3-miss (90s) debounced `:8088/v1/models` + cmdline-verified PID probe inside `main_loop()` (avoiding the Sprint 110 flapping-preemption trap) and an independent debounced `:8088` truth probe in the morning watchdog.
+
+### [FEAT-691] Format-Bleed Canary & Post-Delivery Reverse-Delta Wire-Truth Gate
+**Sprint:** Sprint 116.0 (Phase 2) | **Status:** PROPOSED | **Code:** documented only (planned for Sprint 116 Phase 2 Story 116.17 in `HomeLabAI/src/logic/cognitive_hub.py` and `HomeLabAI/src/infra/probe_round_table_accountability.py`)  
+**Tags:** `[FEAT-608]`, `[FEAT-619]`, `[FEAT-667]`, `[BKM-024]`, `[BKM-066]`, `[INS-047]`  
+**Pointers:**
+- **Active Sprint Plan:** [`Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_116_0.md`](file:///home/jallred/Dev_Lab/Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_116_0.md)
+- **Cognitive Hub Buffers:** [`HomeLabAI/src/logic/cognitive_hub.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/cognitive_hub.py#L1705-L1735)
+- **Morning Accountability Probe:** [`HomeLabAI/src/infra/probe_round_table_accountability.py`](file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/probe_round_table_accountability.py)
+**Rationale:** Prevents "Green-Lie Wire Corruption" under parallel inference (`--parallel >= 2`) by combining two structural defenses: (1) generic per-call `stream_id` session buffer isolation across every waterfall/Round Table stage (eliminating cross-stage token interleaving when two concurrent calls target the same persona/node), and (2) an asynchronous, zero-latency-impact **Post-Delivery Reverse-Delta Check & Format-Bleed Canary** that compares the exact text evaluated by the Sovereign Judge against the final delivered/persisted wire text (`journal_ledger.jsonl` / WebSocket `chat_response`) and flags structural leakage (embedded JSON critic payloads, raw XML/tool tags, or Judge-vs-wire text divergence) as a hard accountability failure rather than a silent `0.95 PASS`.
