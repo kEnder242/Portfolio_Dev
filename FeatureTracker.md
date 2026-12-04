@@ -735,7 +735,7 @@
 
 ## [FEAT-156] SSE Evolution (Hot Link)
 **Status:** ACTIVE
-**Code:** [monitor/scan_cloudflare.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/monitor/scan_cloudflare.py#L41) — SSE Evolution (Hot Link).
+**Code:** documented only (legacy `lab_attendant_v2.py` `GET /events` SSE transport; superseded by V5 Foyer WebSocket in `HomeLabAI/src/v5/foyer/router.py`).
 **Logic:** Implements a Server-Sent Events transport for the Attendant to allow non-TTY remote tool connectivity.
 **Rationale:** The original FastMCP implementation required a TTY, which failed inside systemd services. SSE provides a persistent "Hot Link" for the Gemini CLI to stay connected to the active service without spawning redundant processes.
 **Mechanism:** `GET /events` endpoint in `lab_attendant_v2.py`.

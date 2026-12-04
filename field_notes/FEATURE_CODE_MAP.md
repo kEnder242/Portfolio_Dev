@@ -112,7 +112,7 @@ Generated 2026-08-20 from .omo/evidence/feature_map.json. 271 features.
 | FEAT-151 | ACTIVE | MAPPED | `HomeLabAI/src/debug/test_goodnight_bounce.py:19` | pre-tagged |
 | FEAT-154 | ACTIVE (UNITY-ALIGNED) | DOC-ONLY | `HomeLabAI/src/debug/manual_vllm_igniter.sh:14` | tagged-now |
 | FEAT-155 | ACTIVE | MAPPED | `HomeLabAI/src/v5/foyer/router.py:565` | pre-tagged |
-| FEAT-156 | ACTIVE | DOC-ONLY | `Portfolio_Dev/monitor/scan_cloudflare.py:41` | tagged-now |
+| FEAT-156 | ACTIVE | DOC-ONLY | `documented only` (legacy `lab_attendant_v2.py` SSE; superseded by V5 Foyer WS) | cleaned |
 | FEAT-157 | ACTIVE | DOC-ONLY | `Portfolio_Dev/field_notes/scan_artifacts.py:14` | tagged-now |
 | FEAT-158 | ACTIVE | DOC-ONLY | `HomeLabAI/src/tests/test_memory_foil.py:13` | tagged-now |
 | FEAT-160 | ACTIVE | MAPPED | `HomeLabAI/src/forge/train_expert.py:18` | pre-tagged |
