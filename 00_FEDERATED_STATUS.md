@@ -42,15 +42,11 @@
 | **spr-77-0-wisdom-workbench** | Phase 16 | Universal DNA Workbench, Nightly Synthesis Refinement, Semantic Bucketing & `writer.html` | **COMPLETED & CERTIFIED** [SPRINT_PLAN_SPR_77_0.md](./docs/sprints/active/SPRINT_PLAN_SPR_77_0.md) |
 
 ## 📋 Long-Horizon Backlog & Prepwork (Captured from Raw Dumps)
+* **`TODO-015` (Top Priority Backlog — Voice Verification & Next-Gen Local Voice Model / `Kani-TTS-2`):** Re-verify end-to-end voice synthesis / TTS fidelity across the lab (`strict_voice_verification.py`) and evaluate upgrading to **Kani-TTS-2** (400M Param) or newer low-latency local voice cloning on Windows / local silicon. *(Bubbled to top of backlog per 2026-12-04 directive; not scheduled for immediate sprint execution.)*
 * **`TODO-001` (External Demo & Anonymization):** Remove all personal identifying info; create a sanitized public demo database (e.g. public domain / Harry Potter corpus) for external demonstrations.
-* **`TODO-002` (Reinforced Guardrails & Censoring):** Aggressive pre-airlock automated filtering for internal tokens, passwords, and private network IPs.
-* **`TODO-003` (Open Source Licensing):** Evaluate GPL v3 vs MIT/Apache 2.0 for public release of the manuscript datasets, build tooling, and writer studio.
 * **`TODO-004` (Manuscript Stretch Goal):** "Define intuition as a retrieval problem without actually using the word intuition inside the paper prose."
-* **`TODO-005` (Archive Option A Implementation):** Local disk snapshotting (`papers/archive/PAPER-001_<timestamp>.json`) coupled with automated local Git commit tags. **[COMPLETED in Sprint 106.0 via Kabal & Spine Snapshotting]**
 * **`TODO-006` (LangGraph Sovereign Multi-Agent Graph & Live Visual Webview):** Architectural evaluation of migrating multi-agent coordination from OpenAgent nested subagent trees to a standalone LangGraph execution engine with live local browser state visualization (LangGraph Studio / custom webview).
-* **`TODO-007` (Subversive JITC Research IPC Bridge):** Dedicated MCP tool and blocking IPC gate (`research`) delivering pre-computed $L_2$ conductor patch notes to $L_3$ workers on demand. **[COMPLETED in Sprint 98.0 - `FEAT-647`]**
 * **`TODO-008` (Asynchronous Parallel JIT Staging):** Evaluate triggering a background L3 worker task queue and speculative patch pre-computation during L2 `jit_stage`, caching pre-generated `safe_patch` diff directives in `.jit_cache/` so L3 only needs to finalize and verify on demand.
-* **`TODO-009` (Public Benchmarks Practicality Overhaul):** Revisit public benchmarks (`public_benchmarks.html`) for real-world practicality. Replace synthetic economic ROI calculations with authentic model showcases: active model role matrix (Brain/Pinky/Lab/Atlas), physical silicon footprint (VRAM, context window, quant format), task-specific execution latencies, and measured production throughput. **[COMPLETED in Sprints 102.0 / 106.0]**
 * **`TODO-010` (Hybrid MoE CPU/GPU Expert Offload & `--n-cpu-moe` Feasibility):** Evaluate selective Mixture-of-Experts (MoE) CPU offloading via `llama.cpp`'s `--n-cpu-moe` flag across the three lab inference engines. Pinning dense attention layers and KV cache in GPU VRAM while streaming active expert weights from host system RAM across PCIe allows fitting significantly larger models (e.g. Mixtral 8x22B, Qwen-MoE) than physical VRAM limits allow.
   * **Node KENDER (Ollama / Windows RTX 4090 24GB):** **Primary Feasibility Target.** Can bridge 24GB GDDR6X with fast host DDR5 RAM over PCIe 4.0/5.0 to run massive MoE architectures. *Blocked by Ollama abstraction layer* hiding raw `llama.cpp` CLI flags; requires research session to test standalone `llama-server.exe` behind `kender-proxy.py` (`LAB-116`) vs. native Ollama.
   * **Host Workstation (vLLM 0.16.0 / z87-Linux RTX 2080 Ti 11GB):** **Blocked by Engine & Bus Architecture.** vLLM uses an entirely separate execution core (PagedAttention) lacking `--n-cpu-moe` granular offload; Haswell Z87 PCIe 3.0 / DDR3 bandwidth creates an extreme decode latency bottleneck; system cgroup memory caps (`MemoryMax=3.5G` / systemd-oomd per `LAB-017`) forbid large host RAM model weights.
@@ -128,9 +124,6 @@
 ### Sprint SPR-40.0: Real-Time Observability & Grafana Pipeline Synthesis
 **Goal:** Transition the MoE+ mixture-of-experts benchmarking framework from static JSON metrics to a real-time, Prometheus-scraped telemetry stack, visualizable via a multi-lane Grafana dashboard embedded back into our static files. **[STATUS: COMPLETE]**
 
-
-### 📋 Tabled Roadmap: Judicial Backpressure Expansion (`FEAT-444`)
-> **Context:** Tabled during Sprint 50.0 for future architectural expansion. Expands `FEAT-444` Judicial Backpressure Ledger to incorporate Swarm Delegation Backpressure (Handover Reflection), streaming OpenAgent execution friction directly into the orchestrator feedback loop.
 
 ## 🗺️ Tabled Roadmap: Multi-Tier Specialist Swarm Pipeline (4-Tier Swarm)
 > **Context:** Tabled during Sprint 49.0 for future expansion. Atlas and Sisyphus currently run clean 2-tier execution.
@@ -252,33 +245,18 @@
 
 ## 📋 Operational & Technical Debt Backlog
 
-### Co-Pilot Mice Feedback Forensics & Action Items
-*   **Live Host Telemetry Node (`FEAT-557`)**: **[QUEUED FOR SPRINT 107.0 (PHASE 2)]** Wire real-time hardware telemetry (NVML / psutil) tool hooks into the Hub/Brain so live memory and resource queries return physical silicon vitals instead of falling back to historical RAG hallucinations.
-*   **Self-Dialogue Sanitizer Circuit Breaker (`FEAT-558`)**: **[QUEUED FOR SPRINT 107.0 (PHASE 2)]** Strip previous assistant reflection turns (`<thought>` tags and `Brain:` prefixes) from incoming multi-turn history in `CognitiveHub` to prevent recursive self-response loops.
-*   **Triage Feedback Domain Snapping (`FEAT-559`)**: **[QUEUED FOR SPRINT 107.0 (PHASE 2 CANDIDATE)]** Enhance triage meta-lexicon regex to automatically route explicit feedback corrections (e.g., *"feedback"*, *"you still didn't capture"*, *"stop hallucinating"*) to `domain: feedback` / `vibe: CRITIQUE` and trigger prompt interception.
-
 ### General Engineering Backlog
 *   **Empirical Step-to-LoRA Synthesis Pipeline**: [`TODO-011`] Systematize the Sprint 108 9-Vibe Matrix and BKM-090 step probe outputs with Sovereign 27B entailment audit judgments into automated SFT & DPO training sets for local `cli_voice_v2` and `triage_v2` LoRA distillation on RTX 2080 Ti / KENDER Unsloth forge.
-*   **Historical Benchmark Time-Series Ingestion**: Revisit model inference benchmarking (`bench_models.py`). Transition the script from a blocking static site build step to an asynchronous/oneshot background collector that logs TTFT, ITL, and throughput metrics over time into a historical time-series ledger (or Prometheus/Grafana pipeline) rather than forcing live inference checks during HTML generation when `benchmarks_cache.json` already exists.
-*   **Windows Voice Upgrade**: Research and test **Kani-TTS-2** (400M Param) on the Windows host for local voice cloning and low-latency speech generation.
 *   **The Tracing Checklist**: Build a Meta-style mandatory checklist pass into the Brain's code-patching prompt to improve line-by-line verification accuracy.
 *   **GPU Fractioning Research**: Investigate NVIDIA Run:ai or similar software partitioning to enforce strict VRAM quotas for concurrent resident nodes.
 *   **Adversarial Internal Debate**: Experiment with an adversarial reviewer node (Byzantine Consensus) to force the Brain to defend technical logic more rigorously.
 *   **Hemispheric Interjection**: [FEAT-172] Transform Pinky into an "Active Buffer" that provides pre-emptive clarifying questions while the Brain is thinking.
-*   **Intelligent Socket Logic**: [FEAT-171] Implement mode-aware shutdown triggers. Debug modes use a 5-minute idle timer on disconnect; Service mode ignores disconnects.
-*   **Airlock Redundancy Audit**: Check if `notes.jason-lab.dev/research.html` is redundant vs the static `www.jason-lab.dev` variant.
+*   **Airlock Redundancy Audit**: Check `sync_research.sh` vs `build_site.py` direct copy for `research.html` (source & `www_deploy` are byte-identical; `sync_research.sh` sanitizer is bypassed by pre-copy).
 *   **Hot Swap LoRA Strategy**: Plan for building and swapping adapters (mice glasses) tailored to journals, code, and notes.
-*   **WYWO Intent Gate**: Adjust "While You Were Out" to trigger only on user prompt ("What's up?") rather than connection.
 *   **Integrated News Cycle**: Expand WYWO to include recruiter results, lab status, and service health briefings.
 *   **Service Management via Pinky**: Research a safe execution flow for Pinky to monitor and potentially restart services (e.g., Jellyfin).
-*   **vLLM 0.17.0 Optimization**: [FEAT-170] *(Historical / Obsolete)* Superseded by production vLLM 0.21.0+ stack.
 *   **Recruiter "Deep Read"**: [FEAT-168] Implement Playwright scraping and Brain-driven semantic scoring for real-world job URLs.
 *   **Status.html Navigation**: Port "Blue Tree" logic to Lab Status to enable log/report reading.
-*   **Readability Overhaul**: Implement bold conclusions and bullets in Brain's system prompt.
-*   **Atomic Write Audit**: Enforce .tmp write-and-rename pattern for all report generation.
-*   **Subconscious Sanitization**: Review dreaming/debate prompts to remove personal professional anchors.
-*   **Lazy-Load Protection**: Protect Hub stability by moving node-specific imports to local blocks.
-*   **Liger-Standard Test**: Bench-test Viger-Kernels for Ollama VRAM efficiency.
 *   **MAXS Utility Logic**: Implement "Value of Information" lookahead for Brain tasks.
 
 *   **[COMPLETE] Phase 11.1: Resilient Responsiveness** (Sprint SPR-11-01)
