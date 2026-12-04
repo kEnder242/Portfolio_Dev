@@ -655,10 +655,15 @@ LOOP_LEDGER_FILE = os.path.join(DATA_DIR, "loop_ledger.jsonl")
 class RotationalRefinementEngine:
     """[FEAT-067 / Story 106.5 / LOOP-004] Multi-Pass Epistemic Refinement Engine & Active Rotation Queue."""
 
+    MAX_ROTATION_PASSES = 6
+
     def __init__(self, epoch: int = 106):
         self.queue_data = self._load_queue()
         self.epoch = self.queue_data.get("epoch", epoch)
         self.graph_data = self._load_graph()
+        # [Story 116.20 / LOOP-004] Tracks consecutive epochs with zero
+        # graduations and zero total delta, to emit an honest 'STALLED' status.
+        self._consecutive_zero_epochs = 0
 
     def _load_queue(self) -> dict:
         if os.path.exists(QUEUE_FILE):
@@ -947,31 +952,48 @@ class RotationalRefinementEngine:
         item["last_touch_epoch"] = self.epoch
         gem["passes"] = item["passes"]
 
+        zero_streak_before = item.get("consecutive_zero_deltas", 0)
         if delta > 0:
             item["consecutive_zero_deltas"] = 0
             item["refinement_level"] = min(2, item.get("refinement_level", 0) + 1)
         else:
-            item["consecutive_zero_deltas"] = (
-                item.get("consecutive_zero_deltas", 0) + 1
-            )
+            item["consecutive_zero_deltas"] = zero_streak_before + 1
+
+        # Effective streak preserves a pre-existing zero-delta streak so a gem
+        # already at the threshold graduates now instead of being reset by
+        # incidental field-stamping delta on this pass [Story 116.20].
+        effective_zero_deltas = max(
+            zero_streak_before, item["consecutive_zero_deltas"]
+        )
 
         gem["consecutive_zero_deltas"] = item["consecutive_zero_deltas"]
         gem["refinement_level"] = item["refinement_level"]
 
-        min_passes_map = {1: 1, 2: 2, 3: 3, 4: 3}
-        required_passes = min_passes_map.get(item.get("impact_level", 1), 2)
+        # [Story 116.20 / LOOP-004] Multi-condition graduation logic
+        saturation_reason = None
+        if item["refinement_level"] >= 2 and effective_zero_deltas >= 2:
+            saturation_reason = "mastery_convergence"
+        elif effective_zero_deltas >= 3 and item["refinement_level"] < 2:
+            saturation_reason = "diminishing_returns_l0"
+        elif item["passes"] >= self.MAX_ROTATION_PASSES:
+            saturation_reason = "rotation_pass_cap"
 
-        is_saturated = (
-            item["refinement_level"] >= 2
-            and item["consecutive_zero_deltas"] >= 2
-            and item["passes"] >= required_passes
-        )
+        is_saturated = saturation_reason is not None
 
         if is_saturated:
             item["refinement_level"] = 3
             item["status"] = "SATURATED"
+            item["saturation_reason"] = saturation_reason
+            item["is_saturated"] = True
             gem["refinement_level"] = 3
             gem["status"] = "SATURATED"
+            gem["saturation_reason"] = saturation_reason
+            gem["is_saturated"] = True
+            # Vacate graduated item from active rotation queue immediately
+            self.queue_data["queue"] = [
+                q for q in self.queue_data.get("queue", [])
+                if q.get("gem_id") != item.get("gem_id")
+            ]
 
         file_data[idx] = gem
         try:
@@ -1014,6 +1036,21 @@ class RotationalRefinementEngine:
         self._save_graph()
         self._save_queue()
 
+        # [Story 116.20 / LOOP-004] Track consecutive zero-progress epochs
+        if graduations == 0 and total_delta == 0:
+            self._consecutive_zero_epochs += 1
+        else:
+            self._consecutive_zero_epochs = 0
+
+        if self._consecutive_zero_epochs >= 2:
+            epoch_status = "STALLED"
+        elif total_delta > 0:
+            epoch_status = "CONVERGING"
+        elif graduations > 0:
+            epoch_status = "ACTIVE"
+        else:
+            epoch_status = "QUIESCENT"
+
         # Telemetry into loop_ledger.jsonl
         telemetry = {
             "loop_id": "LOOP-004",
@@ -1024,7 +1061,7 @@ class RotationalRefinementEngine:
             "total_delta": total_delta,
             "graduations": graduations,
             "active_queue_remaining": len(self.queue_data.get("queue", [])),
-            "status": "CONVERGING" if total_delta > 0 else "STABLE",
+            "status": epoch_status,
         }
         try:
             with open(LOOP_LEDGER_FILE, "a") as lf:

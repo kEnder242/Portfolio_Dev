@@ -127,3 +127,151 @@ def test_rotational_refinement_engine_mechanics(tmp_path):
     assert p > 0.0
     assert isinstance(p, float)
 
+
+def _make_temp_engine(tmpdir, queue_items, gem_files):
+    """Helper: build a RotationalRefinementEngine backed by temp files."""
+    import json
+    import os
+    import refine_gem
+
+    queue_file = os.path.join(tmpdir, "refinement_rotation_queue.json")
+    graph_file = os.path.join(tmpdir, "graph_relations.json")
+    data_dir = os.path.join(tmpdir, "data")
+    os.makedirs(data_dir, exist_ok=True)
+
+    for fname, gems in gem_files.items():
+        with open(os.path.join(data_dir, fname), "w") as f:
+            json.dump(gems, f, indent=2)
+
+    with open(queue_file, "w") as f:
+        json.dump({"version": "1.0.0", "epoch": 106, "queue": queue_items}, f, indent=2)
+    with open(graph_file, "w") as f:
+        json.dump([], f, indent=2)
+
+    orig = (refine_gem.QUEUE_FILE, refine_gem.GRAPH_FILE, refine_gem.DATA_DIR)
+    refine_gem.QUEUE_FILE = queue_file
+    refine_gem.GRAPH_FILE = graph_file
+    refine_gem.DATA_DIR = data_dir
+    engine = refine_gem.RotationalRefinementEngine(epoch=106)
+    return engine, queue_file, orig
+
+
+def _restore_paths(orig):
+    import refine_gem
+    refine_gem.QUEUE_FILE, refine_gem.GRAPH_FILE, refine_gem.DATA_DIR = orig
+
+
+def test_l0_gem_graduates_on_diminishing_returns(tmp_path):
+    """[Story 116.20] L0 gem with 3 consecutive zero-deltas graduates with
+    saturation_reason == 'diminishing_returns_l0'."""
+    item = {
+        "gem_id": "TEST-L0-GRAD",
+        "file_path": "gem.json",
+        "index": 0,
+        "refinement_level": 0,
+        "impact_level": 1,
+        "passes": 1,
+        "consecutive_zero_deltas": 3,
+        "last_touch_epoch": 104,
+        "priority": 0.0,
+        "anchors": ["TEST"],
+    }
+    engine, _queue_file, orig = _make_temp_engine(
+        str(tmp_path), [item],
+        {"gem.json": [{"gem_id": "TEST-L0-GRAD", "summary": "L0 gem",
+                         "evidence": "test", "refinement_level": 0,
+                         "status": "ACTIVE"}]},
+    )
+    try:
+        res = engine.advance_gem_pass(item)
+        assert res["is_saturated"] is True
+        assert item["saturation_reason"] == "diminishing_returns_l0"
+    finally:
+        _restore_paths(orig)
+
+
+def test_gem_graduates_on_rotation_pass_cap(tmp_path):
+    """[Story 116.20] Gem at passes == 6 graduates with
+    saturation_reason == 'rotation_pass_cap'."""
+    item = {
+        "gem_id": "TEST-PASS-CAP",
+        "file_path": "gem.json",
+        "index": 0,
+        "refinement_level": 1,
+        "impact_level": 1,
+        "passes": 5,
+        "consecutive_zero_deltas": 1,
+        "last_touch_epoch": 104,
+        "priority": 0.0,
+        "anchors": ["TEST"],
+    }
+    engine, _queue_file, orig = _make_temp_engine(
+        str(tmp_path), [item],
+        {"gem.json": [{"gem_id": "TEST-PASS-CAP", "summary": "Pass cap gem",
+                         "evidence": "test", "refinement_level": 1,
+                         "status": "ACTIVE"}]},
+    )
+    try:
+        assert engine.MAX_ROTATION_PASSES == 6
+        # passes will increment to 6 inside advance_gem_pass
+        res = engine.advance_gem_pass(item)
+        assert res["is_saturated"] is True
+        assert item["saturation_reason"] == "rotation_pass_cap"
+    finally:
+        _restore_paths(orig)
+
+
+def test_graduated_slot_vacates_rotation_queue(tmp_path):
+    """[Story 116.20] Graduated slot vacates rotation queue so next
+    untouched gem rotates in."""
+    graduating = {
+        "gem_id": "GRADUATING",
+        "file_path": "gem1.json",
+        "index": 0,
+        "refinement_level": 2,
+        "impact_level": 1,
+        "passes": 5,
+        "consecutive_zero_deltas": 2,
+        "last_touch_epoch": 104,
+        "priority": 1.0,
+        "anchors": ["TEST"],
+    }
+    untouched = {
+        "gem_id": "UNTOUCHED",
+        "file_path": "gem2.json",
+        "index": 0,
+        "refinement_level": 0,
+        "impact_level": 1,
+        "passes": 1,
+        "consecutive_zero_deltas": 0,
+        "last_touch_epoch": 106,
+        "priority": 0.5,
+        "anchors": ["TEST"],
+    }
+    engine, queue_file, orig = _make_temp_engine(
+        str(tmp_path), [graduating, untouched],
+        {
+            "gem1.json": [{"gem_id": "GRADUATING", "summary": "Will graduate",
+                             "evidence": "test", "refinement_level": 2,
+                             "status": "ACTIVE"}],
+            "gem2.json": [{"gem_id": "UNTOUCHED", "summary": "Waiting in backlog",
+                             "evidence": "test", "refinement_level": 0,
+                             "status": "ACTIVE"}],
+        },
+    )
+    try:
+        res = engine.advance_gem_pass(graduating)
+        assert res["is_saturated"] is True
+        assert graduating["saturation_reason"] == "mastery_convergence"
+
+        engine._save_queue()
+        import json
+        with open(queue_file, "r") as f:
+            saved = json.load(f)
+        remaining_ids = [q["gem_id"] for q in saved["queue"]]
+        assert "GRADUATING" not in remaining_ids
+        assert "UNTOUCHED" in remaining_ids
+    finally:
+        _restore_paths(orig)
+
+
