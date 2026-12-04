@@ -24,7 +24,6 @@ SOURCE_FILES = [
 PUBLIC_AIRLOCK_HTML = [
     "stories.html",
     "protocols.html",
-    "research.html",
     "public_benchmarks.html",
     "timeline.html",
 ]
@@ -207,10 +206,6 @@ def deploy_to_airlock(snapshots=False):
             "sync_stories.sh": (
                 os.path.join(BASE_DIR, "stories.html"),
                 os.path.join(www_dir, "stories.html"),
-            ),
-            "sync_research.sh": (
-                os.path.join(BASE_DIR, "research.html"),
-                os.path.join(www_dir, "research.html"),
             ),
             "sync_public_benchmarks.sh": (
                 os.path.join(BASE_DIR, "public_benchmarks.html"),

@@ -475,11 +475,11 @@
 **Logic:** Assigns a 0-4 "Showcase Value" scale to artifacts, with Rank 4 ("Diamond") representing high-value technical gems.
 **Mechanism:** AI-driven classification in `scan_artifacts.py` based on technical density and impact.
 
-## [FEAT-104] Research Pipeline Ledger
+## [FEAT-104] Research Pipeline Ledger & Recursive Self-Improvement (RSI) Surface
 **Status:** ACTIVE
-**Code:** [field_notes/research.html](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/research.html#L1) — Research Pipeline Ledger.
-**Logic:** A technical hub mapping ArXiv papers (e.g., TTCS, CLaRa) to specific Lab implementation milestones.
-**Mechanism:** `research.html` dashboard tracking the intellectual pedigree of the Bicameral Mind.
+**Code:** [field_notes/research_build.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/research_build.py#L1) — Direct Class-1 Airlock Compiler for `www_deploy/research.html`.
+**Logic:** Compiles ArXiv research pedigree ("The Researcher's Ledger") and Recursive Self-Improvement closed loops (`LOOP-001`–`LOOP-006`) directly into sanitized public `www_deploy/research.html` with Option C Hybrid top tabs + sidebar anchor navigation and graceful `.no-js` fallback (retiring legacy `field_notes/research.html` and bypassed `sync_research.sh` per Sprint 116 Phase 2 Story 116.22).
+**Mechanism:** `field_notes/research_build.py` invoked by `field_notes/build_site.py` targeting `www_deploy/research.html`.
 
 ## [FEAT-109] Synthesis of Authority
 **Status:** ACTIVE
