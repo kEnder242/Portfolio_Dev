@@ -406,7 +406,7 @@
 - [x] **0. Operator Reboot Verification & Heads-Down Greenlight (`#1` — `2026-12-04 09:45 / 11:03 PST`):** Z87 nominal post-reboot (`580.196.07 == 580.196.07`, Arc B580 `BAR2=16.0 GiB`, `:8088 ONLINE 46ms`, Foyer `OPERATIONAL / boot_commit=aa87dbf`); operator accepted `250W` power limit, `#4.1` full `mass_scan.py` retirement + `30m` `nibble_v2.py` timer + DNA cleanup, `#6` `LOOP-003`/`005` badge-only, and issued explicit `Heads down` command.
 - [x] **1. 5-Sprint Lookback (`BKM-082 §2.1`):** Correlated against Sprints `44`, `52`, `88`, `98`, `106`, `108`, `110`, `112.1`, and `116 Phase 1` (see `5-Sprint Historical Lookback` table below).
 - [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`):** 5 concrete mistakes avoided enumerated below under `## 🚫 Pre-Flight Mistake Ledger (Mistakes Avoided by Grounding)`.
-- [ ] **3. Cloud Oracle Adversarial Pre-Flight Review (`BKM-061` / `BKM-086 Pillar 4`):** Run `HomeLabAI/src/tests/delegate.py --mode oracle --dir /home/jallred/Dev_Lab/Portfolio_Dev`, save findings to `ORACLE_REVIEW_SPRINT_116_PH2.md`, log Session ID, and remediate any blockers BEFORE code dispatch.
+- [x] **3. Cloud Oracle Adversarial Pre-Flight Review (`BKM-061` / `BKM-086 Pillar 4`):** Completed (`2026-12-04 11:15 PST`, Session `ses_dbd8c9ea3ffeiJgMHXRC5vMEjY` via `openrouter/openrouter/free`, `565.7s`). Saved to [`ORACLE_REVIEW_SPRINT_116_PH2.md`](./ORACLE_REVIEW_SPRINT_116_PH2.md). Caught 7 real path/line/design issues (including `handle_stream_token:1416` `stream_id` propagation in `116.17`, `mass_scan.py` `>= 9` `FeatureTracker.md` links in `116.21`, and exact paths for `dream_cycle.py`, `refine_gem.py`, `research_build.py`, `media_master_sync.sh`, `engine_ctl.sh`) — all 7 remediated below BEFORE Wave 1 dispatch.
 - [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4` / `BKM-086 Pillar 3`):** Verified AGY is NOT sole owner — balanced split across **5 `[SWARM:LOCAL]`** (`116.18`, `116.19`, `116.20` code, `116.23`, `116.24`), **2 `[SWARM:CLOUD]`** (`116.17`, `116.22`), and **3 `[AGY:PRIMARY]`** slices (`116.20` DNA, `116.21` systemd/DNA, `116.25` root `earlyoom` + `BKM-024` cert).
 - [ ] **4. Delegation Gate Execution (`BKM-049` / `BKM-086 Pillar 3`):** Physically dispatch all `[SWARM:LOCAL]` and `[SWARM:CLOUD]` stories via `HomeLabAI/src/tests/delegate.py` and verify `delegation_ledger.jsonl` records (zero unauthorized `[AGY:PRIMARY]` takeovers).
 - [x] **5. Risk Assessment (`BKM-082 §GATE`):** Evaluated blast radius — promoted `116.17` (4.2k-line async `cognitive_hub.py` concurrency refactor) and `116.22` (multi-file static site compiler + airlock cutover) to `[SWARM:CLOUD]`; kept bounded single-module Python/HTML/test stories on `[SWARM:LOCAL]`.
@@ -493,12 +493,12 @@
 * **Owner:** `[SWARM:CLOUD]` (`[LIVE_GATE_PENDING]`) | **Lane:** `#2.1` | **Feature:** `[FEAT-691]`, `[TODO-013]`
 * **Why It Broke & Root Cause:** `cognitive_hub.py:1710-1713` keys `self.session_buffers` on `f"{request_id}_{src_key}"`, allowing two concurrent `--parallel 2` calls targeting `pinky` (`step_pinky_voice` + legacy `evaluate_grounding()`) to interleave tokens in `journal_ledger.jsonl` while Sovereign Judge scored `0.95 PASS` on clean text.
 * **1. Target Scope:**
-  * `HomeLabAI/src/logic/cognitive_hub.py` (`_consume_stream` / `session_buffers` lines `1695–1760`, legacy `evaluate_grounding()` lines `2324–2498` + callers, and post-delivery wire hook).
+  * `HomeLabAI/src/logic/cognitive_hub.py` (`handle_stream_token` `buf_key` at line `1416`, `_consume_stream` / `session_buffers` at lines `1705–1735`, reset at line `1862`; legacy `evaluate_grounding()` at lines `2710–2859` + caller `step_entailment_audit` at line `3917` + `.round_table_evals.json` write at lines `2829–2859`).
   * `HomeLabAI/src/infra/probe_round_table_accountability.py` (Format-Bleed Canary + Reverse-Delta wire-truth assertion).
   * `HomeLabAI/src/tests/test_format_bleed_canary.py` (new unit test suite).
 * **2. Implementation Spec:**
-  1. Generate a unique per-invocation `stream_id = uuid.uuid4().hex[:8]` for EVERY streaming inference call across ALL waterfall/Round Table stages (`triage`, `brain`, `pinky`, `deep_thought`, `judge`), keying `self.session_buffers` by `f"{request_id}_{src_key}_{stream_id}"` and popping strictly by that key in `finally:`.
-  2. Physically excise legacy `evaluate_grounding()` (`cognitive_hub.py:2324-2498`) and any `.round_table_evals.json` write path (`TODO-013`), routing Stage 6 exclusively through `[FEAT-667]` out-of-band `step_entailment_audit`.
+  1. Generate a unique per-invocation `stream_id = uuid.uuid4().hex[:8]` for EVERY streaming inference call across ALL waterfall/Round Table stages (`triage`, `brain`, `pinky`, `deep_thought`, `judge`), **propagating `stream_id` into `handle_stream_token`'s `data` payload**, and keying `self.session_buffers` consistently across **ALL THREE `buf_key` sites (`1416`, `1712`, `1862`)** as `f"{request_id}_{src_key}_{stream_id}"` (falling back cleanly if `stream_id` is absent) and popping strictly by that key in `finally:`.
+  2. Physically excise legacy `evaluate_grounding()` (`cognitive_hub.py:2710-2859`, caller `step_entailment_audit:3917`, and `.round_table_evals.json` write `2829-2859`, `TODO-013`), routing Stage 6 exclusively through `[FEAT-667]` out-of-band `step_entailment_audit`.
   3. Implement **`[FEAT-691]` Post-Delivery Reverse-Delta Check & Format-Bleed Canary**: capture the exact string evaluated by Judge (`judge_input_text`) in memory (a few KB per turn; zero streaming delay), and asynchronously after persistence/delivery compare `judge_input_text` against the final persisted/delivered wire text (`journal_ledger.jsonl` / `chat_response`). Flag failure (`format_bleed_detected: true` / `wire_delta_mismatch: true`) if: (a) Judge-evaluated text diverges materially from delivered wire text (`SequenceMatcher` ratio `< 0.98` after whitespace normalization), or (b) delivered user-facing prose contains leaked structural JSON critic keys (`"score":`, `"reason":`, `"verdict":`) or raw XML tool tags (`<tool_call>`, `</tool_call>`).
   4. Wire the canary assertion into `probe_round_table_accountability.py` so any bleed/delta mismatch fails the morning probe even if Judge returned `>= 0.70`.
 * **3. Negative Constraints:**
@@ -513,7 +513,7 @@
 * **Owner:** `[SWARM:LOCAL]` | **Lane:** `#2.2` & `#2.4`
 * **Why It Broke & Root Cause:** `dream_cycle.py:302-401` (`SPR-106` `9746705`) selects gems via `random.shuffle()` with no per-batch `seen_keys` set and discards `remote_brain_think()`'s refined synthesis without updating `refinement_level` or `passes` on disk, causing duplicate picks in the same 5-gem night and making WYWO's `Items Refined: 5` a partial green lie.
 * **1. Target Scope:**
-  * `HomeLabAI/src/forge/dream_cycle.py` (candidate selection & post-refinement write-back lines `295–420`).
+  * `HomeLabAI/src/dream_cycle.py` (candidate selection & post-refinement write-back lines `302–401`).
   * `HomeLabAI/src/infra/nightly_forge.py` (1-line WYWO summary label: `Turns Synthesized` → `Chat Turns Synthesized`).
   * `HomeLabAI/src/tests/test_dream_accountability_unit.py` (add dedup + write-back regression tests).
 * **2. Implementation Spec:**
@@ -532,9 +532,9 @@
 * **Owner:** `[SWARM:LOCAL]` | **Lane:** `#2.3` & `#1`
 * **Why It Broke & Root Cause:** (1) `SPR-108` (`f50298f`) wrote failure alerts into `watchdog_status.json` with no UI reader and no `PASS` clearing branch, leaving stale failure banners forever. (2) After accepting stock `250W` RTX 2080 Ti power (`#1`), Watchdog Check 1 (`standalone_accountability_watchdog.py:104-128`) still defaults to `170.0W`/`165.0W` because `lab_accountability_thresholds.json` used flat `"power_clamp_watts": 165` instead of nested `"gpu_power_clamp"`.
 * **1. Target Scope:**
-  * `HomeLabAI/src/infra/standalone_accountability_watchdog.py` (`check_gpu_power_clamp()` lines `104–133`, orphan `watchdog_status.json` writer lines `870–910`).
+  * `HomeLabAI/src/infra/standalone_accountability_watchdog.py` (`check_gpu_power_clamp()` lines `104–133`, orphan `watchdog_status.json` writer lines `874–891`).
   * `HomeLabAI/config/lab_accountability_thresholds.json` (lines `1–15`).
-  * `HomeLabAI/src/tests/test_standalone_watchdog.py` (or existing watchdog unit test file — verify path via `jit_locate`).
+  * `HomeLabAI/src/tests/test_standalone_accountability_watchdog.py` (unit tests).
 * **2. Implementation Spec:**
   1. Remove the dead `watchdog_status.json` write block in `standalone_accountability_watchdog.py` (lines `874–900`) and delete the stale on-disk file `/home/jallred/Dev_Lab/Portfolio_Dev/field_notes/data/watchdog_status.json` if present (confirm zero consumers via grep).
   2. In `HomeLabAI/config/lab_accountability_thresholds.json`, set `"power_clamp_watts": 250` AND add `"gpu_power_clamp": {"target_watts": 250.0, "max_watts": 260.0}` so schema matches `check_gpu_power_clamp()`.
@@ -550,8 +550,8 @@
 * **Owner:** `[SWARM:LOCAL]` (code & tests) + `[AGY:PRIMARY]` (DNA updates & ChromaDB sync) | **Lane:** `#4.2`
 * **Why It Broke & Root Cause:** `refine_gem.py:950-966` only increments `refinement_level` when `delta > 0`, while graduation (`is_saturated`) requires `refinement_level >= 2 and consecutive_zero_deltas >= 2`. All 64 active `L0` gems with `delta == 0` loop infinitely (17 consecutive zero-delta epochs; older gems hit 500+ passes), starving 4,779/5,200 untouched gems.
 * **1. Target Scope:**
-  * `HomeLabAI/src/forge/refine_gem.py` (graduation & rotation eviction logic around lines `930–990` + telemetry summary).
-  * `HomeLabAI/src/tests/test_gem_refine_quality.py` (unit tests for L0 saturation & rotation cap).
+  * `Portfolio_Dev/field_notes/refine_gem.py` (graduation & rotation eviction logic lines `945–975` + telemetry summary).
+  * `Portfolio_Dev/field_notes/tests/test_gem_refine_quality.py` (unit tests for L0 saturation & rotation cap).
   * **DNA Updates (`[AGY:PRIMARY]`):** `HomeLabAI/docs/LOOP_LEDGER.md` (`LOOP-004` graduation contract) and `HomeLabAI/docs/Protocols.md` (`BKM-069` or Gem Flow graduation invariant).
 * **2. Implementation Spec:**
   1. Fix `is_saturated` graduation condition in `refine_gem.py` so a gem graduates cleanly if: (a) `refinement_level >= 2 and consecutive_zero_deltas >= 2` (standard mastery), **OR** (b) `consecutive_zero_deltas >= 3` at ANY level (`L0`/`L1`, recording `saturation_reason = "diminishing_returns_l0"`), **OR** (c) `passes >= MAX_ROTATION_PASSES` (`MAX_ROTATION_PASSES = 6`, recording `saturation_reason = "rotation_pass_cap"`).
@@ -562,7 +562,7 @@
   * Do NOT delete existing archive gems — mark them `is_saturated: true` with `saturation_reason` so audit trail stays intact.
   * Do NOT break `test_gem_refine_quality.py` existing assertions.
 * **4. Verification Gate:**
-  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_gem_refine_quality.py -v`
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest Portfolio_Dev/field_notes/tests/test_gem_refine_quality.py -v`
   * Literal Assertions: (a) an `L0` gem with 3 consecutive `delta == 0` epochs graduates (`is_saturated == True`, `saturation_reason == "diminishing_returns_l0"`); (b) any gem reaching `passes == 6` graduates with `saturation_reason == "rotation_pass_cap"`; (c) slot vacates and next untouched gem enters rotation.
 
 ### Story 116.21 — Restore Sparse Daytime Intake (`field-notes-nibbler.timer`), Retire Duplicate `mass_scan.py` & Fix Stale DNA
@@ -593,8 +593,8 @@
 * **Owner:** `[SWARM:CLOUD]` (`[LIVE_GATE_PENDING]`) + **Operator Heads-Up Visual Review Gate** | **Lane:** `#6` & `#7.28`
 * **Why It Broke & Root Cause:** (1) `research.html` only presents *The Researcher's Ledger* and omits the lab's Recursive Self-Improvement (RSI) closed loops (`LOOP-001`–`006`). (2) `build_site.py:176-188` copies legacy `field_notes/research.html` into `www_deploy/research.html` BEFORE `sync_research.sh` runs (`lines 211-244`), bypassing sanitization.
 * **1. Target Scope:**
-  * `Portfolio_Dev/field_notes/build_site.py` (compile RSI + Researcher's Ledger directly into `Portfolio_Dev/www_deploy/research.html`, remove `"research.html"` from `PUBLIC_AIRLOCK_HTML` and `"sync_research.sh"` from `sync_map`).
-  * `Portfolio_Dev/field_notes/generate_research_page.py` (or existing research generator script — inspect via `jit_locate` before editing) to render Option C Hybrid layout from `RESEARCH_SYNTHESIS.md` + `HomeLabAI/docs/LOOP_LEDGER.md` + sanitized loop telemetry snapshot.
+  * `Portfolio_Dev/field_notes/build_site.py` (`PUBLIC_AIRLOCK_HTML` lines `24–30`, `sync_map` lines `211–214` — remove `"research.html"` raw copy and `"sync_research.sh"`, invoke `research_build.py` directly targeting `Portfolio_Dev/www_deploy/research.html`).
+  * `Portfolio_Dev/field_notes/research_build.py` (`TEMPLATE_HTML` / `OUTPUT_HTML` lines `19–20` — render Option C Hybrid layout from `RESEARCH_SYNTHESIS.md` + `HomeLabAI/docs/LOOP_LEDGER.md` + sanitized loop telemetry directly into `Portfolio_Dev/www_deploy/research.html` with built-in Class-1 Airlock sanitization).
   * Retire legacy `Portfolio_Dev/field_notes/research.html` and `Portfolio_Dev/www_deploy/sync_research.sh`.
 * **2. Implementation Spec:**
   1. Implement **Option C Hybrid** inside Class-1 static `www_deploy/research.html` (zero external CDN frameworks, faithful to existing `style.css` aesthetic):
@@ -634,10 +634,10 @@
 * **Owner:** `[SWARM:LOCAL]` | **Lane:** `#7` Bucket A (`BL-116.4`, `BL-116.5`)
 * **Why It Broke & Root Cause:** Carried over from Phase 1 Oracle polish: (1) `test_dream_cycle_zero_work_fails` asserted legacy `FAIL` instead of `SATURATED` (`SPR-115.2`); (2) `lab_dirty_state.py` flags `config/*_thresholds.json` as `DEEP_RESET` alongside `infrastructure.json`; (3) `media_master_sync.sh` lacks rsync `--contimeout`/`--timeout`; (4) `engine_ctl.sh` `b580_dev` detection can be hardened via `vulkaninfo`.
 * **1. Target Scope:**
-  * `HomeLabAI/src/tests/test_dream_accountability_unit.py` (`test_dream_cycle_zero_work_fails` assertion update).
-  * `HomeLabAI/src/infra/lab_dirty_state.py` & `HomeLabAI/src/tests/test_lab_dirty_state.py` (`config/*_thresholds.json` → `SOFT_RELOAD` vs `config/infrastructure.json` → `DEEP_RESET`).
-  * `HomeLabAI/src/infra/media_master_sync.sh` (add `--contimeout=30 --timeout=300` to `rsync`).
-  * `HomeLabAI/src/infra/engine_ctl.sh` (harden `b580_dev` detection via `vulkaninfo --summary` with safe fallback).
+  * `HomeLabAI/src/tests/test_dream_accountability_unit.py` (`test_dream_cycle_zero_work_fails` line `81` assertion update).
+  * `HomeLabAI/src/infra/lab_dirty_state.py` (lines `127–134`) & `HomeLabAI/src/tests/test_lab_dirty_state.py` (`config/*_thresholds.json` → `SOFT_RELOAD` vs `config/infrastructure.json` → `DEEP_RESET`).
+  * `Portfolio_Dev/field_notes/media_master_sync.sh` (add `--contimeout=30 --timeout=300` to `rsync`).
+  * `HomeLabAI/src/engine_ctl.sh` (harden `b580_dev` detection via `vulkaninfo --summary` with safe fallback).
 * **2. Implementation Spec:**
   1. Reconcile `test_dream_cycle_zero_work_fails` with `SPR-115.2`'s `SATURATED` zero-work behavior (ensuring genuine error failures still fail while legitimate 0-candidate saturation reports `SATURATED`).
   2. In `lab_dirty_state.py`, classify `config/*_thresholds.json` as `SOFT_RELOAD` (runtime threshold tuning without full engine reboot) while keeping `config/infrastructure.json` and all `.py`/`.sh` files as `DEEP_RESET` (`BKM-024` invariant preserved).
@@ -647,7 +647,7 @@
   * Never downgrade `config/infrastructure.json` or any `.py`/`.sh` file from `DEEP_RESET`.
   * Keep `bash -n` 100% clean on both `.sh` scripts.
 * **4. Verification Gate:**
-  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_lab_dirty_state.py HomeLabAI/src/tests/test_dream_accountability_unit.py -v && bash -n HomeLabAI/src/infra/media_master_sync.sh HomeLabAI/src/infra/engine_ctl.sh`
+  * Command: `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_lab_dirty_state.py HomeLabAI/src/tests/test_dream_accountability_unit.py -v && bash -n Portfolio_Dev/field_notes/media_master_sync.sh HomeLabAI/src/engine_ctl.sh`
   * Literal Assertions: All pytest cases pass (`0` failures); both shell scripts pass `bash -n`.
 
 ### Story 116.25 — Root `earlyoom` Quote Fix (`BL-116.3`), ChromaDB DNA Sync & Full `BKM-024` Phase 2 Live Certification *(RUNS LAST)*
@@ -655,7 +655,7 @@
 * **Why It Broke & Root Cause:** `/etc/systemd/system/earlyoom.service.d/override.conf` has a systemd quote syntax warning (`BL-116.3`), and `BKM-024` mandates certifying all Phase 2 changes against live daemons matching `git HEAD` and reachable silicon endpoints.
 * **1. Target Scope:**
   * `/etc/systemd/system/earlyoom.service.d/override.conf` (fix quote syntax + `sudo systemctl daemon-reload && sudo systemctl restart earlyoom`).
-  * `Portfolio_Dev/FeatureTracker.md` (flip `[FEAT-691]` from `PROPOSED` to `ACTIVE` with exact implemented symbol pointers) & `Portfolio_Dev/FEATURE_CODE_MAP.md`.
+  * `Portfolio_Dev/FeatureTracker.md` (flip `[FEAT-691]` from `PROPOSED` to `ACTIVE` with exact implemented symbol pointers) & `Portfolio_Dev/field_notes/FEATURE_CODE_MAP.md`.
   * ChromaDB DNA vector store (`sync_chroma_dna.py`).
 * **2. Implementation Spec:**
   1. Fix `/etc/systemd/system/earlyoom.service.d/override.conf` quote syntax and verify `systemd-analyze verify earlyoom.service` reports 0 warnings and `earlyoom` is `active (running)`.
@@ -668,3 +668,8 @@
 * **4. Verification Gate:**
   * Commands: `systemd-analyze verify earlyoom.service`, `python3 Portfolio_Dev/field_notes/verify_feature_links.py`, `HomeLabAI/.venv/bin/python HomeLabAI/src/infra/standalone_accountability_watchdog.py --dry-run` (or live audit), and `curl -s http://127.0.0.1:8765/api/status`.
   * Literal Assertions: `earlyoom` active with 0 warnings; `verify_feature_links.py` `100%` valid (`0` drift); Watchdog `10/10 PASS`; Foyer `OPERATIONAL`, `dirty=False`, `boot_commit == git rev-parse --short HEAD`.
+
+---
+
+## 📜 Phase 2 Live Sprint Log & Harness Friction Ledger (`BKM-081` / `BKM-048`)
+* **`2026-12-04 11:05 PST` — `[BKM-048]` In-Flight Harness Friction (Fixed Immediately):** `delegate.py --mode oracle` failed pre-flight (`[MCP_PREFLIGHT_FAILED]`) because `HomeLabAI/src/tests/delegate.py:767` still queried `data.get("clara-dna")` (and line `2029` checked `"clara-dna_ask_oracle"`) after Story `116.12` renamed the OpenCode MCP key to underscore-only `"clara_dna"`. Patched `delegate.py:767,2029` (supporting `"clara_dna"` primary + legacy fallback) and `clara_dna_mcp_server.py:651` hint before re-dispatching Oracle audit.
