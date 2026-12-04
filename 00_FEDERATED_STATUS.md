@@ -255,7 +255,7 @@
 *   **Hot Swap LoRA Strategy**: Plan for building and swapping adapters (mice glasses) tailored to journals, code, and notes.
 *   **Integrated News Cycle**: Expand WYWO to include recruiter results, lab status, and service health briefings.
 *   **Service Management via Pinky**: Research a safe execution flow for Pinky to monitor and potentially restart services (e.g., Jellyfin).
-*   **Recruiter "Deep Read"**: [FEAT-168] Implement Playwright scraping and Brain-driven semantic scoring for real-world job URLs.
+*   **Recruiter Usefulness Review & "Deep Read" (`FEAT-168`)**: Review whether the nightly Recruiter sweep and `status.html` Recruiter Brief (commented out in Sprint 116 Phase 2) still deliver value or should be retired vs upgraded to Playwright scraping + Brain semantic scoring for real job URLs.
 *   **Status.html Navigation**: Port "Blue Tree" logic to Lab Status to enable log/report reading.
 *   **MAXS Utility Logic**: Implement "Value of Information" lookahead for Brain tasks.
 
