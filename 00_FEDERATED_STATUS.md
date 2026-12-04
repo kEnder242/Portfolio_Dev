@@ -71,6 +71,11 @@
   * **Lossless `f16` KV Cache (`-ctk f16 -ctv f16`):** Eliminates KV quantization loss completely and engages native Turing `f16-f16` FlashAttention (~`+0.45 GB` per GPU at `2 × 32k`).
   * **CUDA-Weighted Tensor Split (`-ts 11,11` or `-ts 12,10`):** Shifts additional layers from loopback-RPC Arc B580 onto faster native RTX 2080 Ti CUDA (target `85–88%` VRAM, staying safely below `SCR-014` `95%` VRAM Guard / `~10.7 GiB` ceiling) to push single-slot decode speed above `25.5 tok/s` while keeping both GPUs active.
   * **Expanded Concurrency / Context (`-c 98304 --parallel 3` or `-c 131072 --parallel 4`):** Supports 3–4 simultaneous `32k` slots (e.g., concurrent Triage + Brain + Voice + Critic or interactive UI + background Nibbler/Dreaming). Respect `WIS-482` / `INS-037` by favoring lossless KV + concurrency over bloated single-slot context windows.
+* **`TODO-016` (M5 Air `Tess-4.5-26B-A3B` Cutover, Benchmarks & Public Airlock Refresh — `[BACKLOG-M5-TESS45-BENCHMARKS]`):**
+  Linux harness (`opencode.json`, `oh-my-openagent.json`, `infrastructure.json`, `router.py`, `delegate.py`) is pre-migrated to dynamic Headroom alias `"my-m5-mlx/default"` (`output: 24576`) so M5 Air cutover from `Ternary-Bonsai-2-27B (PQ2_0)` → `Tess-4.5-26B-A3B (oQ3e + affine8 KV)` works zero-touch over `:8002`. Once M5 Air finishes cutover and live benchmarks complete:
+  * **Refresh `Portfolio_Dev/field_notes/benchmarks_cache.json`:** Update both `z87_2080ti` (`MiniCPM5-15B-A2.5B-Q8_0`, `25.5` single / `37.9` par-2 tok/s, `~150ms` TTFT) and `m5_air` (`Tess-4.5-26B-A3B-oQ3e`, measured tok/s, TTFT, Tok/J) so dynamic JS hydration matches live silicon.
+  * **Update `Portfolio_Dev/field_notes/public_benchmarks.html`:** Update M5 Air seat card, Exploration Table (add `Tess-4.5-26B-A3B` MoE as active `LOCAL SWARM L3` and demote `Ternary-Bonsai-2-27B PQ2_0` to archived row), Architectural ROI note, and Throughput/Intelligence/Energy bars.
+  * **Update DNA & A/B OpenCode Tuning:** Update `HomeLabAI/docs/LAB_INFRASTRUCTURE.md` (`LAB-010`, `LAB-115`, `LAB-117`) and A/B test `Sisyphus-Junior` reasoning effort (`off` vs `low`) + coding sampling (`temp=0.2–0.3, repeat_penalty=1.0–1.05`).
 
 ## 🏺 Conductor: Historical Tracks (Sprints 13–73)
 | ID | Phase | Feature Focus | Status |
