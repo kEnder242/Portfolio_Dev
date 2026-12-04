@@ -30,7 +30,7 @@ This ledger dynamically tracks, categorizes, and audits active, emerging, and re
 * **Signal Emitter (Source):** Pinky analytical first conversational turn (`cli_voice_v1` LoRA) on novel / low-confidence query misses.
 * **Signal Consumer (Actuator / Gate):** RDNA Bank (`Portfolio_Dev/dna/rdna_questions.json`) & ChromaDB `:8001` `rdna` collection via async flywheel caching.
 * **Operational Horizon:** Inter-turn execution boundary (Turn $N \rightarrow N+1$).
-* **Lifecycle State:** `ACTIVE`
+* **Lifecycle State:** `STALLED` *(Last RDNA update 2026-09-22; flagged honestly in Sprint 116 Phase 2 rather than reviving out-of-scope.)*
 * **Description:** Transforms novel vocal generation turns into permanently indexed RDNA exemplars, converting future $\sim 1.5\text{s}$ dynamic generation turns into $<10\text{ms}$ Tier-1 vector lookups.
 
 ### `[LOOP-004]` Multi-Pass Epistemic Refinement & Rotational Connection Loop
@@ -54,8 +54,8 @@ This ledger dynamically tracks, categorizes, and audits active, emerging, and re
 
 ### `[LOOP-006]` Nibbler Prompt Sanitization Tripwire & Self-Hardening Feedback Loop
 * **Vibe Driver:** `VIBE-009` (Feedback Loops as Complexity Engines) / `INS-052` (Machine-Log Boundary / Calibrated Confidentiality)
-* **Governing Protocols:** `BKM-069`, `BKM-015`, `INS-052`, `VIBE-009`
-* **Signal Emitter (Source):** `sanitize_with_tripwire` in `nibble_v2.py` — per-extraction sanitization tripwire.
+* **Governing Protocols:** `BKM-069`, `BKM-015`, `INS-051`, `INS-052`, `VIBE-009`, `FEAT-416`
+* **Signal Emitter (Source):** `audit_focal_coaching_tripwire` in `Portfolio_Dev/field_notes/nibble_v2.py` (scheduled every 30 min via `~/.config/systemd/user/field-notes-nibbler.timer`, `Type=oneshot`, native `limit=2` default, quiet `02:00–05:59`, Foyer WS preemption via `should_yield()`).
 * **Signal Consumer (Actuator / Gate):** `standalone_accountability_watchdog.py` and few-shot demonstration generator.
 * **Operational Horizon:** Per-extraction tripwire and daily accountability audit.
 * **Lifecycle State:** `ACTIVE`

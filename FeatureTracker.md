@@ -456,11 +456,11 @@
 **Logic:** Distinguishes between daily logs, reference documents, and strategic summaries using "Deep Sample" body analysis.
 **Mechanism:** Heuristic rules engine in `scan_librarian.py`.
 
-## [FEAT-101] Dual-Pipeline Synthesis & Load-Aware Nibbling
-**Status:** ACTIVE
-**Code:** [field_notes/mass_scan.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/mass_scan.py#L22) — Dual-Pipeline Synthesis & Load-Aware Nibbling.
-**Logic:** Delineates on-demand fast finishing scans (`scan_librarian.py`) from continuous slow-burn historical refinement (`mass_scan.py`). Deep multi-epoch synthesis is strictly bound to off-peak 2:00 AM windows (`field-notes-nightly.timer`) via a single-epoch bounded pass (`--once`), preserving full H2 Lean Sleep VRAM hibernation during daytime working hours.
-**Mechanism:** `scan_librarian.py` (on-demand fast finishing), `mass_scan.py --once` (single-epoch 2AM timer), `field-notes-nightly.timer` systemd unit.
+## [FEAT-101] [CONSOLIDATED] Dual-Pipeline Synthesis & Load-Aware Nibbling
+**Status:** CONSOLIDATED (Superseded by [FEAT-416], [LAB-110], and `field_notes/nibble_v2.py` via `field-notes-nibbler.timer` in Sprint 116 Phase 2 Story 116.21)
+**Code:** [field_notes/nibble_v2.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/nibble_v2.py#L438) — Superseded by FEAT-416 sparse daytime oneshot nibbler.
+**Logic:** Historical Phase 9 dual-pipeline scanner (`mass_scan.py` continuous daemon + H2 Lean Sleep daytime hibernation blackout). Superseded after `LAB-110` retired daytime hibernation and `SPR-110`/`SPR-112.1`/`SPR-116.21` transitioned daytime ingestion to `field_notes/nibble_v2.py` driven by Linux `systemd` `field-notes-nibbler.timer` (`*:00,30`, quiet `02:00–05:59`, native `limit=2`).
+**Mechanism:** Superseded by `[FEAT-416]` (`nibble_v2.py` + `field-notes-nibbler.timer`).
 
 
 ## [FEAT-102] Nuclear Cache Busting
@@ -1603,12 +1603,12 @@
 **Rationale:** Prevents the main event loop from freezing when checking remote compute node health (e.g. KENDER over Tailscale/LAN). Without executor offloading, network timeouts block all local WebSocket and HTTP handling.
 **Mechanism:** `loop.run_in_executor` HTTP check in `loader.py` (`ping_engine`), non-blocking health caching with 15s failure TTL.
 
-## [FEAT-416] Single-Epoch Nightly Refinement Sweeper & Daytime Ingestion Transition
+## [FEAT-416] Single-Epoch Nightly Refinement Sweeper & Sparse Daytime Nibbler Timer
 **Status:** ACTIVE
-**Code:** [field_notes/mass_scan.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/mass_scan.py#L375) — Single-Epoch Refinement Sweeper; `HomeLabAI/src/infra/nightly_forge.py`.
-**Logic:** Executes note nibbling and gem refinement in daytime bounded batches (`nibble_v2.py --once` / `--limit 2`), permanently retiring continuous scanning daemons and excising `mass_scan.py` from overnight maintenance per SPR-112.1. The overnight forge preserves a 30-minute quiet thermal soak and memory settlement window (02:00–02:30 AM) with dual swap flushing (`flush_swap_residency` and `flush_host_swap`), leaving the 03:00–06:00 AM window clean for subconscious dreaming, wisdom refinement, and morning watchdog verification.
-**Rationale:** Prevents background mass scanning from thrashing host memory or conflicting with early morning interactive lab usage, shifting chunk ingestion to explicit daytime batches while maintaining clean host memory.
-**Mechanism:** Daytime batch invocations of `nibble_v2.py`, oneshot service `field-notes-nightly.service`, `flush_host_swap()`, and `field-notes-nightly.timer` systemd unit.
+**Code:** [field_notes/nibble_v2.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/nibble_v2.py#L438) — Sparse Daytime Oneshot Nibbler; [HomeLabAI/src/infra/nightly_forge.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/infra/nightly_forge.py#L1) — Nightly Forge Conveyor Belt.
+**Logic:** Executes note nibbling in sparse daytime oneshot batches via Linux `systemd` (`field-notes-nibbler.timer` firing every 30 min at `:00,:30`, quiet `02:00–05:59` per `[INS-051]`, invoking `nibble_v2.py` with native default `limit=2` and Foyer WS `:8765` preemption via `should_yield()`), permanently retiring the legacy `mass_scan.py` continuous scanning daemon per SPR-112.1 & SPR-116.21. The overnight forge preserves a 30-minute quiet thermal soak and memory settlement window (02:00–02:30 AM) with dual swap flushing (`flush_swap_residency` and `flush_host_swap`), leaving the 03:00–06:00 AM window clean for subconscious dreaming, wisdom refinement, and morning watchdog verification.
+**Rationale:** Prevents background mass scanning from thrashing host memory or conflicting with overnight maintenance or interactive lab usage, letting Linux `systemd` timers own schedule boundaries cleanly without in-process daemon loops or locks.
+**Mechanism:** `field-notes-nibbler.timer` + `field-notes-nibbler.service` (`Type=oneshot` → `field_notes/nibble_v2.py`), `field-notes-nightly.timer`, `field-notes-nightly.service`, and `flush_host_swap()`.
 
 ## [FEAT-417] Consolidated Universal Error Trap & Live System Console Stream (`#sys-console`)
 **Status:** ACTIVE
@@ -4078,8 +4078,8 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
 **Sprint:** Sprint 108.0 (Phase 10)
 **Status:** ACTIVE
 **Tags:** `#zero_concurrency`, `#conveyor_belt`, `#schedule_over_locks`, `#daemon_boundary`, `[INS-051]`, `[BKM-099]`, `[FEAT-416]`, `[FEAT-629]`
-**Code:** [HomeLabAI/src/infra/nightly_forge.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/infra/nightly_forge.py#L1), `field_notes/mass_scan.py`, `HomeLabAI/src/v5/foyer/router.py`
-**Logic:** Enforces strict temporal serialization for all overnight maintenance operations, establishing that file race conditions must be resolved by schedule design rather than multi-process file locks. Operations execute as a single-threaded conveyor belt: 02:00–02:30 AM LoRA Forge / Thermal Soak & Dual Swap Flush (`flush_swap_residency` & `flush_host_swap`) with quiesced VRAM $\to$ 02:30–03:00 AM Subconscious Dreaming & Wisdom Refinement $\to$ 03:00–05:00 AM Tail Mop-up (Historical Journal-to-DNA Bridge; `mass_scan.py` permanently transitioned to daytime batch execution per SPR-112.1) $\to$ 05:00–06:00 AM Quiescent Buffer (zero jobs) $\to$ 06:00 AM Morning Probe Watchdog (`[FEAT-608]`). Bars 24/7 background scanning daemons (`field-notes-nibbler.service`) and forbids external batch scripts from directly mutating or truncating files actively tailed by running daemons (`foyer_queue.jsonl`).
+**Code:** [HomeLabAI/src/infra/nightly_forge.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/infra/nightly_forge.py#L1), [field_notes/nibble_v2.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/nibble_v2.py#L438), `HomeLabAI/src/v5/foyer/router.py`
+**Logic:** Enforces strict temporal serialization for all overnight maintenance operations, establishing that file race conditions must be resolved by schedule design rather than multi-process file locks. Operations execute as a single-threaded conveyor belt: 02:00–02:30 AM LoRA Forge / Thermal Soak & Dual Swap Flush (`flush_swap_residency` & `flush_host_swap`) with quiesced VRAM $\to$ 02:30–03:00 AM Subconscious Dreaming & Wisdom Refinement $\to$ 03:00–05:00 AM Tail Mop-up (Historical Journal-to-DNA Bridge & `refine_gem.py`) $\to$ 05:00–06:00 AM Quiescent Buffer (zero jobs) $\to$ 06:00 AM Morning Probe Watchdog (`[FEAT-608]`). Daytime archive ingestion executes strictly outside the 02:00–05:59 window via `field-notes-nibbler.timer` (`Type=oneshot` invoking `field_notes/nibble_v2.py` every 30 min with Foyer WS preemption); persistent 24/7 scanning daemons (`mass_scan.py` loop) are permanently retired, and external batch scripts must never directly mutate or truncate files actively tailed by running daemons (`foyer_queue.jsonl`).
 **Rationale:** Eliminates deadlocks, file truncation offset desyncs, and VRAM thrashing caused by concurrent background tasks running across maintenance windows.
 
 
