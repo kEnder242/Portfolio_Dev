@@ -669,7 +669,7 @@
                 <div class="chart-title">
                     <span>📈 Decode Generation Efficiency: Output Tokens vs. Net Decode Duration (t_wall - t_TTFT)</span>
                 </div>
-                <div class="chart-subtitle" style="margin: 0 0 10px 0;">Empirical post-prefill generation curves. Slope represents true hardware decoding throughput (tok/s) across varying output token lengths.</div>
+                <div class="chart-subtitle" style="margin: 0 0 10px 0;">Empirical post-prefill generation curves with outlier-resistant Theil-Sen median rays (<code>y = median(tok/s) &middot; x</code>). Bright points &amp; dashed rays show current-era baselines; ghosted points &amp; dotted rays preserve legacy eras separately.</div>
                 <div class="view-toggle-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin: 8px 0 12px 0;">
                     <div style="display:flex; gap:8px; align-items:center;">
                         <button class="view-btn active" id="btn-de-canvas" onclick="setDecodeEfficiencyView('canvas')">Canvas Curve</button>
@@ -687,10 +687,10 @@
                         <button class="time-nav-btn active" id="tbtn-de-all" onclick="updateTimeRange('de', 'all')">ALL</button>
                     </div>
                 </div>
-                <div style="display:flex; gap:18px; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#58a6ff; display:inline-block;"></span>Kender 4090 (35 tok/s slope)</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Hybrid GPU (2080 Ti + Arc B580) (24-28 tok/s slope)</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>M5 Air (40 tok/s slope)</span>
+                <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#58a6ff; display:inline-block;"></span>Kender 4090</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Hybrid GPU (MoE Current / Ghost Legacy)</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>M5 Air (Tess-4.5 Current / Ghost Legacy)</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span>Cloud Swarm</span>
                 </div>
                 <div id="de-display-container" class="dual-view-container">
@@ -1084,6 +1084,6 @@
         window.setDelegationView = setDelegationView;
     </script>
     <script src="script.js?v=8652d164"></script>
-    <script src="benchmarks.js?v=40c63723"></script>
+    <script src="benchmarks.js?v=52c6342b"></script>
 </body>
 </html>

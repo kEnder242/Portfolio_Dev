@@ -303,13 +303,281 @@
       "fieldConfig": {
         "defaults": {
           "custom": {
-            "show": "points",
+            "fillOpacity": 65,
             "pointSize": {
               "fixed": 5
-            }
+            },
+            "show": "points"
           },
           "unit": "short"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^Duration - "
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Net Decode Duration (s)"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 30
+              },
+              {
+                "id": "unit",
+                "value": "s"
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^Tokens - "
+            },
+            "properties": [
+              {
+                "id": "custom.axisLabel",
+                "value": "Output Tokens"
+              },
+              {
+                "id": "min",
+                "value": 0
+              },
+              {
+                "id": "max",
+                "value": 600
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tokens - Kender 4090 (current)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#58a6ff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tokens - Hybrid GPU (2080 Ti + Arc B580) (current)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#3fb950",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tokens - M5 Air (current)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#bc8cff",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 7
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tokens - Cloud Swarm (current)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f778ba",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tokens - Hybrid GPU (2080 Ti + Arc B580) (legacy)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#235a30",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Tokens - M5 Air (legacy)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#6e5494",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 30
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 3
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byRegexp",
+              "options": "^Trend - "
+            },
+            "properties": [
+              {
+                "id": "custom.show",
+                "value": "points"
+              },
+              {
+                "id": "custom.pointSize",
+                "value": {
+                  "fixed": 2
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 90
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend - Kender 4090 (current)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#58a6ff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend - Hybrid GPU (2080 Ti + Arc B580) (current)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#3fb950",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend - M5 Air (current)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#bc8cff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend - Hybrid GPU (2080 Ti + Arc B580) (legacy)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#235a30",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Trend - M5 Air (legacy)"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#6e5494",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.lineWidth",
+                "value": 1
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -318,27 +586,281 @@
         "y": 32
       },
       "id": 8,
+      "maxDataPoints": 1500,
+      "pluginVersion": "12.3.1",
+      "options": {
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "mapping": "manual",
+        "series": [
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "Kender 4090"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - Kender 4090 (current)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Tokens - Kender 4090 (current)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "Hybrid GPU (Current MoE)"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - Hybrid GPU (2080 Ti + Arc B580) (current)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Tokens - Hybrid GPU (2080 Ti + Arc B580) (current)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "M5 Air (Current Tess-4.5)"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - M5 Air (current)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Tokens - M5 Air (current)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "Cloud Swarm"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - Cloud Swarm (current)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Tokens - Cloud Swarm (current)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "Hybrid GPU (Legacy)"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - Hybrid GPU (2080 Ti + Arc B580) (legacy)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Tokens - Hybrid GPU (2080 Ti + Arc B580) (legacy)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "M5 Air (Legacy)"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - M5 Air (legacy)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Tokens - M5 Air (legacy)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "4090 Theil-Sen"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - Kender 4090 (current)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Trend - Kender 4090 (current)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "Hybrid Current Theil-Sen"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - Hybrid GPU (2080 Ti + Arc B580) (current)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Trend - Hybrid GPU (2080 Ti + Arc B580) (current)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "Hybrid Legacy Theil-Sen"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - Hybrid GPU (2080 Ti + Arc B580) (legacy)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Trend - Hybrid GPU (2080 Ti + Arc B580) (legacy)"
+              }
+            }
+          },
+          {
+            "frame": {
+              "matcher": {
+                "id": "byIndex",
+                "options": 0
+              }
+            },
+            "name": {
+              "fixed": "M5 Air Legacy Theil-Sen"
+            },
+            "x": {
+              "matcher": {
+                "id": "byName",
+                "options": "Duration - M5 Air (legacy)"
+              }
+            },
+            "y": {
+              "matcher": {
+                "id": "byName",
+                "options": "Trend - M5 Air (legacy)"
+              }
+            }
+          }
+        ],
+        "tooltip": {
+          "mode": "single",
+          "sort": "none"
+        }
+      },
       "targets": [
         {
-          "expr": "moe_model_decode_duration_seconds",
-          "legendFormat": "Duration - {{node}}",
+          "expr": "last_over_time(moe_model_decode_duration_seconds{era=~\"current|legacy\"}[$__interval]) <= 30",
+          "legendFormat": "Duration - {{node}} ({{era}})",
           "refId": "A"
         },
         {
-          "expr": "moe_model_decode_tokens",
-          "legendFormat": "Tokens - {{node}}",
+          "expr": "last_over_time(moe_model_decode_tokens{era=~\"current|legacy\"}[$__interval]) <= 600",
+          "legendFormat": "Tokens - {{node}} ({{era}})",
           "refId": "B"
+        },
+        {
+          "expr": "(last_over_time(moe_model_decode_duration_seconds{era=~\"current|legacy\"}[$__interval]) <= 30) * on(node, era) group_left() last_over_time(moe_model_decode_trendline_tok_s{algo=\"theil_sen_v1\"}[120d]) <= 600",
+          "legendFormat": "Trend - {{node}} ({{era}})",
+          "refId": "C"
         }
       ],
       "title": "\ud83d\udcc8 Decode Generation Efficiency: Output Tokens vs Net Duration (t_wall - t_TTFT)",
-      "type": "xychart",
-      "options": {
-        "seriesMapping": "auto",
-        "dims": {
-          "x": "Duration",
-          "y": "Tokens"
+      "transformations": [
+        {
+          "id": "joinByField",
+          "options": {
+            "byField": "Time",
+            "mode": "outer"
+          }
         }
-      }
+      ],
+      "type": "xychart"
     },
     {
       "datasource": "Prometheus",

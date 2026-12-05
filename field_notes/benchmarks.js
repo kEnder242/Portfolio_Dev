@@ -373,11 +373,32 @@ function renderDecodeEfficiencyChart(records) {
     const SEAT_COLORS = {
         'Windows 4090RTX': '#58a6ff',
         'Hybrid GPU (2080 Ti + Arc B580)': '#3fb950',
-        'Linux 2080ti': '#3fb950',
         'Apple M5 Air': '#bc8cff',
         'Cloud Swarm': '#f778ba'
     };
+    const LEGACY_POINT_COLORS = {
+        'Hybrid GPU (2080 Ti + Arc B580)': 'rgba(63, 185, 80, 0.20)',
+        'Apple M5 Air': 'rgba(188, 140, 255, 0.24)'
+    };
+    const LEGACY_RAY_COLORS = {
+        'Hybrid GPU (2080 Ti + Arc B580)': 'rgba(63, 185, 80, 0.55)',
+        'Apple M5 Air': 'rgba(188, 140, 255, 0.65)'
+    };
+    const normalizeSeat = (seat) => (seat === 'Linux 2080ti') ? 'Hybrid GPU (2080 Ti + Arc B580)' : (seat || 'Unknown');
     const colorFor = (seat) => SEAT_COLORS[seat] || '#8b949e';
+
+    // [Option 1A / Story 116.28] Explicit seat-era cutoffs (UTC epoch seconds)
+    // M5 Air: 2026-12-05 00:00 PST (2026-12-05T08:00:00Z) separates Bonsai-2 legacy (~3.8 tok/s) from Tess-4.5 MoE (~28-40 tok/s)
+    // Hybrid GPU: 2026-11-06 00:00 UTC separates legacy local-unified-base (~14.8 tok/s) from MoE era Qwen3.6/MiniCPM5 (~29 tok/s)
+    const ERA_CUTOFFS = {
+        'Apple M5 Air': 1796457600,
+        'Hybrid GPU (2080 Ti + Arc B580)': 1793923200
+    };
+    const classifyEra = (seat, ts) => {
+        const cutoff = ERA_CUTOFFS[seat];
+        if (!cutoff) return 'current';
+        return ts >= cutoff ? 'current' : 'legacy';
+    };
 
     const minTimelineFloor = 1791417600; // 2026-10-08
     // [INVARIANT] Anything less than a second is bad data
@@ -447,48 +468,130 @@ function renderDecodeEfficiencyChart(records) {
         ctx.fillText(`${val.toFixed(0)}s`, x, height - padBottom + 18);
     }
 
-    // Reference Slope Rays: tok = rate * seconds
-    const slopes = [
-        { label: '4090 Target (35 tok/s)', rate: 35.0, color: '#58a6ff' },
-        { label: 'Hybrid GPU (24 tok/s)', rate: 24.0, color: '#3fb950' },
-        { label: 'M5 Air (40 tok/s)', rate: 40.0, color: '#bc8cff' }
-    ];
+    // Partition in-window points into legacy vs current buckets and collect per-(seat, era) tok/s ratios
+    const legacyPts = [];
+    const currentPts = [];
+    const ratiosByGroup = {};
+    validPoints.forEach(r => {
+        const dur = Number(r.decode_duration_s !== undefined ? r.decode_duration_s : (r.duration_seconds - (r.ttft_s || 0)));
+        const tok = Number(r.tokens_generated);
+        if (dur > maxX || tok > maxY || dur < 1.0) return;
+        const seat = normalizeSeat(r.seat);
+        const era = classifyEra(seat, Number(r.timestamp));
+        const pt = { dur, tok, seat, era, rate: tok / dur };
+        if (era === 'legacy') legacyPts.push(pt);
+        else currentPts.push(pt);
+        const key = `${seat}||${era}`;
+        if (!ratiosByGroup[key]) ratiosByGroup[key] = [];
+        ratiosByGroup[key].push(pt.rate);
+    });
 
-    ctx.save();
-    ctx.setLineDash([4, 4]);
-    slopes.forEach(s => {
-        ctx.strokeStyle = s.color;
-        ctx.lineWidth = 1.2;
+    // Layer 1: Plot ghosted legacy points underneath
+    legacyPts.forEach(pt => {
+        const x = getX(pt.dur);
+        const y = getY(pt.tok);
+        ctx.fillStyle = LEGACY_POINT_COLORS[pt.seat] || 'rgba(139, 148, 158, 0.20)';
         ctx.beginPath();
-        const startX = getX(0);
-        const startY = getY(0);
-        const endSec = Math.min(maxX, maxY / s.rate);
-        const endTok = s.rate * endSec;
-        ctx.moveTo(startX, startY);
-        ctx.lineTo(getX(endSec), getY(endTok));
-        ctx.stroke();
+        ctx.arc(x, y, 2.5, 0, Math.PI * 2);
+        ctx.fill();
+    });
 
-        // Label near the end of the ray
-        ctx.fillStyle = s.color;
-        ctx.font = '9px "JetBrains Mono", monospace';
-        ctx.textAlign = 'left';
-        ctx.fillText(s.label, getX(endSec) - 80, getY(endTok) - 6);
+    // Layer 2: Plot bright current-era points on top
+    currentPts.forEach(pt => {
+        const x = getX(pt.dur);
+        const y = getY(pt.tok);
+        ctx.fillStyle = colorFor(pt.seat);
+        ctx.beginPath();
+        ctx.arc(x, y, pt.seat === 'Apple M5 Air' ? 4.0 : 3.2, 0, Math.PI * 2);
+        ctx.fill();
+        if (pt.seat === 'Apple M5 Air') {
+            ctx.strokeStyle = '#0d1117';
+            ctx.lineWidth = 1.0;
+            ctx.stroke();
+        }
+    });
+
+    // Layer 3: Empirical Theil-Sen through origin rays (m = median(tok / dur)) per (seat, era)
+    const medianOf = (arr) => {
+        const s = [...arr].sort((a, b) => a - b);
+        const mid = Math.floor(s.length / 2);
+        return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
+    };
+    const SHORT_SEAT = {
+        'Windows 4090RTX': '4090',
+        'Hybrid GPU (2080 Ti + Arc B580)': 'Hybrid',
+        'Apple M5 Air': 'M5 Air',
+        'Cloud Swarm': 'Cloud'
+    };
+
+    const rayConfigs = [];
+    Object.keys(ratiosByGroup).forEach(key => {
+        const [seat, era] = key.split('||');
+        const rates = ratiosByGroup[key];
+        if (!rates || rates.length < 3) return;
+        if (seat === 'Cloud Swarm' && rates.length < 5) return;
+        const slope = medianOf(rates);
+        const isLegacy = (era === 'legacy');
+        const shortName = SHORT_SEAT[seat] || seat;
+        const tag = isLegacy
+            ? `${shortName} Legacy: ${slope.toFixed(1)} tok/s`
+            : (rates.length < 20
+                ? `${shortName} Current: ${slope.toFixed(1)} tok/s (n=${rates.length}, emerging)`
+                : `${shortName}: ${slope.toFixed(1)} tok/s`);
+        const endSec = Math.min(maxX, maxY / slope);
+        const endTok = slope * endSec;
+        rayConfigs.push({
+            seat,
+            era,
+            isLegacy,
+            slope,
+            color: isLegacy ? (LEGACY_RAY_COLORS[seat] || 'rgba(139,148,158,0.5)') : colorFor(seat),
+            label: tag,
+            endSec,
+            endTok,
+            endX: getX(endSec),
+            endY: getY(endTok)
+        });
+    });
+
+    // Draw rays (legacy dotted first, current bold dashed on top)
+    rayConfigs.sort((a, b) => (a.isLegacy === b.isLegacy ? 0 : (a.isLegacy ? -1 : 1)));
+    ctx.save();
+    rayConfigs.forEach(ray => {
+        ctx.setLineDash(ray.isLegacy ? [2, 4] : [6, 4]);
+        ctx.strokeStyle = ray.color;
+        ctx.lineWidth = ray.isLegacy ? 1.2 : 1.9;
+        ctx.beginPath();
+        ctx.moveTo(getX(0), getY(0));
+        ctx.lineTo(ray.endX, ray.endY);
+        ctx.stroke();
     });
     ctx.restore();
 
-    // Plot empirical data points
-    validPoints.forEach(r => {
-        const dur = Number(r.decode_duration_s || (r.duration_seconds - (r.ttft_s || 0)));
-        const tok = Number(r.tokens_generated);
-        if (dur > maxX || tok > maxY) return;
-        const x = getX(dur);
-        const y = getY(tok);
-        const color = colorFor(r.seat);
+    // Draw ray labels with simple vertical collision avoidance
+    ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+    const labelPlacements = rayConfigs.map(ray => {
+        const textW = ctx.measureText(ray.label).width;
+        const clampedX = Math.max(padLeft + 6, Math.min(width - padRight - textW - 4, ray.endX - textW / 2));
+        const rawY = Math.max(padTop + 11, Math.min(height - padBottom - 6, ray.endY - 6));
+        return { ...ray, labelX: clampedX, labelY: rawY, textW };
+    }).sort((a, b) => a.labelY - b.labelY);
 
-        ctx.fillStyle = color;
-        ctx.beginPath();
-        ctx.arc(x, y, 3.2, 0, Math.PI * 2);
-        ctx.fill();
+    for (let i = 1; i < labelPlacements.length; i++) {
+        const prev = labelPlacements[i - 1];
+        const cur = labelPlacements[i];
+        const horizOverlap = !(cur.labelX + cur.textW + 6 < prev.labelX || prev.labelX + prev.textW + 6 < cur.labelX);
+        if (horizOverlap && (cur.labelY - prev.labelY) < 13) {
+            cur.labelY = Math.min(height - padBottom - 6, prev.labelY + 13);
+        }
+    }
+
+    labelPlacements.forEach(lp => {
+        ctx.fillStyle = 'rgba(13, 17, 23, 0.78)';
+        ctx.fillRect(lp.labelX - 3, lp.labelY - 9, lp.textW + 6, 12);
+        ctx.fillStyle = lp.color;
+        ctx.textAlign = 'left';
+        ctx.fillText(lp.label, lp.labelX, lp.labelY);
     });
 
     // Axis titles
