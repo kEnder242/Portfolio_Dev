@@ -278,20 +278,19 @@
         </div>
 
         <!-- 4 Hardware Seats (Grounded in Authentic Telemetry) -->
-        <!-- TODO-016: Refresh M5 Air seat, Exploration Row 7, ROI & bars after Tess-4.5-26B-A3B cutover (+ refresh benchmarks_cache.json for MiniCPM5 & Tess-4.5) -->
         <div class="seat-grid" id="public-seat-grid">
             <div class="seat-card" id="card-m5_air">
                 <div class="seat-header">
                     <div>
                         <div class="seat-title">Mac M5 Air (32GB)</div>
-                        <div class="seat-role">Node Brain &bull; Deep Thought Primary</div>
+                        <div class="seat-role">Node Brain &bull; L3 MoE Worker &amp; Deep Thought</div>
                     </div>
                     <span id="badge-m5_air" style="font-size:0.68rem; font-weight:700; background:#1b4728; color:#3fb950; padding:2px 6px; border-radius:4px; border:1px solid #238636;">LOCAL</span>
                 </div>
-                <div class="seat-stat"><span style="color:var(--sub-color);">Model:</span><span id="model-m5_air" style="color:#d2a8ff;">Ternary-Bonsai-2-27B (PQ2_0)</span></div>
-                <div class="seat-stat"><span style="color:var(--sub-color);">Throughput:</span><span id="tp-m5_air" style="color:#3fb950; font-weight:700;">10.86 tok/s (burst 35)</span></div>
-                <div class="seat-stat"><span style="color:var(--sub-color);">TTFT:</span><span id="ttft-m5_air">410 ms</span></div>
-                <div class="seat-stat"><span style="color:var(--sub-color);">Efficiency:</span><span id="eff-m5_air" style="color:#e3b341;">0.603 Tok/J</span></div>
+                <div class="seat-stat"><span style="color:var(--sub-color);">Model:</span><span id="model-m5_air" style="color:#d2a8ff;">Tess-4.5-26B-A3B (oQ3e + affine8 KV)</span></div>
+                <div class="seat-stat"><span style="color:var(--sub-color);">Throughput:</span><span id="tp-m5_air" style="color:#3fb950; font-weight:700;">41.5 tok/s (DSpark/DFlash2)</span></div>
+                <div class="seat-stat"><span style="color:var(--sub-color);">TTFT:</span><span id="ttft-m5_air">410 ms (40 ms warm)</span></div>
+                <div class="seat-stat"><span style="color:var(--sub-color);">Efficiency:</span><span id="eff-m5_air" style="color:#e3b341;">2.306 Tok/J</span></div>
             </div>
 
             <div class="seat-card" id="card-kender_4090">
@@ -414,17 +413,26 @@
                             <td style="padding: 10px 8px; color: #3fb950; font-weight: bold;">Full Q8_0 <span style="font-size:0.7rem; color:#3fb950; font-weight:normal;">(2.5B Active MoE)</span></td>
                             <td style="padding: 10px 8px;"><span style="background:#1b4728; color:#3fb950; padding:2px 6px; border-radius:4px; font-weight: bold;">CURRENT ENGINE (ACTIVE)</span></td>
                         </tr>
-                        <tr style="border-bottom: 1px solid var(--border-color); background: rgba(137, 87, 229, 0.08);">
-                            <td style="padding: 10px 8px; font-weight: bold; color: #fff;">7. Ternary PQ2_0 Apple Silicon (M5 Air)</td>
-                            <td style="padding: 10px 8px; color: #d2a8ff;">Apple M5 Air (32GB Unified Metal)</td>
+                        <tr style="border-bottom: 1px solid var(--border-color); background: rgba(137, 87, 229, 0.05);">
+                            <td style="padding: 10px 8px; font-weight: bold; color: #fff;">7. Ternary PQ2_0 Apple Silicon (Archived)</td>
+                            <td style="padding: 10px 8px;">Apple M5 Air (32GB Unified Metal)</td>
                             <td style="padding: 10px 8px;">Ternary-Bonsai-2-27B (PQ2_0, ~7.2GB)</td>
-                            <td style="padding: 10px 8px; color: #d2a8ff;">Unified Metal + Native MTP</td>
-                            <td style="padding: 10px 8px; color: #d2a8ff; font-weight: bold;">10.86 tok/s (burst 35)</td>
-                            <td style="padding: 10px 8px; color: #d2a8ff; font-weight: bold;">83.8% <span style="font-size:0.7rem; color:var(--sub-color); font-weight:normal;">(Qwen3.8-27B base)</span></td>
-                            <td style="padding: 10px 8px;"><span style="background:#271052; color:#d2a8ff; padding:2px 6px; border-radius:4px;">LOCAL SWARM L3</span></td>
+                            <td style="padding: 10px 8px; color: #8b949e;">Unified Metal + Native MTP</td>
+                            <td style="padding: 10px 8px; color: #8b949e; font-weight: bold;">10.86 tok/s (burst 35)</td>
+                            <td style="padding: 10px 8px; color: #8b949e; font-weight: bold;">83.8% <span style="font-size:0.7rem; color:var(--sub-color); font-weight:normal;">(Tool-call decay)</span></td>
+                            <td style="padding: 10px 8px;"><span style="background:#21262d; color:#8b949e; padding:2px 6px; border-radius:4px;">ROLLBACK TARGET</span></td>
+                        </tr>
+                        <tr style="border-bottom: 1px solid var(--border-color); background: rgba(137, 87, 229, 0.14); border-left: 3px solid #bc8cff;">
+                            <td style="padding: 10px 8px; font-weight: bold; color: #fff;">8. Sparse MoE oQ3e + affine8 KV (M5 Air Active)</td>
+                            <td style="padding: 10px 8px; color: #d2a8ff;">Apple M5 Air (32GB Unified Metal, oMLX 0.8.5)</td>
+                            <td style="padding: 10px 8px; font-weight: bold; color: #fff;">Tess-4.5-26B-A3B-oQ3e (13.1GB + DSpark/DFlash2)</td>
+                            <td style="padding: 10px 8px; color: #d2a8ff;">Unified Metal + Speculative Draft</td>
+                            <td style="padding: 10px 8px; color: #d2a8ff; font-weight: bold;">41.5 tok/s (0.41s TTFT)</td>
+                            <td style="padding: 10px 8px; color: #d2a8ff; font-weight: bold;">oQ3e MoE <span style="font-size:0.7rem; color:#d2a8ff; font-weight:normal;">(3B Active • 86.7% accept)</span></td>
+                            <td style="padding: 10px 8px;"><span style="background:#271052; color:#d2a8ff; padding:2px 6px; border-radius:4px; font-weight: bold;">LOCAL SWARM L3 (ACTIVE)</span></td>
                         </tr>
                         <tr>
-                            <td style="padding: 10px 8px; font-weight: bold; color: #fff;">8. FreeToken Elastic Fabric (q* Policy)</td>
+                            <td style="padding: 10px 8px; font-weight: bold; color: #fff;">9. FreeToken Elastic Fabric (q* Policy)</td>
                             <td style="padding: 10px 8px;">Adaptive VRAM LRU + PCIe Prefetch</td>
                             <td style="padding: 10px 8px;">MoE Expert Caching (FTW format)</td>
                             <td style="padding: 10px 8px; color: #d2a8ff;">Dynamic Bandwidth HAL</td>
@@ -460,7 +468,7 @@
             </div>
 
             <div style="font-size: 0.8rem; color: #8b949e; font-family: var(--mono-stack); margin-top: 15px; border-top: 1px solid var(--border-color); padding-top: 10px;">
-                💡 <strong>The Architectural ROI:</strong> Speed, precision, and concurrency are orthogonal axes. Pooling <strong>23GB of dedicated physical VRAM</strong> (11GB 2080 Ti + 12GB Arc B580 over CUDA+RPC) eliminated Haswell's 15 GB/s DDR3 wall—first delivering Qwen3.6-35B-A3B Q4 at <strong>35.9 tok/s (14.3x faster than 70B DDR3 offload)</strong>. Migrating the active engine to full-precision <strong>MiniCPM5-15B-A2.5B-Q8_0 (--parallel 2)</strong> then multiplied prompt prefill <strong>15.8x (983.9 tok/s single / 1,620.4 tok/s parallel-2 vs 62.43 tok/s)</strong> and unlocked concurrent Round Table + Nightly Forge slots at <strong>37.9 tok/s combined decode</strong> with ~5 GB combined VRAM headroom. Paired with Apple M5 Air's <strong>Ternary-Bonsai-2-27B (PQ2_0, ~7.2GB, 0.603 Tok/J)</strong> for low-wattage L3 work, every node now runs strictly in-VRAM with zero host spill.
+                💡 <strong>The Architectural ROI:</strong> Speed, precision, and concurrency are orthogonal axes. Pooling <strong>23GB of dedicated physical VRAM</strong> (11GB 2080 Ti + 12GB Arc B580 over CUDA+RPC) eliminated Haswell's 15 GB/s DDR3 wall—first delivering Qwen3.6-35B-A3B Q4 at <strong>35.9 tok/s (14.3x faster than 70B DDR3 offload)</strong>. Migrating Z87 to full-precision <strong>MiniCPM5-15B-A2.5B-Q8_0 (--parallel 2)</strong> then multiplied prompt prefill <strong>15.8x (983.9 tok/s single / 1,620.4 tok/s parallel-2 vs 62.43 tok/s)</strong> and unlocked concurrent Round Table + Nightly Forge slots at <strong>37.9 tok/s combined decode</strong> with ~5 GB combined VRAM headroom. On Apple M5 Air, upgrading from ternary Bonsai 2 (10.86 tok/s) to <strong>Tess-4.5-26B-A3B-oQ3e (3B active MoE + affine8 KV + DSpark/DFlash2)</strong> multiplied sustained speed <strong>3.8x to 41.5 tok/s (2.306 Tok/J)</strong> in 13.1 GB resident RAM while eliminating ternary tool-call collapse.
             </div>
         </div>
 
@@ -473,6 +481,11 @@
                 <div class="bar-value" id="bar-val-kender_4090" style="color: #3fb950;">58.4 tok/s</div>
             </div>
             <div class="bar-row">
+                <div class="bar-label">Apple M5 Air (Tess-4.5-26B-A3B oQ3e)</div>
+                <div class="bar-wrapper"><div class="bar-fill" id="bar-fill-m5_air" style="width: 71.1%; background: #8957e5;"></div></div>
+                <div class="bar-value" id="bar-val-m5_air" style="color: #bc8cff;">41.5 tok/s</div>
+            </div>
+            <div class="bar-row">
                 <div class="bar-label">Cloud Swarm (Oracle 70B Burst)</div>
                 <div class="bar-wrapper"><div class="bar-fill" id="bar-fill-cloud_swarm" style="width: 65.4%; background: #d29922;"></div></div>
                 <div class="bar-value" id="bar-val-cloud_swarm" style="color: #e3b341;">38.2 tok/s</div>
@@ -481,11 +494,6 @@
                 <div class="bar-label">Linux Dual-Pool (MiniCPM5-15B Q8_0 par-2)</div>
                 <div class="bar-wrapper"><div class="bar-fill" id="bar-fill-z87_2080ti" style="width: 64.9%; background: #1f6feb;"></div></div>
                 <div class="bar-value" id="bar-val-z87_2080ti" style="color: #4daafc;">37.9 tok/s (25.5 s)</div>
-            </div>
-            <div class="bar-row">
-                <div class="bar-label">Apple M5 Air (Bonsai-2 27B PQ2_0)</div>
-                <div class="bar-wrapper"><div class="bar-fill" id="bar-fill-m5_air" style="width: 18.6%; background: #8957e5;"></div></div>
-                <div class="bar-value" id="bar-val-m5_air" style="color: #bc8cff;">10.86 tok/s</div>
             </div>
         </div>
 
@@ -523,18 +531,18 @@
         <div class="chart-card">
             <div class="chart-title">⚡ Silicon Energy Efficiency (Tokens per Joule = tok_s / Watts)</div>
             <div class="bar-row">
-                <div class="bar-label">Apple M5 Air (18W draw)</div>
+                <div class="bar-label">Apple M5 Air (18W draw &bull; Tess-4.5 MoE)</div>
                 <div class="bar-wrapper"><div class="bar-fill" style="width: 100%; background: #8957e5;"></div></div>
-                <div class="bar-value" style="color: #bc8cff;">0.603 Tok/J</div>
+                <div class="bar-value" style="color: #bc8cff;">2.306 Tok/J</div>
             </div>
             <div class="bar-row">
                 <div class="bar-label">Linux Dual-Pool (110W draw)</div>
-                <div class="bar-wrapper"><div class="bar-fill" style="width: 54.1%; background: #1f6feb;"></div></div>
-                <div class="bar-value" style="color: #4daafc;">0.326 Tok/J</div>
+                <div class="bar-wrapper"><div class="bar-fill" style="width: 15.0%; background: #1f6feb;"></div></div>
+                <div class="bar-value" style="color: #4daafc;">0.345 Tok/J</div>
             </div>
             <div class="bar-row">
                 <div class="bar-label">Windows 4090 (280W draw)</div>
-                <div class="bar-wrapper"><div class="bar-fill" style="width: 34.5%; background: #238636;"></div></div>
+                <div class="bar-wrapper"><div class="bar-fill" style="width: 9.0%; background: #238636;"></div></div>
                 <div class="bar-value" style="color: #3fb950;">0.208 Tok/J</div>
             </div>
             <div class="bar-row">
