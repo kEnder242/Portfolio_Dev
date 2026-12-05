@@ -11,23 +11,25 @@
       "created_at": "2026-09-17T17:00:00Z"
     },
     "synthesis": {
-      "title": "The RAKP Security Catch (CVE-2013-4786)",
-      "narrative_context": "Although my concerns were dismissed by senior engineers at the time, this exact vulnerability was later confirmed as industry-wide flaw CVE-2013-4786.",
+      "title": "RAKP Pre-Identity Hash Leakage",
+      "narrative_context": "Implementing RMCP+ from scratch revealed that the BMC returned a salted password hash before the client proved its identity, enabling offline dictionary attacks. The architectural insight is that authentication must not disclose credential-derived secrets until the client has demonstrated possession of the secret. This prevents the failure mode where early hash disclosure turns a protected channel into a brute-force oracle.",
       "lab_anchors": [
         "BKM-012",
         "FEAT-583"
       ],
-      "review_notes": "Ingested from empirical field note #rakp-security.",
-      "last_refined_by": "AGY",
-      "refinement_version": 1,
+      "review_notes": "This axiom grounds active RMCP+ and BMC authentication work by requiring identity proof before any credential-derived hash is exposed.",
+      "last_refined_by": "M5_AIR",
+      "refinement_version": 2,
       "mutations": [],
       "revisions": []
     },
     "metadata": {
       "tags": [
-        "security-manageability",
-        "security",
-        "cve-discovery"
+        "rmcp",
+        "rakp",
+        "authentication",
+        "cve-2013-4786",
+        "security"
       ],
       "explicit_links": [
         "BKM-012",
@@ -53,23 +55,26 @@
       "created_at": "2026-09-17T17:00:00Z"
     },
     "synthesis": {
-      "title": "The Kernel Patch (Topology & Architecture)",
-      "narrative_context": "This eliminated the noise, allowing the team to focus on real bugs.",
+      "title": "Kernel Flexibility Unblocks Custom Silicon Validation",
+      "narrative_context": "A custom-silicon module flooded dmesg because driver assumptions treated topology as fixed. The patch added conditional topology handling, preserving kernel stability while removing diagnostic noise. This prevents rigid hardware assumptions from masking real validation bugs.",
       "lab_anchors": [
         "BKM-012",
-        "FEAT-583"
+        "FEAT-583",
+        "Dev_Lab/kernel/topology-flex.patch"
       ],
-      "review_notes": "Ingested from empirical field note #kernel-patch.",
-      "last_refined_by": "AGY",
-      "refinement_version": 1,
+      "review_notes": "Grounds active systems by treating topology as a configurable validation boundary rather than a fixed hardware contract.",
+      "last_refined_by": "M5_AIR",
+      "refinement_version": 2,
       "mutations": [],
       "revisions": []
     },
     "metadata": {
       "tags": [
-        "security-manageability",
-        "kernel",
-        "fix"
+        "kernel-patch",
+        "custom-silicon",
+        "topology-flexibility",
+        "dmesg-noise",
+        "validation"
       ],
       "explicit_links": [
         "BKM-012",
@@ -21143,7 +21148,7 @@
     "paper_order": 492,
     "origin": {
       "author": "jallred",
-      "text": "Batching with multiple tools as hidden inter process communication. We convince each session it’s working at its own pace, but spoon feed our own tools to slip under the ground truth radar. The subversive part: We convince every agent that it is in charge, the tier 1 assumption, we feed the ego and paranoia.",
+      "text": "Batching with multiple tools as hidden inter process communication. We convince each session it\u2019s working at its own pace, but spoon feed our own tools to slip under the ground truth radar. The subversive part: We convince every agent that it is in charge, the tier 1 assumption, we feed the ego and paranoia.",
       "source": "Tackling delegation Google Doc (1iBhb4dgJBS9NfnnA6o268J8ne_nAdnDNW_ih3C0RcIA)",
       "immutable": true,
       "created_at": "2026-10-03T22:45:00Z"

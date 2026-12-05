@@ -650,27 +650,49 @@ function renderDeltaTChart(data) {
     const chartW = width - padLeft - padRight;
     const chartH = height - padTop - padBottom;
 
-    // Calculate Y-max from highest total_elapsed_s
-    const maxVal = Math.max(1.5, ...data.map(d => d.total_elapsed_s || d.total_s || (d.checkpoints_elapsed_s && d.checkpoints_elapsed_s.pinky_judgment) || (d.cumulative && d.cumulative.pinky_judgment) || 1.0)) * 1.25;
+    // Log10 Y-axis scaling so normal runs (10s-200s) stay readable alongside 1000s+ outlier spikes
+    const rawMax = Math.max(10, ...data.map(d => d.total_elapsed_s || d.total_s || (d.checkpoints_elapsed_s && d.checkpoints_elapsed_s.pinky_judgment) || (d.cumulative && d.cumulative.pinky_judgment) || 1.0));
+    const minVal = 0.5;
+    const minLog = Math.log10(minVal);
+    // Pick a clean log ceiling (1x, 2x, or 5x power of 10 above rawMax * 1.15)
+    const targetMax = rawMax * 1.15;
+    const maxExp = Math.floor(Math.log10(targetMax));
+    const maxBase = Math.pow(10, maxExp);
+    const maxVal = (targetMax <= maxBase) ? maxBase : (targetMax <= 2 * maxBase ? 2 * maxBase : (targetMax <= 5 * maxBase ? 5 * maxBase : 10 * maxBase));
+    const maxLog = Math.log10(maxVal);
 
-    // Horizontal grid lines (Time in seconds)
-    const ySteps = 4;
+    const getY = (val) => {
+        const clamped = Math.max(minVal, Number(val) || minVal);
+        const frac = (Math.log10(clamped) - minLog) / (maxLog - minLog);
+        return padTop + chartH - Math.max(0, Math.min(1, frac)) * chartH;
+    };
+
+    // Build clean logarithmic tick marks (0.5, 1, 5, 10, 50, 100, 500, 1000, ... up to maxVal)
+    const yTicks = [minVal];
+    for (let exp = 0; exp <= maxExp + 1; exp++) {
+        const p = Math.pow(10, exp);
+        if (p > minVal && p <= maxVal) yTicks.push(p);
+        if (5 * p > minVal && 5 * p < maxVal) yTicks.push(5 * p);
+    }
+    if (yTicks[yTicks.length - 1] !== maxVal) yTicks.push(maxVal);
+
+    // Horizontal grid lines (Logarithmic time in seconds)
     ctx.lineWidth = 1;
-    for (let i = 0; i <= ySteps; i++) {
-        const val = (maxVal / ySteps) * i;
-        const y = padTop + chartH - (val / maxVal) * chartH;
-        
-        ctx.strokeStyle = '#1f242c';
+    yTicks.forEach(val => {
+        const y = getY(val);
+        const isDecade = Number.isInteger(Math.log10(val));
+        ctx.strokeStyle = isDecade ? '#2b333e' : '#181d24';
         ctx.beginPath();
         ctx.moveTo(padLeft, y);
         ctx.lineTo(width - padRight, y);
         ctx.stroke();
 
-        ctx.fillStyle = '#8b949e';
+        ctx.fillStyle = isDecade ? '#c9d1d9' : '#6e7681';
         ctx.font = '10px "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
-        ctx.fillText(`${val.toFixed(2)}s`, padLeft - 10, y + 3);
-    }
+        const lbl = val >= 1 ? `${val}s` : `${val.toFixed(1)}s`;
+        ctx.fillText(lbl, padLeft - 10, y + 3);
+    });
 
     const series = [
         { key: 'triage', name: 'Δt1: Triage (Kender)', color: '#58a6ff' },
@@ -682,22 +704,33 @@ function renderDeltaTChart(data) {
 
     const numTurns = data.length;
     const getX = (idx) => padLeft + (numTurns > 1 ? (idx / (numTurns - 1)) * chartW : chartW / 2);
-    const getY = (val) => padTop + chartH - (val / maxVal) * chartH;
+
+    // Adaptive X-axis turn tick thinning so labels never collide
+    const maxTurnChars = Math.max(2, ...data.map(t => String(t.turn || '').length));
+    const minTurnTickPx = Math.max(34, maxTurnChars * 8 + 14);
+    const turnTickStep = Math.max(1, Math.ceil((numTurns * minTurnTickPx) / chartW));
+    const badgeStep = Math.max(1, Math.ceil((numTurns * 56) / chartW));
 
     // Vertical turn grid lines & Turn labels
     data.forEach((turnData, idx) => {
         const x = getX(idx);
-        ctx.strokeStyle = '#1a202c';
+        const isLast = (idx === numTurns - 1);
+        const isFirst = (idx === 0);
+        const showLabel = isFirst || isLast || (idx % turnTickStep === 0 && (numTurns - 1 - idx) >= Math.ceil(turnTickStep / 2));
+
+        ctx.strokeStyle = showLabel ? '#1f2633' : '#141922';
         ctx.beginPath();
         ctx.moveTo(x, padTop);
         ctx.lineTo(x, padTop + chartH);
         ctx.stroke();
 
-        // X-axis label (Turn Integer)
-        ctx.fillStyle = '#c9d1d9';
-        ctx.font = '11px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(turnData.turn, x, height - padBottom + 18);
+        if (showLabel) {
+            // X-axis label (Turn Integer)
+            ctx.fillStyle = '#c9d1d9';
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(turnData.turn, x, height - padBottom + 18);
+        }
     });
 
     // Draw Monotonic Elapsed Lines from top (Judgment) down to bottom (Triage)
@@ -732,13 +765,19 @@ function renderDeltaTChart(data) {
             ctx.lineWidth = 1.5;
             ctx.stroke();
 
-            // Total elapsed duration badge at Judgment level
+            // Total elapsed duration badge at Judgment level (always show newest & outlier spikes, thin crowded neighbors)
             if (s.key === 'pinky_judgment') {
-                ctx.fillStyle = '#3fb950';
-                ctx.font = 'bold 10px "JetBrains Mono", monospace';
-                ctx.textAlign = 'center';
                 const totalElapsed = d.total_elapsed_s || d.total_s || val;
-                ctx.fillText(`${totalElapsed.toFixed(3)}s`, x, y - 9);
+                const isSpike = totalElapsed >= 300;
+                const isLast = (idx === numTurns - 1);
+                const showBadge = isLast || isSpike || (idx % badgeStep === 0 && (numTurns - 1 - idx) >= Math.ceil(badgeStep / 2));
+                if (showBadge) {
+                    ctx.fillStyle = isSpike ? '#f0883e' : '#3fb950';
+                    ctx.font = 'bold 10px "JetBrains Mono", monospace';
+                    ctx.textAlign = 'center';
+                    const txt = totalElapsed >= 100 ? `${totalElapsed.toFixed(0)}s` : `${totalElapsed.toFixed(1)}s`;
+                    ctx.fillText(txt, x, y - 9);
+                }
             }
         });
     });
@@ -747,7 +786,7 @@ function renderDeltaTChart(data) {
     ctx.fillStyle = '#8b949e';
     ctx.font = '10px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('▲ Live Elapsed Time (s)', padLeft, padTop - 12);
+    ctx.fillText('▲ Live Elapsed Time (s, log scale)', padLeft, padTop - 12);
     ctx.textAlign = 'right';
     ctx.fillText('Turn Sequence (Chronological) ►', width - padRight, height - padBottom + 45);
 }
@@ -832,17 +871,34 @@ function renderSwarmTokenChart(runs) {
     const getX = (idx) => padLeft + (n > 1 ? (idx / (n - 1)) * chartW : chartW / 2);
     const getY = (val) => padTop + chartH - (val / maxVal) * chartH;
 
+    const maxSprintChars = Math.max(3, ...sprints.map(s => String(s).length));
+    const minSprintTickPx = Math.max(40, maxSprintChars * 8 + 14);
+    const sprintTickStep = Math.max(1, Math.ceil((n * minSprintTickPx) / chartW));
+
     sprints.forEach((s, idx) => {
         const x = getX(idx);
-        ctx.strokeStyle = '#1a202c';
+        const isFirst = (idx === 0);
+        const isLast = (idx === n - 1);
+        const showLabel = isFirst || isLast || (idx % sprintTickStep === 0 && (n - 1 - idx) >= Math.ceil(sprintTickStep / 2));
+
+        ctx.strokeStyle = showLabel ? '#1f2633' : '#141922';
         ctx.beginPath();
         ctx.moveTo(x, padTop);
         ctx.lineTo(x, padTop + chartH);
         ctx.stroke();
-        ctx.fillStyle = '#c9d1d9';
-        ctx.font = '11px "JetBrains Mono", monospace';
-        ctx.textAlign = 'center';
-        ctx.fillText(s, x, height - padBottom + 18);
+
+        if (showLabel) {
+            ctx.strokeStyle = '#30363d';
+            ctx.beginPath();
+            ctx.moveTo(x, padTop + chartH);
+            ctx.lineTo(x, padTop + chartH + 4);
+            ctx.stroke();
+
+            ctx.fillStyle = '#c9d1d9';
+            ctx.font = '11px "JetBrains Mono", monospace';
+            ctx.textAlign = 'center';
+            ctx.fillText(s, x, height - padBottom + 18);
+        }
     });
 
     const isBar = (window.swarmChartMode === 'bar');

@@ -1,5 +1,28 @@
 [
   {
+    "id": "SPR-116.0",
+    "title": "SPRINT 116.0: Morning Accountability Truth, Dual-GPU Crash Resilience, Dirty-Lab Reconciliation & Air-First Ignition",
+    "origin": {
+      "text": "**Sprint ID:** `SPR-116.0` **Date Opened:** December 1, 2026 **Status:** \u2705 COMPLETED & LIVE CERTIFIED (`BKM-024` / `BKM-007` \u2014 `main` `d372c60`, `2026-12-01 14:23 PST`) **Sprint Lead:** `[AGY:PRIMARY]` (L1 Orchestrator \u2014 delegation contracts enforced per `BKM-049`) **Trigger:** Morning accountability audit (`2026-12-01 06:00:54` `DEGRADED 8/9`) and",
+      "source": "SPRINT_PLAN_SPR_116_0.md"
+    },
+    "synthesis": {
+      "narrative_context": "**Sprint ID:** `SPR-116.0` **Date Opened:** December 1, 2026 **Status:** \u2705 COMPLETED & LIVE CERTIFIED (`BKM-024` / `BKM-007` \u2014 `main` `d372c60`, `2026-12-01 14:23 PST`) **Sprint Lead:** `[AGY:PRIMARY]` (L1 Orchestrator \u2014 delegation contracts enforced per `BKM-049`) **Trigger:** Morning accountability audit (`2026-12-01 06:00:54` `DEGRADED 8/9`) and full-horizon forensic log audit (`02:00\u201307:02 PST",
+      "lab_anchors": [
+        "Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_116_0.md"
+      ],
+      "review_notes": "Active sprint in execution."
+    },
+    "metadata": {
+      "tags": [
+        "sprint-116",
+        "sprint-plan"
+      ],
+      "status": "ACTIVE",
+      "bucket_id": "bucket_5_infra"
+    }
+  },
+  {
     "id": "SPR-115.0",
     "title": "Sprint 115: IP Mothball & Personal IP Protection Plan",
     "origin": {

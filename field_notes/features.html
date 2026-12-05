@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Feature DNA | Jason Allred</title>
-    <link rel="stylesheet" href="style.css?v=9855deef">
+    <link rel="stylesheet" href="style.css?v=eee4fd93">
     <style>
         /* Console-Dense Table Styling */
         .ledger-table {
@@ -2530,27 +2530,33 @@
                                 </summary>
                                 <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
             <div style="margin-bottom: 6px;">
+                <span class="field-label">Status Details</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: #888; margin-left: 10px; margin-top: 2px;">
+                    <p>(Superseded by <a href="#FEAT-416">FEAT-416</a>, [LAB-110], and <code>field_notes/nibble_v2.py</code> via <code>field-notes-nibbler.timer</code> in Sprint 116 Phase 2 Story 116.21)</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
                 <span class="field-label">Code</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/mass_scan.py#L22" style="color:var(--accent-color); text-decoration:none;">field_notes/mass_scan.py</a>
+                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/nibble_v2.py#L438" style="color:var(--accent-color); text-decoration:none;">field_notes/nibble_v2.py</a>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Delineates on-demand fast finishing scans (<code>scan_librarian.py</code>) from continuous slow-burn historical refinement (<code>mass_scan.py</code>). Deep multi-epoch synthesis is strictly bound to off-peak 2:00 AM windows (<code>field-notes-nightly.timer</code>) via a single-epoch bounded pass (<code>--once</code>), preserving full H2 Lean Sleep VRAM hibernation during daytime working hours.</p>
+                    <p>Historical Phase 9 dual-pipeline scanner (<code>mass_scan.py</code> continuous daemon + H2 Lean Sleep daytime hibernation blackout). Superseded after <code>LAB-110</code> retired daytime hibernation and <code>SPR-110</code>/<code>SPR-112.1</code>/<code>SPR-116.21</code> transitioned daytime ingestion to <code>field_notes/nibble_v2.py</code> driven by Linux <code>systemd</code> <code>field-notes-nibbler.timer</code> (<code>*:00,30</code>, quiet <code>02:00–05:59</code>, native <code>limit=2</code>).</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Mechanism</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p><code>scan_librarian.py</code> (on-demand fast finishing), <code>mass_scan.py --once</code> (single-epoch 2AM timer), <code>field-notes-nightly.timer</code> systemd unit.</p>
+                    <p>Superseded by <code>[FEAT-416](#FEAT-416)</code> (<code>nibble_v2.py</code> + <code>field-notes-nibbler.timer</code>).</p>
                 </div>
             </div>     </div>
                             </details>
                         </td>
                         <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
-                            <span class="impact-badge impact-live">ACTIVE</span>
+                            <span class="impact-badge impact-stable">CONSOLIDATED</span>
                         </td>
                     </tr>
                     <tr id="FEAT-102">
@@ -2622,25 +2628,25 @@
                         <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
                             <details class="feature-details">
                                 <summary>
-                                    Research Pipeline Ledger
+                                    Research Pipeline Ledger & Recursive Self-Improvement (RSI) Surface
                                 </summary>
                                 <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Code</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/research.html#L1" style="color:var(--accent-color); text-decoration:none;">field_notes/research.html</a>
+                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/research_build.py#L1" style="color:var(--accent-color); text-decoration:none;">field_notes/research_build.py</a>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>A technical hub mapping ArXiv papers (e.g., TTCS, CLaRa) to specific Lab implementation milestones.</p>
+                    <p>Compiles ArXiv research pedigree ("The Researcher's Ledger") and Recursive Self-Improvement closed loops (<code>LOOP-001</code>–<code>LOOP-006</code>) directly into sanitized public <code>www_deploy/research.html</code> with Option C Hybrid top tabs + sidebar anchor navigation and graceful <code>.no-js</code> fallback (retiring legacy <code>field_notes/research.html</code> and bypassed <code>sync_research.sh</code> per Sprint 116 Phase 2 Story 116.22).</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Mechanism</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p><code>research.html</code> dashboard tracking the intellectual pedigree of the Bicameral Mind.</p>
+                    <p><code>field_notes/research_build.py</code> invoked by <code>field_notes/build_site.py</code> targeting <code>www_deploy/research.html</code>.</p>
                 </div>
             </div>     </div>
                             </details>
@@ -3994,7 +4000,7 @@
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Code</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/monitor/scan_cloudflare.py#L41" style="color:var(--accent-color); text-decoration:none;">monitor/scan_cloudflare.py</a>
+                    <p>documented only (legacy <code>lab_attendant_v2.py</code> <code>GET /events</code> SSE transport; superseded by V5 Foyer WebSocket in <code>HomeLabAI/src/v5/foyer/router.py</code>).</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -4190,7 +4196,7 @@
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Status Details</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: #888; margin-left: 10px; margin-top: 2px;">
-                    <p>(Modernization Planned Sprint 31)</p>
+                    <p>(Modernized Sprint 112 / Story 112.170)</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -4221,7 +4227,7 @@
                 <span class="field-label">Behavior</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <p>Pulse the Lab state (via Attendant), poll the registers (Heartbeat), and observe the evidence (Trace Delta). Never block inside a trigger.</p>
-<h3>[VIBE-008] Performance Verbiage (The Privacy Filter)</h3>
+<h3>[VIBE-008] Performance Verbiage &amp; Coaching Escape Sentinel (The Privacy Filter)</h3>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -4246,29 +4252,28 @@
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Context</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>High-fidelity career documents (Reviews, Insights) contain feedback that should not appear in the technical timeline.</p>
+                    <p>High-fidelity career documents (Reviews, Insights) and raw note self-assessment drafts contain personal feedback, ratings, and development goals that must not appear in the public technical timeline.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Refactor Strategy</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Modernize into a high-fidelity "Sanitization Pipeline." It must accurately redact coaching verbiage (e.g., "Jason needs to...") without stripping the technical "Scars" that prove engineering impact. Move beyond basic regex to a robust semantic filter.</p>
+                    <p>Excised legacy pre-LLM guillotine in favor of a dual-bucket, dual-layer approach per [BKM-015]: (1) Dual-bucket focal draft mapping (<code>focal_draft_mapping.json</code>) at the gem level to distinguish Positive Anchors (technical deliverables to preserve &amp; amplify) from Negative Anchors (managerial critique/coaching to excise), and (2) Post-LLM tripwire (<code>audit_focal_coaching_tripwire()</code>) that intercepts leaks into <code>sanitization_escape_ledger.jsonl</code> under [LOOP-006], backed by ClaraDB semantic similarity audits.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
-                <span class="field-label">Keywords</span>
+                <span class="field-label">Keywords & Structural Anchors</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <ul>
-<li><strong>Legacy Headers:</strong> <code>AREAS FOR IMPROVEMENT/DEVELOPMENT</code>, <code>Evaluation: Areas for Development</code>, <code>IMPROVEMENT/DEVELOPMENT AREAS</code>.</li>
-<li><strong>Modern Headers:</strong> <code>Results Coaching</code>, <code>Behaviors Coaching</code>, <code>Coach</code>, <code>Growth</code>, <code>Behaviors Feedback</code>, <code>Priorities for [YYYY]</code>.</li>
-<li><strong>Grammatical Patterns:</strong> <code>Jason should</code>, <code>Jason needs to</code>, <code>Should have been communicated</code>, <code>missed on this opportunity</code>.</li>
+<li><strong>Positive Anchors (Preserve):</strong> <code>Key Accomplishments</code>, <code>Key Deliverables</code>, <code>Results Feedback</code>, <code>Evaluation: Strengths</code>, <code>Inclusion</code>, <code>Results Orientation</code>.</li>
+<li><strong>Negative Anchors (Scrub):</strong> Structural appraisal headers: <code>AREAS FOR IMPROVEMENT/DEVELOPMENT</code>, <code>EVALUATION: DEVELOPMENT AREAS</code>, <code>Results Coaching</code>, <code>Behaviors Coaching</code>, <code>Performance Summary with Rating</code>, <code>Rating:\s*(?:Successful|Needs Improvement)</code>. (Specific personal critique phrases and feedback patterns are externalized to untracked <code>~/.config/homelab/focal_negative_anchors.json</code> per LAB-125 / BKM-061).</li>
 </ul>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Rule</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Synthesis engines MUST treat text following these markers as <strong>Private/Instructional</strong> and exclude it from the public <code>YYYY.json</code> event stream.</p>
+                    <p>Synthesis engines MUST preserve Positive technical anchors in public <code>YYYY.json</code> event streams while strictly excluding Negative coaching/appraisal text and quarantining escapes.</p>
 <h3>[VIBE-007] The "Validation Journal" Pattern</h3>
                 </div>
             </div>
@@ -8066,31 +8071,31 @@
                         <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
                             <details class="feature-details">
                                 <summary>
-                                    Single-Epoch Nightly Refinement Sweeper & Daytime Ingestion Transition
+                                    Single-Epoch Nightly Refinement Sweeper & Sparse Daytime Nibbler Timer
                                 </summary>
                                 <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Code</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/mass_scan.py#L375" style="color:var(--accent-color); text-decoration:none;">field_notes/mass_scan.py</a>
+                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/nibble_v2.py#L438" style="color:var(--accent-color); text-decoration:none;">field_notes/nibble_v2.py</a>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Executes note nibbling and gem refinement in daytime bounded batches (<code>nibble_v2.py --once</code> / <code>--limit 2</code>), permanently retiring continuous scanning daemons and excising <code>mass_scan.py</code> from overnight maintenance per SPR-112.1. The overnight forge preserves a 30-minute quiet thermal soak and memory settlement window (02:00–02:30 AM) with dual swap flushing (<code>flush_swap_residency</code> and <code>flush_host_swap</code>), leaving the 03:00–06:00 AM window clean for subconscious dreaming, wisdom refinement, and morning watchdog verification.</p>
+                    <p>Executes note nibbling in sparse daytime oneshot batches via Linux <code>systemd</code> (<code>field-notes-nibbler.timer</code> firing every 30 min at <code>:00,:30</code>, quiet <code>02:00–05:59</code> per <code>[INS-051]</code>, invoking <code>nibble_v2.py</code> with native default <code>limit=2</code> and Foyer WS <code>:8765</code> preemption via <code>should_yield()</code>), permanently retiring the legacy <code>mass_scan.py</code> continuous scanning daemon per SPR-112.1 &amp; SPR-116.21. The overnight forge preserves a 30-minute quiet thermal soak and memory settlement window (02:00–02:30 AM) with dual swap flushing (<code>flush_swap_residency</code> and <code>flush_host_swap</code>), leaving the 03:00–06:00 AM window clean for subconscious dreaming, wisdom refinement, and morning watchdog verification.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Rationale</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Prevents background mass scanning from thrashing host memory or conflicting with early morning interactive lab usage, shifting chunk ingestion to explicit daytime batches while maintaining clean host memory.</p>
+                    <p>Prevents background mass scanning from thrashing host memory or conflicting with overnight maintenance or interactive lab usage, letting Linux <code>systemd</code> timers own schedule boundaries cleanly without in-process daemon loops or locks.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Mechanism</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Daytime batch invocations of <code>nibble_v2.py</code>, oneshot service <code>field-notes-nightly.service</code>, <code>flush_host_swap()</code>, and <code>field-notes-nightly.timer</code> systemd unit.</p>
+                    <p><code>field-notes-nibbler.timer</code> + <code>field-notes-nibbler.service</code> (<code>Type=oneshot</code> → <code>field_notes/nibble_v2.py</code>), <code>field-notes-nightly.timer</code>, <code>field-notes-nightly.service</code>, and <code>flush_host_swap()</code>.</p>
                 </div>
             </div>     </div>
                             </details>
@@ -11149,6 +11154,44 @@
                 <span class="field-label">Mechanism</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <p><code>src/v5/foyer/router.py</code> at line 1204.</p>
+                </div>
+            </div>     </div>
+                            </details>
+                        </td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <span class="impact-badge impact-live">ACTIVE</span>
+                        </td>
+                    </tr>
+                    <tr id="FEAT-233.8">
+                        <td style="font-weight: bold; color: var(--accent-color); font-family: var(--font-stack); vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">FEAT-233.8</td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <details class="feature-details">
+                                <summary>
+                                    Internal Pipe vs. Edge Pop Invariant (Decoupled Waterfall)
+                                </summary>
+                                <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Parent</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>[FEAT-233](#FEAT-233)</code>, <code>[BKM-102]</code>, <code>[BKM-095]</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Code</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <a href="https://github.com/kEnder242/HomeLabAI/blob/main/src/v5/foyer/router.py#L5260" style="color:var(--accent-color); text-decoration:none;">src/v5/foyer/router.py</a>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Logic</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Establishes that BKM-095 Single Delivery Authority Pop is strictly an Edge WebSocket Egress Invariant for conversational channels (<code>chat</code>, <code>pinky</code>, <code>voice</code>). Inter-node backend streaming between accelerator nodes operates freely via async generators and queues, eliminating monolithic string accumulation.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Mechanism</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>src/v5/foyer/router.py:5260</code> and <code>src/logic/cognitive_hub.py:3748,4108</code>.</p>
                 </div>
             </div>     </div>
                             </details>
@@ -19929,6 +19972,20 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
                                 <summary>
                                     Heterogeneous Silicon Media Isolation & Dynamic DRM Alignment Standard
                                 </summary>
+                                <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">     </div>
+                            </details>
+                        </td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <span class="impact-badge impact-stable">UNKNOWN</span>
+                        </td>
+                    </tr>
+                    <tr id="LAB-126">
+                        <td style="font-weight: bold; color: var(--accent-color); font-family: var(--font-stack); vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">LAB-126</td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <details class="feature-details">
+                                <summary>
+                                    Dual-Homed Network Precedence, AX210 Microcode Hangs & Powerline Jitter Mitigation Standard
+                                </summary>
                                 <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Sprint</span>
@@ -19940,6 +19997,22 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
                 <span class="field-label">Tags</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <p><code>#heterogeneous_silicon</code>, <code>#arc_b580</code>, <code>#intel_qsv</code>, <code>#jellyfin</code>, <code>#drm_node_enumeration</code>, <code>#vram_isolation</code>, <code>#zero_vram_impact</code>, <code>[LAB-122]</code>, <code>[FEAT-069](#FEAT-069)</code>, <code>[FEAT-427](#FEAT-427)</code>, <code>[BKM-024]</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Pointers</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <ul>
+<li><strong>Infrastructure Architecture:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/docs/LAB_INFRASTRUCTURE.md"><code>HomeLabAI/docs/LAB_INFRASTRUCTURE.md:LAB-126</code></a></li>
+<li><strong>Historical Playbook Anchor:</strong> <a href="file:///home/jallred/Dev_Lab/Portfolio_Dev/docs/playbooks/OPENAGENT_HANDOVER_PLAYBOOK.md#L30"><code>Portfolio_Dev/docs/playbooks/OPENAGENT_HANDOVER_PLAYBOOK.md:Spr 108.10</code></a></li>
+<li><strong>Modprobe Power Config:</strong> <code>/etc/modprobe.d/iwlwifi.conf</code></li>
+</ul>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Rationale</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Eliminates silent subtitle playback crashes in Jellyfin, prevents GPU driver deadlocks between <code>iHD</code> and <code>nvidia</code>, and guarantees compute availability for the AI Foyer.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -19960,12 +20033,6 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
    - Install a systemd oneshot boot service (<code>jellyfin-drm-sync.service</code> or via <code>lab-boot-sentinel.service</code>) executing <code>jellyfin_autotune.py</code> before Jellyfin accepts client playback requests on system boot.
    - Author <code>/etc/udev/rules.d/92-jellyfin-arc.rules</code> to create a permanent <code>/dev/dri/arc_render</code> symlink from PCI <code>0000:03:00.0</code>.
    - Maintain multi-tenancy testing to ensure 4K AV1 subtitle transcoding coexists transparently with 35B MoE dual-GPU inference.</p>
-                </div>
-            </div>
-            <div style="margin-bottom: 6px;">
-                <span class="field-label">Rationale</span>
-                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Eliminates silent subtitle playback crashes in Jellyfin, prevents GPU driver deadlocks between <code>iHD</code> and <code>nvidia</code>, and guarantees compute availability for the AI Foyer.</p>
                 </div>
             </div>     </div>
                             </details>
@@ -20047,7 +20114,7 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Enforces strict temporal serialization for all overnight maintenance operations, establishing that file race conditions must be resolved by schedule design rather than multi-process file locks. Operations execute as a single-threaded conveyor belt: 02:00–02:30 AM LoRA Forge / Thermal Soak &amp; Dual Swap Flush (<code>flush_swap_residency</code> &amp; <code>flush_host_swap</code>) with quiesced VRAM $\to$ 02:30–03:00 AM Subconscious Dreaming &amp; Wisdom Refinement $\to$ 03:00–05:00 AM Tail Mop-up (Historical Journal-to-DNA Bridge; <code>mass_scan.py</code> permanently transitioned to daytime batch execution per SPR-112.1) $\to$ 05:00–06:00 AM Quiescent Buffer (zero jobs) $\to$ 06:00 AM Morning Probe Watchdog (<code>[FEAT-608](#FEAT-608)</code>). Bars 24/7 background scanning daemons (<code>field-notes-nibbler.service</code>) and forbids external batch scripts from directly mutating or truncating files actively tailed by running daemons (<code>foyer_queue.jsonl</code>).</p>
+                    <p>Enforces strict temporal serialization for all overnight maintenance operations, establishing that file race conditions must be resolved by schedule design rather than multi-process file locks. Operations execute as a single-threaded conveyor belt: 02:00–02:30 AM LoRA Forge / Thermal Soak &amp; Dual Swap Flush (<code>flush_swap_residency</code> &amp; <code>flush_host_swap</code>) with quiesced VRAM $\to$ 02:30–03:00 AM Subconscious Dreaming &amp; Wisdom Refinement $\to$ 03:00–05:00 AM Tail Mop-up (Historical Journal-to-DNA Bridge &amp; <code>refine_gem.py</code>) $\to$ 05:00–06:00 AM Quiescent Buffer (zero jobs) $\to$ 06:00 AM Morning Probe Watchdog (<code>[FEAT-608](#FEAT-608)</code>). Daytime archive ingestion executes strictly outside the 02:00–05:59 window via <code>field-notes-nibbler.timer</code> (<code>Type=oneshot</code> invoking <code>field_notes/nibble_v2.py</code> every 30 min with Foyer WS preemption); persistent 24/7 scanning daemons (<code>mass_scan.py</code> loop) are permanently retired, and external batch scripts must never directly mutate or truncate files actively tailed by running daemons (<code>foyer_queue.jsonl</code>).</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -20429,13 +20496,13 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Sprint</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Sprint 111.0 | <strong>Status:</strong> ACTIVE | <strong>Code:</strong> <code>HomeLabAI/config/lab_accountability_thresholds.json:timeouts</code></p>
+                    <p>Sprint 116.0 (Phase 2) | <strong>Status:</strong> ACTIVE | <strong>Code:</strong> <code>HomeLabAI/src/logic/cognitive_hub.py</code> (<code>check_format_bleed_and_reverse_delta</code>, per-call <code>stream_id</code> buffer isolation; commit <code>f9e95f8</code>) &amp; <code>HomeLabAI/src/infra/probe_round_table_accountability.py</code></p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Tags</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p><code>[LAB-119]</code>, <code>[BKM-101]</code>, <code>[BKM-024]</code>, <code>[BKM-062]</code>, <code>[FEAT-619](#FEAT-619)</code>, <code>[FEAT-608](#FEAT-608)</code>, <code>[FEAT-462](#FEAT-462)</code></p>
+                    <p><code>[FEAT-608](#FEAT-608)</code>, <code>[FEAT-619](#FEAT-619)</code>, <code>[FEAT-667](#FEAT-667)</code>, <code>[BKM-024]</code>, <code>[BKM-066]</code>, <code>[INS-047]</code></p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -20453,17 +20520,17 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Rationale</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Single canonical configuration home and interface for all system timeouts (round table deliberation, watchdog subprocess, engine warm-up, and foyer probes). Prevents doc-duplication by using structured pointers to generic config documentation and features so ambient hooks can directly discover and tune headroom without copying narrative text blocks.</p>
+                    <p>Prevents "Green-Lie Wire Corruption" under parallel inference (<code>--parallel &gt;= 2</code>) by combining two structural defenses: (1) generic per-call <code>stream_id</code> session buffer isolation across every waterfall/Round Table stage (eliminating cross-stage token interleaving when two concurrent calls target the same persona/node), and (2) an asynchronous, zero-latency-impact <strong>Post-Delivery Reverse-Delta Check &amp; Format-Bleed Canary</strong> that compares the exact text evaluated by the Sovereign Judge against the final delivered/persisted wire text (<code>journal_ledger.jsonl</code> / WebSocket <code>chat_response</code>) and flags structural leakage (embedded JSON critic payloads, raw XML/tool tags, or Judge-vs-wire text divergence) as a hard accountability failure rather than a silent <code>0.95 PASS</code>.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Pointers</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <ul>
-<li><strong>Canonical Configuration:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/config/lab_accountability_thresholds.json#L21-L28"><code>HomeLabAI/config/lab_accountability_thresholds.json:timeouts</code></a></li>
-<li><strong>Infrastructure Architecture:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/docs/LAB_INFRASTRUCTURE.md"><code>HomeLabAI/docs/LAB_INFRASTRUCTURE.md:LAB-119</code></a></li>
-<li><strong>Operational Verification Protocols:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/docs/Protocols.md#L2078"><code>HomeLabAI/docs/Protocols.md:BKM-101</code></a> (Shakedown), <code>BKM-024</code> (Live Verification), <code>BKM-062</code> (Ground Truth)</li>
-<li><strong>Governed Subsystems:</strong> <code>probe_round_table_accountability.py</code> (<code>[FEAT-608](#FEAT-608)</code>), <code>standalone_accountability_watchdog.py</code> (<code>[FEAT-619](#FEAT-619)</code>), <code>src/nodes/loader.py</code> (<code>[FEAT-462](#FEAT-462)</code>)</li>
+<li><strong>Active Sprint Plan:</strong> <a href="file:///home/jallred/Dev_Lab/Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_116_0.md"><code>Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_116_0.md</code></a></li>
+<li><strong>Cognitive Hub Buffers &amp; Canary:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/cognitive_hub.py"><code>HomeLabAI/src/logic/cognitive_hub.py</code></a></li>
+<li><strong>Morning Accountability Probe:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/probe_round_table_accountability.py"><code>HomeLabAI/src/infra/probe_round_table_accountability.py</code></a></li>
+<li><strong>Unit Tests:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/tests/test_format_bleed_canary.py"><code>HomeLabAI/src/tests/test_format_bleed_canary.py</code></a></li>
 </ul>
                 </div>
             </div>     </div>
@@ -20482,7 +20549,7 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
     </footer>
 </main>
 
-    <script src="mission-control.js?v=8fef985d"></script>
+    <script src="mission-control.js?v=e5b66a86"></script>
     <script>
         const searchInput = document.getElementById('feat-search');
         const navFilterInput = document.getElementById('nav-filter');
