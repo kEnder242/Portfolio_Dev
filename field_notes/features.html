@@ -19878,19 +19878,19 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
                         <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
                             <details class="feature-details">
                                 <summary>
-                                    M5 Air PQ2_0 Ternary Serving & Headroom Port Routing Standard
+                                    M5 Air Serving Baseline & Headroom Port Routing Standard
                                 </summary>
                                 <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Sprint</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Sprint 108.0 (Phase 10)</p>
+                    <p>Sprint 108.0 (Phase 10) — Baseline Upgraded Sprint 116.0 (2026-12-04)</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Tags</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p><code>#m5_air</code>, <code>#omlx</code>, <code>#ternary_bonsai</code>, <code>#pq2_0</code>, <code>#headroom_proxy</code>, <code>[LAB-115]</code>, <code>[BKM-047]</code></p>
+                    <p><code>#m5_air</code>, <code>#omlx</code>, <code>#tess_4_5</code>, <code>#oq3e</code>, <code>#affine8</code>, <code>#dspark</code>, <code>#dflash2</code>, <code>#headroom_proxy</code>, <code>#headroom_bypass</code>, <code>#ternary_bonsai</code>, <code>[LAB-115]</code>, <code>[BKM-047]</code>, <code>[BKM-049]</code></p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -19902,13 +19902,16 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Standardizes Node Brain (Apple Silicon M5 Air 32GB) serving baseline on <code>TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp</code> in PQ2_0 (Power-of-Two 2-Bit Packing) format. Weights occupy ~7.21 GB RAM with 100% native SIMD32 Metal kernel alignment and 1-cycle GPU instruction bit-shift unpacking. Under <code>--memory-guard-gb 28</code>, M5 Air maintains $&gt;20\text{ GB}$ of free unified memory. Tuned with <code>--initial-cache-blocks 2048</code>, <code>--hot-cache-max-size 2GB</code>, and 32GB NVMe SSD cache directory (<code>~/.cache/dflash/prefix_l2</code>) for L2 prefix cache spillover. Mandates that all internal orchestrators and judge nodes route requests to port <code>8002</code> (<code>http://192.168.1.46:8002/v1</code>) through <code>control_api.py</code> with transparent Headroom compression (<code>headroom.compress()</code>). Client-side context clipping is strictly barred; full 131,072 context is natively supported.</p>
+                    <p>Standardizes Node Brain (Apple Silicon M5 Air 32GB) serving topology and port <code>8002</code> Headroom gateway routing (<code>http://192.168.1.46:8002/v1</code>):
+1. <strong>Current Serving Baseline (Sprint 116.0+):</strong> Runs <code>Tess-4.5-26B-A3B-oQ3e</code> (<code>migtissera/Tess-4.5-26B-A3B</code> text-only MoE 3B-active + bundled DSpark MTP / optional <code>Inkling-2-Mini-DFlash2</code> drafter; <code>12.2 GB</code> on disk / <code>13.10 GB</code> resident RAM) with <strong><code>affine8</code> 8-bit KV cache</strong> (<code>~2.3 GB</code> at 128k), leaving <code>~11.5 GB</code> headroom under the <code>24.6 GB</code> oMLX soft guard (<code>--memory-guard-gb 28</code>). Tuned on <code>omlx 0.8.5</code> with <code>--initial-cache-blocks 2048</code>, <code>--hot-cache-max-size 2GB</code>, and 32GB NVMe SSD L2 prefix cache spillover (<code>~/.cache/dflash/prefix_l2</code>).
+2. <strong>Headroom Routing &amp; Selective Compression Bypass (<code>control_api.py</code>):</strong> All internal orchestrators and judge nodes route via port <code>8002</code>. <code>headroom.compress()</code> compresses long conversational/RAG prompts, while <code>_should_skip_headroom_compress()</code> (live on M5 Air via <code>M5-Local-oMLX</code> <code>bc43d8a</code>) plus client <code>"options": {"compress": false}</code> (<code>opencode.json</code>) automatically bypass compression on OpenCode/agentic tool-calling payloads (<code>tools</code> present, <code>compress: false</code>, or <code>X-Headroom-Compress: off</code>) so verbatim code blueprints are never mangled. Client-side context clipping remains strictly barred; full 128k–131,072 context is natively supported.
+3. <strong>Historical Origin (Sprint 108.0):</strong> Originally established on <code>TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp</code> (<code>PQ2_0</code> 2-bit ternary packing, ~<code>7.21 GB</code> RAM), which remains available as a <code>&lt;10s</code> <code>bonsai2</code> rollback alias.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Rationale</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Eliminates false assumptions regarding memory ceilings on M5 Air, prevents premature prompt truncation, and guarantees optimal Metal GPU prefill throughput.</p>
+                    <p>Keeps active M5 Air memory, KV cache, and Headroom bypass invariants accurate without rewriting historical Sprint 108.0 provenance, prevents premature prompt truncation, and protects agentic code blueprints from lossy compression.</p>
                 </div>
             </div>     </div>
                             </details>
