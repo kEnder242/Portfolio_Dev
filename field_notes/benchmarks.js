@@ -240,7 +240,7 @@ function renderThroughputLiveChart(records) {
         const decDur = Number(r.decode_duration_s !== undefined ? r.decode_duration_s : dur);
         const tp = (r.throughput_tok_s !== null && r.throughput_tok_s !== undefined) ? Number(r.throughput_tok_s) : NaN;
         const ts = Number(r.timestamp);
-        return isFinite(tp) && tp > 0 && tp <= 80.0 && isFinite(dur) && dur >= 1.0 && isFinite(decDur) && decDur >= 1.0 && isFinite(ts) && ts >= minTimelineFloor;
+        return isFinite(tp) && tp > 0 && tp <= 120.0 && isFinite(dur) && dur >= 1.0 && isFinite(decDur) && decDur >= 1.0 && isFinite(ts) && ts >= minTimelineFloor;
     });
 
     if (!validRecords.length) {
@@ -451,7 +451,7 @@ function renderDecodeEfficiencyChart(records) {
     const slopes = [
         { label: '4090 Target (35 tok/s)', rate: 35.0, color: '#58a6ff' },
         { label: 'Hybrid GPU (24 tok/s)', rate: 24.0, color: '#3fb950' },
-        { label: 'M5 Air (16 tok/s)', rate: 16.0, color: '#bc8cff' }
+        { label: 'M5 Air (40 tok/s)', rate: 40.0, color: '#bc8cff' }
     ];
 
     ctx.save();
