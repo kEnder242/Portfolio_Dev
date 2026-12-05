@@ -275,3 +275,4 @@ Generated 2026-08-20 from .omo/evidence/feature_map.json. 271 features.
 | LAB-105 | COMPLETED (Sprint 54) | INFRA | `infra:None` | tagged-now |
 | LAB-106 | COMPLETED (Sprint 54) | INFRA | `infra:None` | tagged-now |
 | LAB-107 | COMPLETED (Sprint 54) | INFRA | `infra:None` | tagged-now |
+| FEAT-691 | ACTIVE (Sprint 116.0 Ph2) | LIVE | `HomeLabAI/src/logic/cognitive_hub.py:check_format_bleed_and_reverse_delta` | verified-live |
