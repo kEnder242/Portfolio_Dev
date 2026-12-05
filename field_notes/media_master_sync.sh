@@ -10,8 +10,8 @@ if ! python3 -c "import socket,os; s=socket.create_connection((os.environ['KENDE
 fi
 
 # rclone sync commands from /etc/systemd/system/media-master-sync.service
-/usr/bin/rclone sync kender:"Audio Books" "/media/jallred/jellyfin/Audio Books" --rc --rc-addr :5575 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 4 --bwlimit 20M
-/usr/bin/rclone sync kender:music "/media/jallred/jellyfin/Music" --rc --rc-addr :5573 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 4 --bwlimit 20M
-/usr/bin/rclone sync kender:Movies "/media/jallred/jellyfin/Movies" --rc --rc-addr :5572 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 1 --bwlimit 20M
-/usr/bin/rclone sync kender:TV "/media/jallred/jellyfin/TV" --rc --rc-addr :5574 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 1 --bwlimit 20M
-/usr/bin/rclone sync kender:Anime "/media/jallred/jellyfin/Anime" --rc --rc-addr :5576 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 1 --bwlimit 20M
+/usr/bin/rclone sync kender:"Audio Books" "/media/jallred/jellyfin/Audio Books" --rc --rc-addr :5575 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 4 --bwlimit 20M --contimeout 30s --timeout 5m --retries 2
+/usr/bin/rclone sync kender:music "/media/jallred/jellyfin/Music" --rc --rc-addr :5573 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 4 --bwlimit 20M --contimeout 30s --timeout 5m --retries 2
+/usr/bin/rclone sync kender:Movies "/media/jallred/jellyfin/Movies" --rc --rc-addr :5572 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 1 --bwlimit 20M --contimeout 30s --timeout 5m --retries 2
+/usr/bin/rclone sync kender:TV "/media/jallred/jellyfin/TV" --rc --rc-addr :5574 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 1 --bwlimit 20M --contimeout 30s --timeout 5m --retries 2
+/usr/bin/rclone sync kender:Anime "/media/jallred/jellyfin/Anime" --rc --rc-addr :5576 --stats 10s --track-renames --track-renames-strategy modtime --max-age 36h --min-age 15m --transfers 1 --bwlimit 20M --contimeout 30s --timeout 5m --retries 2
