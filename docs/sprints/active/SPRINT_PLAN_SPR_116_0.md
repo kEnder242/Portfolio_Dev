@@ -704,3 +704,24 @@
   * Keep `116.26C` gated until M5 Air `Tess-4.5-26B-A3B` is live and empirically benchmarked (`INS-010` / zero fabricated numbers).
 * **3. Verification Gate:**
   * `pytest --noconftest HomeLabAI/src/tests/` targeted pass on `delegate.py` fence; `sync_chroma_dna.py` `HTTP 201`; `build_site.py` + `verify_feature_links.py` `0` drift.
+
+### Story 116.27 — M5 Air Model Throughput Graph Visibility, Post-Prefill Decode Math & Historical Telemetry Recovery *(ORACLE-GATED)*
+* **Owner:** `[SWARM:ORACLE]` (Pre-Fix Adversarial Verification) → `[SWARM:LOCAL]` (Code Fix, 2 retries max) + `[AGY:PRIMARY]` (Backfill Script Execution & Verification) | **Lane:** Telemetry Truth (`FEAT-496` / `FEAT-498` / `BKM-024`)
+* **Why It Broke & Root Cause (4 Interlocking Bugs Verified 2026-12-04 22:07 PST):**
+  1. **Seat Mislabeling (`HomeLabAI/src/v5/foyer/router.py:5079-5097`):** `handle_telemetry_ingest()` maps persona names `"brain"` / `"thought"` unconditionally to `"Windows 4090RTX"`, ignoring `engine_type` (`"OMLX"`, `"VLLM"`, `"OLLAMA"`). Result: **1,510/1,510 historical M5 Air `OMLX` rows** (and **965 Z87 `VLLM` rows**) in `Portfolio_Dev/field_notes/data/live_usage_stream.jsonl` were stamped `seat: "Windows 4090RTX"` instead of `"Apple M5 Air"` (or `"Hybrid GPU (2080 Ti + Arc B580)"`).
+  2. **Wall-Time Velocity vs. Post-Prefill Decode (`router.py:5099` + `HomeLabAI/src/infra/cumulative_telemetry.py:24-89`):** `router.py:5099` computes `raw_tp = round(total_tokens / duration_s, 2)` (including full TTFT/prefill wait!), and `log_telemetry_event()` omits `ttft_s` and `decode_duration_s` from `live_usage_stream.jsonl`. Thus `Live Model Throughput Trajectory` and `Decode Generation Efficiency` plotted wall-time velocities (`1.6–4.7 tok/s`) instead of true post-prefill decode speed (`tokens / (duration_s - ttft_s)`).
+  3. **Swarm Sub-Inference Null Throughput (`HomeLabAI/src/tests/delegate.py:1070-1078`):** All `46` `mlx_headroom` rows logged with `seat: "Apple M5 Air"` omit `raw_throughput_tok_s` (stored as `None`) and pass total story wall duration (`>60s`), so **0/46** pass `benchmarks.js:243` (`tp > 0`) or `benchmarks.js:388` (`dur <= 60s`).
+  4. **Stale Frontend Ceiling & Reference Slope (`Portfolio_Dev/field_notes/benchmarks.js:243,454` + `benchmarks.html:693`):** Hard cap `tp <= 80.0` drops fast `Tess-4.5-26B-A3B` / 4090 bursts; M5 Air slope ray still shows `16 tok/s` instead of `40 tok/s`.
+* **Historical Recovery Source (100% Authentic, Zero Fabrication):**
+  * `Portfolio_Dev/field_notes/data/live_usage_stream.jsonl` already holds `1,510` `provider == "OMLX"` rows (and `965` `VLLM` rows) mislabeled `"Windows 4090RTX"`.
+  * `HomeLabAI/logs/telemetry_ledger.jsonl` holds **`3,766` authentic `OMLX` records** with exact `timestamp`, `ttft_ms`, `total_tokens`, and `duration_s`, enabling deterministic timestamp-join backfill of true `seat`, `ttft_s`, `decode_duration_s = duration_s - ttft_ms/1000.0`, and post-prefill `throughput_tok_s` (keeping `>= 1.0s` decode-duration outlier guard, plus re-seeding Prometheus/Grafana via `seed_prometheus_benchmarks.py` if applicable).
+* **1. Target Scope:**
+  * `HomeLabAI/src/v5/foyer/router.py` (`handle_telemetry_ingest` lines `5075-5111`: derive `seat` from `engine_type` first, compute true post-prefill `decode_duration_s = max(0.0, duration_s - ttft_ms/1000.0)`, pass `ttft_s` & `decode_duration_s`).
+  * `HomeLabAI/src/infra/cumulative_telemetry.py` (`log_telemetry_event` lines `24-92`: accept & persist optional `ttft_s` and `decode_duration_s`, compute post-prefill `throughput_tok_s` cleanly).
+  * `HomeLabAI/src/tests/delegate.py` (`record_swarm_telemetry` lines `1068-1080`: pass real per-turn M5 Air decode duration / `raw_throughput_tok_s` from OpenCode child session telemetry when available).
+  * `Portfolio_Dev/field_notes/benchmarks.js` (lines `243`, `454`) & `Portfolio_Dev/field_notes/benchmarks.html` (line `693`).
+  * Safe, atomic, backup-preserving recovery script + unit tests verifying seat mapping, post-prefill math, and backfill idempotence.
+* **2. Pre-Fix Oracle Gate (Mandatory per Operator Directive):**
+  * Run `delegate.py --mode oracle` to audit the 4 root causes, historical timestamp-join recovery logic, `>= 1.0s` bad-data filter invariants, and Prometheus/Grafana interaction **BEFORE** applying code changes or mutating `live_usage_stream.jsonl`.
+* **3. Verification Gate:**
+  * Unit tests covering `OMLX` → `Apple M5 Air`, `VLLM` → `Hybrid GPU (2080 Ti + Arc B580)`, `OLLAMA` → `Windows 4090RTX`, post-prefill `decode_duration_s` / `throughput_tok_s`, and `benchmarks.js` `node --check`. Live verification of recovered M5 Air point count in `live_usage_stream.jsonl` (backup preserved).
