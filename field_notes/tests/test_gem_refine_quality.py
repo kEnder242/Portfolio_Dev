@@ -275,3 +275,73 @@ def test_graduated_slot_vacates_rotation_queue(tmp_path):
         _restore_paths(orig)
 
 
+def test_graduation_pass_count_and_level_boundaries(tmp_path):
+    """[BKM-061 Polish] Verify pass-count & level boundaries across all 3 graduation paths."""
+    # (1) L2 with only 1 zero-delta pass must NOT prematurely graduate via mastery_convergence
+    l2_one_zero = {
+        "gem_id": "L2_ONE_ZERO",
+        "file_path": "gem_b1.json",
+        "index": 0,
+        "title": "L2 single zero-delta",
+        "summary": "Stable L2 gem",
+        "refinement_level": 2,
+        "passes": 1,
+        "consecutive_zero_deltas": 0,
+        "last_word_count": 3,
+        "priority": 0.5,
+        "anchors": ["TEST"],
+    }
+    # (2) L0 with 4 passes + non-zero delta must stay ACTIVE (below MAX_ROTATION_PASSES=6)
+    l0_below_cap = {
+        "gem_id": "L0_BELOW_CAP",
+        "file_path": "gem_b2.json",
+        "index": 0,
+        "title": "L0 pass 5 active",
+        "summary": "Original summary text that grew nicely",
+        "refinement_level": 0,
+        "passes": 4,
+        "consecutive_zero_deltas": 0,
+        "last_word_count": 2,
+        "priority": 0.5,
+        "anchors": ["TEST"],
+    }
+    # (3) L0 reaching MAX_ROTATION_PASSES (passes 5 -> 6) MUST graduate via rotation_pass_cap
+    l0_at_cap = {
+        "gem_id": "L0_AT_CAP",
+        "file_path": "gem_b3.json",
+        "index": 0,
+        "title": "L0 pass 6 cap",
+        "summary": "Summary with fresh words on pass six",
+        "refinement_level": 0,
+        "passes": 5,
+        "consecutive_zero_deltas": 0,
+        "last_word_count": 2,
+        "priority": 0.5,
+        "anchors": ["TEST"],
+    }
+    engine, _, orig = _make_temp_engine(
+        str(tmp_path),
+        [l2_one_zero, l0_below_cap, l0_at_cap],
+        {
+            "gem_b1.json": [{"gem_id": "L2_ONE_ZERO", "summary": "Stable L2 gem", "evidence": "e", "refinement_level": 2, "status": "ACTIVE"}],
+            "gem_b2.json": [{"gem_id": "L0_BELOW_CAP", "summary": "Original summary text that grew nicely", "evidence": "e", "refinement_level": 0, "status": "ACTIVE"}],
+            "gem_b3.json": [{"gem_id": "L0_AT_CAP", "summary": "Summary with fresh words on pass six", "evidence": "e", "refinement_level": 0, "status": "ACTIVE"}],
+        },
+    )
+    try:
+        r1 = engine.advance_gem_pass(l2_one_zero)
+        assert r1["is_saturated"] is False
+        assert l2_one_zero.get("saturation_reason") is None
+
+        r2 = engine.advance_gem_pass(l0_below_cap)
+        assert r2["is_saturated"] is False
+        assert l0_below_cap["passes"] == 5
+
+        r3 = engine.advance_gem_pass(l0_at_cap)
+        assert r3["is_saturated"] is True
+        assert l0_at_cap["passes"] == 6
+        assert l0_at_cap["saturation_reason"] == "rotation_pass_cap"
+    finally:
+        _restore_paths(orig)
+
+

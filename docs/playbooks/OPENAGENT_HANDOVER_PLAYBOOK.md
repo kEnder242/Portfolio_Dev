@@ -19,7 +19,7 @@ This playbook serves as the definitive reference guide for task allocation, mode
 
 | # | Playbook Section | Core Invariants & Rules | When to Consult (Diagnostic Symptoms) |
 | :- | :--- | :--- | :--- |
-| **§1** | [Model Allocation & Swarm Topology](#1-model-allocation--swarm-topology) | • Kender 4090: `Qwen3.8-27B`<br>• M5 Air MLX: `Ternary-Bonsai-2-27B`<br>• Cloud Tier: OpenRouter / OpenCode Free / Cohere 256k | Model selection, capacity bounds, local vs cloud routing |
+| **§1** | [Model Allocation & Swarm Topology](#1-model-allocation--swarm-topology) | • Kender 4090: `Qwen3.8-27B`<br>• M5 Air oMLX: `my-m5-mlx/default` (`Tess-4.5-26B-A3B-oQ3e`, `affine8`, `compress: false`)<br>• Cloud Tier: OpenRouter / OpenCode Free / Cohere 256k | Model selection, capacity bounds, local vs cloud routing |
 | **§2** | [Session Lifecycle & Webview Visibility](#2-session-lifecycle--webview-visibility-bkm-034-point-12) | • Port 4097 REST API / Port 4096 Web UI<br>• `edit` is DENIED; `clara-dna_safe_patch` is MANDATORY<br>• Single-tenant zombie session nuke (`BKM-034`) | UI disconnects, 4097 port hangs, agent attempting forbidden `edit` tool |
 | **§3** | [Context & Token Optimization](#3-context--token-optimization) | • Narrow `--dir` sub-project scoping<br>• Anti-Google-Starvation law (No Gemini in OpenAgent)<br>• Port 8002 Headroom Proxy KV compression (`BKM-047`)<br>• Subagent tool denial law (`BKM-051`) | Metal memory overflow (24GB cap), prompt token bloat (>2k tokens), KV cache thrashing |
 | **§4** | [Swarm & Configuration Map](#4-swarm--configuration-map) | • Configuration Symlink Law (`~/.config/opencode/`)<br>• Dynamic Category Taxonomy (7 categories)<br>• Layer 3 Terminal Execution Law (`task: deny`) | Category routing errors, subagents failing to resolve model, nested delegation loops |
@@ -41,7 +41,7 @@ Tasks are allocated based on engine roles to minimize API costs, prevent rate-li
 | **Atlas (Plan Executor & Swarm Conductor)** | Swarm orchestrator for multi-subagent task cascades (Windows 4090 / M5 Air) | Dispatched via `delegate.py --agent atlas` |
 | **Prometheus (Planner & Diagnostic Investigator)** | Read-only strategic planner, pre-flight context auditor, diagnostic investigator | Dispatched via `delegate.py --mode plan/investigate` |
 | **Primary Local Conductor & Verifier (KENDER)** | Node KENDER / Windows 4090 (Port 11434 Ollama: `hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL`) for 128k context architecture and verification | Subagent `task()` primary target (`atlas`, `librarian`, `momus`) |
-| **Primary Local Reasoning Node (M5 Air)** | Mac M5 Air (Port 8002 Headroom Proxy → Port 8000 oMLX: `TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp`) for 128k context bounded surgical patching & greenfield | Subagent target for surgical edits (`sisyphus-junior`, `hephaestus`) |
+| **Primary Local Reasoning Node (M5 Air)** | Mac M5 Air (Port 8002 Proxy w/ `compress: false` → Port 8000 oMLX: `my-m5-mlx/default` → `Tess-4.5-26B-A3B-oQ3e`, `affine8` KV, `dflash2`) for 128k context bounded surgical patching & greenfield | Subagent target for surgical edits (`sisyphus-junior`, `hephaestus`) |
 | **Cloud Fallback Tier** | OpenRouter Free (`openrouter/openrouter/free`) for Sisyphus/Prometheus $\rightarrow$ Cohere Command A+ (`cohere/command-a-plus-05-2026`) for Oracle (Zero Cohere on Sisyphus) | Automatic runtime fallback (Zero Google API keys) |
 
 ---
@@ -129,7 +129,7 @@ The OmO web UI proxy (`opencode-proxy.service`) is socket-activated via `opencod
 | :--- | :--- | :--- | :--- | :--- |
 | **Sisyphus (Lead)** | OpenCode Free (`opencode/big-pickle`) | 256K | Direct code edits, surgical refactoring | OpenRouter Free $\rightarrow$ Cohere $\rightarrow$ M5 MLX $\rightarrow$ 4090 |
 | **Atlas / Prometheus** | OpenCode Free (`opencode/big-pickle`) | 256K | Swarm conduction, architectural planning | OpenRouter Free $\rightarrow$ Cohere $\rightarrow$ M5 MLX $\rightarrow$ 4090 |
-| **Mac M5 Air (MLX)** | Node Brain / Mac M5 (Port 8002 Headroom $\rightarrow$ Port 8000 oMLX: `TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp`) | 128K / 8K out | Surgical patching (`sisyphus-junior`) & greenfield (`hephaestus`) | Windows 4090 (`Qwen3.8-27B`) |
+| **Mac M5 Air (MLX)** | Node Brain / Mac M5 (Port 8002 Proxy w/ `compress: false` $\rightarrow$ Port 8000 oMLX: `my-m5-mlx/default` $\rightarrow$ `Tess-4.5-26B-A3B-oQ3e`) | 128K / 24K out | Surgical patching (`sisyphus-junior`) & greenfield (`hephaestus`) | Windows 4090 (`Qwen3.8-27B`) |
 | **Windows 4090 (Ollama)** | Node KENDER / Windows 4090 (Port 11434: `hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL`) | 128K | Conductor (`atlas`), Scout (`librarian`), Verifier (`momus`) | Cloud Free Tier |
 | **Cloud Resiliency Tier** | Cohere (`command-a-plus-05-2026`) | 256K | Complex refactoring, emergency cloud fallback | M5 MLX / Windows 4090 |
 
@@ -139,11 +139,11 @@ When driving tasks interactively from the **Web GUI** (`http://192.168.1.238:409
 
 | Category | Typical Subagent Tasks | Primary Model Binding | Fallback Chain |
 | :--- | :--- | :--- | :--- |
-| **`coder`** | Surgical leaf patches, code editing | `my-m5-mlx/TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp` | OpenRouter Free $\rightarrow$ Cohere North $\rightarrow$ 4090 |
+| **`coder`** | Surgical leaf patches, code editing | `my-m5-mlx/default` (`Tess-4.5-26B-A3B-oQ3e`) | OpenRouter Free $\rightarrow$ Cohere North $\rightarrow$ 4090 |
 | **`ultrabrain`** | Deep architecture derivation, multi-file refactoring | `openrouter/free` (Meta-Router) | Cohere $\rightarrow$ OpenCode Big-Pickle $\rightarrow$ M5 MLX |
 | **`deep`** | Complex local implementation, heavy coding | `openrouter/free` (Meta-Router) | Cohere $\rightarrow$ OpenCode Big-Pickle $\rightarrow$ Windows 4090 |
-| **`writing`** | Documentation, docstrings, summaries, sprint logs | `my-m5-mlx/TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp` | OpenRouter Free $\rightarrow$ Windows 4090 |
-| **`visual-engineering`** | Frontend HTML/CSS layout, UI rendering | `my-m5-mlx/TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp` | Windows 4090 |
+| **`writing`** | Documentation, docstrings, summaries, sprint logs | `my-m5-mlx/default` (`Tess-4.5-26B-A3B-oQ3e`) | OpenRouter Free $\rightarrow$ Windows 4090 |
+| **`visual-engineering`** | Frontend HTML/CSS layout, UI rendering | `my-m5-mlx/default` (`Tess-4.5-26B-A3B-oQ3e`) | Windows 4090 |
 | **`unspecified-high`** | General high-complexity fallback | `openrouter/free` (Meta-Router) | Cohere $\rightarrow$ OpenCode Big-Pickle $\rightarrow$ 4090 |
 | **`unspecified-low`** | Verification and diagnostic helper tasks | `my-windows-4090/hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL` | M5 MLX |
 
@@ -166,7 +166,7 @@ To prevent local silicon attention collapse and preserve cloud quota, story assi
 | **`[AGY:PRIMARY]`** | Primary Conductor (Gemini / Claude / Human Pair) | Architectural scaffolding, protocol governance, systemd daemon lifecycle (`systemctl restart`), port management, physical silicon live shakedowns (`BKM-024`), sprint roll-up, authority certification, emergency takeovers (`[AGY:TAKEOVER]`). | Trivial leaf code edits without attempting delegation, bypassing `[SWARM:LOCAL]` on bounded surgeries. |
 
 #### 4.5.1 Local 2-Bit Quantization Constraints
-- **Model Invariant:** Node Brain operates `TokenAI-zer--Ternary-Bonsai-2-27B-MLX` packed with 2-bit quantization (`oQ2`).
+- **Model Invariant:** Node Brain operates `my-m5-mlx/default` (`Tess-4.5-26B-A3B-oQ3e`, `affine8` KV, `dflash2`, `compress: false`; superseded 2-bit `Ternary-Bonsai-2-27B-MLX-oQ2-mtp` in Sprint 116.0 Phase 2).
 - **Attention Margin:** Highly quantized ternary weights have minimal attention headroom. They cannot handle cognitive dissonance, contradictory instructions, or extraneous prompt ballast.
 - **Prompt Hygiene:** When dispatching to local silicon:
   1. Hooks injecting conflicting meta-instructions (e.g. `agent-usage-reminder`) must remain disabled in `oh-my-openagent.json`.
