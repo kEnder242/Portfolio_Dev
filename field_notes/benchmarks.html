@@ -771,7 +771,7 @@
 
             <div class="chart-block" style="margin: 18px 0;">
                 <div class="chart-title">🐝 Sovereign Swarm Token Trajectory (Tokens per Sprint)</div>
-                <div class="chart-subtitle" style="margin-bottom:8px;">Total tokens per sprint partitioned by tier — local silicon vs Primary AGY vs cloud &amp; oracle offloads.</div>
+                <div class="chart-subtitle" style="margin-bottom:8px;">Total tokens per sprint partitioned by tier — Local Silicon vs Opencode Cloud vs Fallback AGY.</div>
                 <div class="view-toggle-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin: 8px 0 12px 0;">
                     <div style="display:flex; gap:8px; align-items:center;">
                         <button class="view-btn active" id="btn-delg-trend" onclick="setDelegationView('trend')">📈 Continuous Trend</button>
@@ -785,7 +785,7 @@
                 <div style="display:flex; gap:18px; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Local Silicon</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span><span data-seat-key="cloud_swarm">Opencode Cloud</span></span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>Primary AGY</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>Fallback AGY</span>
                 </div>
                 <div id="delg-display-container" class="dual-view-container">
                     <div id="delg-canvas-wrap">
@@ -1125,6 +1125,6 @@
         window.setDelegationView = setDelegationView;
     </script>
     <script src="script.js?v=8652d164"></script>
-    <script src="benchmarks.js?v=a0c6753a"></script>
+    <script src="benchmarks.js?v=fe0e07eb"></script>
 </body>
 </html>

@@ -1320,7 +1320,7 @@ function formatTier(r) {
     const t = String(r.tier || r.mode || '—').toUpperCase();
     if (t.includes('LOCAL')) return '<span style="color:#3fb950; font-weight:600;">LOCAL</span>';
     if (t.includes('HYBRID')) return '<span style="color:#3fb950; font-weight:600;">HYBRID</span>';
-    if (t.includes('AGY') || t.includes('PRIMARY')) return '<span style="color:#bc8cff; font-weight:600;">PRIMARY</span>';
+    if (t.includes('AGY') || t.includes('PRIMARY')) return '<span style="color:#bc8cff; font-weight:600;">FALLBACK AGY</span>';
     if (t.includes('ORACLE') || t === 'ORACLE') return '<span style="color:#f778ba; font-weight:600;">ORACLE</span>';
     if (t.includes('CLOUD')) return '<span style="color:#58a6ff; font-weight:600;">CLOUD</span>';
     return '<span style="color:#8b949e;">' + (r.tier || r.mode || '—') + '</span>';
