@@ -160,7 +160,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 ---
 
 ### Story 117.2 — Evidence-Gated Strong-RAG Soft Floor & Empty `CHUNK-1` Elimination
-* **Status:** 🔄 IN PROGRESS (`[ ]`)
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 00:59 PST`, `HomeLabAI` commit `0321e5a`, Local session `ses_db57be7cdffeyV3Hm3cFjQsf9Q` via `Atlas` `Windows 4090RTX` → `Sisyphus-Junior` `Apple M5 Air`, `37 passed` in `0.17s`, `py_compile` clean)
 * **Assigned Owner:** `[SWARM:LOCAL]`
 * **DNA / Feature Tag:** `[FEAT-540]` / `[FEAT-437]` / `[VIBE-020]` / `[BKM-083]`
 * **Why It Broke & Root Cause:** `pre_triage_res` (`min_distance=0.424`, `best_collection='long_term_wisdom'`) was discarded after `step_triage()`. In `_fetch_rag_context()` (`cognitive_hub.py:3109`), `domain == "lab_internal"` + `target_domains == []` unconditionally returned `""`. Then `cognitive_hub.py:2494` constructed `"Triage Situation: \nTriage Hints: "` with empty keys and wrapped it as `[CHUNK-1]` for Brain Gatekeeper.
@@ -240,7 +240,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 ---
 
 ### Story 117.3 — Configurable Multi-Node Triage Additive Union Chicken Bit
-* **Status:** 📋 PLANNED (`[ ]`)
+* **Status:** 🔄 IN PROGRESS (`[ ]`)
 * **Assigned Owner:** `[SWARM:CLOUD]` (honest `BKM-049 §3.5` tier fit: multi-file `asyncio.wait` grace-window concurrency & cancellation semantics)
 * **DNA / Feature Tag:** `[FEAT-534]` / `[FEAT-586]` / `[VIBE-020]` / `[BKM-083]`
 * **Why It Broke & Root Cause:** `SpeculativeTriageRelay.relay()` (`speculative_triage.py:402-430`) strictly takes `FIRST_COMPLETED` and cancels the slower runner. When multiple warm seats are available (e.g., `M5 Air Tess-4.5` ~0.4s + `Linux Hybrid GPU` ~1–3s + `Windows 4090RTX` ~0.5s), there is no way to ask multiple nodes and additively union their `target_domains` / authority before Stage 1 (Brain). The operator requested this behind an explicit configurable **chicken bit** (`enabled: false` by default) so it can be enabled/tested and flipped off cleanly if undesired.
@@ -307,3 +307,4 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 * **`2026-12-05 23:57 PST` — Tier Calibration (`BKM-049 §3.5`):** Re-aligned Story `117.3` to `[SWARM:CLOUD]` (async race/grace-window concurrency & task cancellation) while keeping `117.1` (actively modifying `triage_engine.py` & `cognitive_hub.py` on local `ses_db5ad2f36ffewzt7pdZeQ1bIIp`) and `117.2` (single-file guard + test) on `[SWARM:LOCAL]`.
 * **`2026-12-06 00:18 PST` — Story `117.1` Attempt 1 Local Failure Diagnosis (`ses_db5ad2f36ffewzt7pdZeQ1bIIp` / child `ses_db5aa36e9ffe7v8zuvnqZrASsC`):** Timed out at `1800.1s` (M5 Air + 4090 both UP). Forensic inspection revealed two concrete causes: (1) `cognitive_hub.py` (4,709 lines) contains an unused dead `triage_schema` at `lines 2075–2141` above the live `step_triage()` schema at `lines 3292–3377`; `Sisyphus-Junior` (`Tess-4.5-26B-A3B-oQ3e`) hit line `2087`, missed `step_triage()`, and degenerated into an infinite `clara_dna_jit_locate` repetition loop (`"career_archive"` repeated 30+ times); (2) `triage_engine.py` had an unescaped-quote non-f-string bug (`"{build_domain_axis_block("  * ")}\n"`) and dropped the `UNCLEAR:` bullet. Aborted parent + child sessions via `:4097` HTTP 200, cleanly reset `HomeLabAI` working tree, and promoted `117.1` (`4 files`) to its honest `BKM-049 §3.5` `[SWARM:CLOUD]` tier.
 * **`2026-12-06 00:41 PST` — Story `117.1` Completed (`[SWARM:CLOUD]`, `ses_db59016a5ffeUk5SPyZ2cQ8vEp`, `HomeLabAI` `9dbfd63`):** All 4 files cleanly updated (`triage_engine.py`, `cognitive_hub.py:step_triage()`, `lab_node.py`, `test_triage_schema_parity.py`), `py_compile` clean, `101 passed` in `1.32s`. Committed atomically to clean `HomeLabAI` HEAD before dispatching Story `117.2` to `[SWARM:LOCAL]`.
+* **`2026-12-06 00:59 PST` — Story `117.2` Completed (`[SWARM:LOCAL]`, `ses_db57be7cdffeyV3Hm3cFjQsf9Q`, `HomeLabAI` `0321e5a`):** First-shot local swarm success (`17m`, `Atlas` on `Windows 4090RTX` + `Sisyphus-Junior` on `Apple M5 Air`). `Atlas` independently verified every region of `cognitive_hub.py` and `test_rag_soft_floor.py` (`py_compile` clean, `37 passed` in `0.17s`), transparently flagged one `clara_dna_safe_patch` `\n`-escaping quirk on the `header_parts` line, and emitted `[LIVE_GATE_PENDING]`. Committed atomically to clean `HomeLabAI` HEAD before dispatching Story `117.3` to `[SWARM:CLOUD]`.
