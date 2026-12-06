@@ -168,14 +168,113 @@
           "custom": {
             "axisCenteredZero": false,
             "axisColorMode": "text",
-            "axisLabel": "Stage Duration (Seconds)",
-            "drawStyle": "points",
-            "pointSize": 6,
-            "fillOpacity": 100,
+            "axisLabel": "Cumulative Elapsed (s)",
+            "drawStyle": "line",
+            "fillOpacity": 8,
+            "lineWidth": 2,
+            "pointSize": 5,
+            "showPoints": "always",
             "spanNulls": true
           },
           "unit": "s"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "triage"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "\u0394t1: Triage (Kender)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#58a6ff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pinky_stance"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "\u0394t2: Brain Gatekeeper"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f778ba",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "brain_arch"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "\u0394t3: Deep Thought"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f85149",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "oracle"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "\u0394t4: Pinky Voice"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#bc8cff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "pinky_judgment"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "\u0394t5: Sovereign Critic (Total)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#3fb950",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -184,14 +283,16 @@
         "y": 16
       },
       "id": 5,
+      "maxDataPoints": 1000,
+      "pluginVersion": "12.3.1",
       "targets": [
         {
-          "expr": "moe_stage_duration_seconds{stage!=\"total_pipeline\"}",
+          "expr": "max by (stage) (last_over_time(moe_stage_checkpoint_seconds[$__interval]))",
           "legendFormat": "{{stage}}",
           "refId": "A"
         }
       ],
-      "title": "\u23f1\ufe0f Deliberation & Round Table Stage Durations",
+      "title": "\u23f1\ufe0f Live Round Table Elapsed Checkpoints (t1 \u2192 t5)",
       "type": "timeseries"
     },
     {
@@ -272,14 +373,135 @@
           "custom": {
             "axisCenteredZero": false,
             "axisColorMode": "text",
-            "axisLabel": "Tokens / Second (tok/s)",
+            "axisLabel": "Post-Prefill Throughput (tok/s)",
             "drawStyle": "points",
+            "fillOpacity": 85,
             "pointSize": 5,
-            "fillOpacity": 100,
-            "spanNulls": true
+            "spanNulls": false
           },
-          "unit": "toks"
-        }
+          "min": 0,
+          "unit": "suffix: tok/s"
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Kender 4090 (current)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Kender 4090"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#58a6ff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hybrid GPU (2080 Ti + Arc B580) (current)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Hybrid GPU (MoE Current)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#3fb950",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Hybrid GPU (2080 Ti + Arc B580) (legacy)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Hybrid GPU (Legacy pre-MoE)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#d29922",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "M5 Air (current)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "M5 Air (Tess-4.5 Current)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#bc8cff",
+                  "mode": "fixed"
+                }
+              },
+              {
+                "id": "custom.pointSize",
+                "value": 6
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "M5 Air (legacy)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "M5 Air (Legacy Bonsai-2)"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f0883e",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cloud Swarm (current)"
+            },
+            "properties": [
+              {
+                "id": "displayName",
+                "value": "Cloud Swarm"
+              },
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f778ba",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -288,10 +510,12 @@
         "y": 32
       },
       "id": 10,
+      "maxDataPoints": 1500,
+      "pluginVersion": "12.3.1",
       "targets": [
         {
-          "expr": "moe_model_throughput_tok_s",
-          "legendFormat": "{{node}}",
+          "expr": "max by (node, era) (last_over_time(moe_model_throughput_tok_s{era=~\"current|legacy\"}[$__interval]))",
+          "legendFormat": "{{node}} ({{era}})",
           "refId": "A"
         }
       ],
@@ -872,15 +1096,60 @@
           "custom": {
             "axisCenteredZero": false,
             "axisColorMode": "text",
-            "axisLabel": "Tokens Generated",
-            "drawStyle": "line",
-            "fillOpacity": 15,
-            "lineWidth": 2,
-            "spanNulls": true,
-            "pointSize": 5
+            "axisLabel": "Tokens per Sprint",
+            "fillOpacity": 85,
+            "gradientMode": "none",
+            "lineWidth": 1
           },
           "unit": "short"
-        }
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Local Silicon"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#3fb950",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Primary AGY"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#bc8cff",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          },
+          {
+            "matcher": {
+              "id": "byName",
+              "options": "Cloud & Oracle"
+            },
+            "properties": [
+              {
+                "id": "color",
+                "value": {
+                  "fixedColor": "#f778ba",
+                  "mode": "fixed"
+                }
+              }
+            ]
+          }
+        ]
       },
       "gridPos": {
         "h": 8,
@@ -889,15 +1158,63 @@
         "y": 40
       },
       "id": 9,
+      "options": {
+        "barRadius": 0.06,
+        "barWidth": 0.78,
+        "fullHighlight": false,
+        "groupWidth": 0.75,
+        "legend": {
+          "calcs": [],
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "orientation": "vertical",
+        "showValue": "never",
+        "stacking": "normal",
+        "tooltip": {
+          "mode": "multi",
+          "sort": "none"
+        },
+        "xField": "sprint",
+        "xTickLabelMaxLength": 8,
+        "xTickLabelRotation": -45,
+        "xTickLabelSpacing": 0
+      },
+      "pluginVersion": "12.3.1",
       "targets": [
         {
-          "expr": "max_over_time(moe_swarm_tokens_total[14d])",
-          "legendFormat": "{{tier}}",
+          "expr": "max by (sprint, tier) (last_over_time(moe_swarm_sprint_tokens_total[30d]))",
+          "format": "table",
+          "instant": true,
           "refId": "A"
         }
       ],
-      "title": "\ud83d\udc1d Sovereign Swarm Token Trajectory (Tokens per Sprint)",
-      "type": "timeseries"
+      "title": "\ud83d\udc1d Sovereign Swarm Token Trajectory (Stacked Tokens per Sprint)",
+      "transformations": [
+        {
+          "id": "groupingToMatrix",
+          "options": {
+            "columnField": "tier",
+            "emptyValue": "zero",
+            "rowField": "sprint",
+            "valueField": "Value"
+          }
+        },
+        {
+          "id": "sortBy",
+          "options": {
+            "fields": {},
+            "sort": [
+              {
+                "desc": false,
+                "field": "sprint"
+              }
+            ]
+          }
+        }
+      ],
+      "type": "barchart"
     }
   ],
   "refresh": "5s",

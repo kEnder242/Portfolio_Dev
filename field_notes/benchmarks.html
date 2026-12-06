@@ -575,7 +575,7 @@
                         <button class="view-btn active" id="btn-rt-canvas" onclick="setRoundTableView('canvas')">Canvas View</button>
                         <button class="view-btn" id="btn-rt-grafana" onclick="setRoundTableView('grafana')">Grafana (All Turns)</button>
                     </div>
-                    <div class="time-nav-strip" id="time-nav-rt">
+                    <div class="time-nav-strip" id="time-nav-rt" style="display:none;">
                         <button class="time-nav-btn" onclick="panTime('rt', -0.35)" title="Pan Left (Back in time)">◀</button>
                         <button class="time-nav-btn" onclick="zoomTime('rt', 0.5)" title="Zoom In (+)">➕</button>
                         <button class="time-nav-btn" onclick="zoomTime('rt', 2.0)" title="Zoom Out (-)">➖</button>
@@ -583,7 +583,6 @@
                         <span class="time-nav-sep">|</span>
                         <button class="time-nav-btn" id="tbtn-rt-7d" onclick="updateTimeRange('rt', '7d')">7D</button>
                         <button class="time-nav-btn" id="tbtn-rt-30d" onclick="updateTimeRange('rt', '30d')">30D</button>
-                        <button class="time-nav-btn" id="tbtn-rt-90d" onclick="updateTimeRange('rt', '90d')">90D</button>
                         <button class="time-nav-btn active" id="tbtn-rt-all" onclick="updateTimeRange('rt', 'all')">ALL</button>
                     </div>
                 </div>
@@ -592,11 +591,11 @@
                         <canvas id="delta-t-chart" width="1000" height="340"></canvas>
                     </div>
                     <div id="rt-grafana-wrap" style="display:none; width:100%; border-radius:6px; overflow:hidden; border:1px solid #1f242c;">
-                        <iframe id="rt-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=5&from=now-120d&to=now&theme=dark" width="100%" height="340" frameborder="0" style="background:#0d1117;"></iframe>
+                        <iframe id="rt-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=5&from=1796025600000&to=now&theme=dark" width="100%" height="340" frameborder="0" style="background:#0d1117;"></iframe>
                         <div style="padding:4px 8px; background:#161b22; text-align:right; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                            <a id="rt-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=5&from=now-120d&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
+                            <a id="rt-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=5&from=1796025600000&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
-                            <a id="rt-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=5&from=now-120d&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
+                            <a id="rt-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=5&from=1796025600000&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
                             <a id="rt-dash-link" href="https://monitor.jason-lab.dev/d/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&theme=dark" target="_blank" style="color:#79c0ff; text-decoration:none;">Full Dashboard</a>
                         </div>
@@ -629,7 +628,7 @@
                         <button class="view-btn active" id="btn-tp-canvas" onclick="setThroughputView('canvas')">Canvas Scatter</button>
                         <button class="view-btn" id="btn-tp-grafana" onclick="setThroughputView('grafana')">Grafana Full History</button>
                     </div>
-                    <div class="time-nav-strip" id="time-nav-tp">
+                    <div class="time-nav-strip" id="time-nav-tp" style="display:none;">
                         <button class="time-nav-btn" onclick="panTime('tp', -0.35)" title="Pan Left (Back in time)">◀</button>
                         <button class="time-nav-btn" onclick="zoomTime('tp', 0.5)" title="Zoom In (+)">➕</button>
                         <button class="time-nav-btn" onclick="zoomTime('tp', 2.0)" title="Zoom Out (-)">➖</button>
@@ -637,7 +636,6 @@
                         <span class="time-nav-sep">|</span>
                         <button class="time-nav-btn" id="tbtn-tp-7d" onclick="updateTimeRange('tp', '7d')">7D</button>
                         <button class="time-nav-btn" id="tbtn-tp-30d" onclick="updateTimeRange('tp', '30d')">30D</button>
-                        <button class="time-nav-btn" id="tbtn-tp-90d" onclick="updateTimeRange('tp', '90d')">90D</button>
                         <button class="time-nav-btn active" id="tbtn-tp-all" onclick="updateTimeRange('tp', 'all')">ALL</button>
                     </div>
                 </div>
@@ -652,11 +650,11 @@
                         <canvas id="throughput-live-chart" width="1000" height="280" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
                     </div>
                     <div id="tp-grafana-wrap" style="display:none; width:100%; border-radius:6px; overflow:hidden; border:1px solid #1f242c;">
-                        <iframe id="tp-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=10&from=now-120d&to=now&theme=dark" width="100%" height="280" frameborder="0" style="background:#0d1117;"></iframe>
+                        <iframe id="tp-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=10&from=1791417600000&to=now&theme=dark" width="100%" height="280" frameborder="0" style="background:#0d1117;"></iframe>
                         <div style="padding:4px 8px; background:#161b22; text-align:right; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                            <a id="tp-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=10&from=now-120d&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
+                            <a id="tp-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=10&from=1791417600000&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
-                            <a id="tp-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=10&from=now-120d&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
+                            <a id="tp-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=10&from=1791417600000&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
                             <a id="tp-dash-link" href="https://monitor.jason-lab.dev/d/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&theme=dark" target="_blank" style="color:#79c0ff; text-decoration:none;">Full Dashboard</a>
                         </div>
@@ -675,7 +673,7 @@
                         <button class="view-btn active" id="btn-de-canvas" onclick="setDecodeEfficiencyView('canvas')">Canvas Curve</button>
                         <button class="view-btn" id="btn-de-grafana" onclick="setDecodeEfficiencyView('grafana')">Grafana Full History</button>
                     </div>
-                    <div class="time-nav-strip" id="time-nav-de">
+                    <div class="time-nav-strip" id="time-nav-de" style="display:none;">
                         <button class="time-nav-btn" onclick="panTime('de', -0.35)" title="Pan Left (Back in time)">◀</button>
                         <button class="time-nav-btn" onclick="zoomTime('de', 0.5)" title="Zoom In (+)">➕</button>
                         <button class="time-nav-btn" onclick="zoomTime('de', 2.0)" title="Zoom Out (-)">➖</button>
@@ -683,7 +681,6 @@
                         <span class="time-nav-sep">|</span>
                         <button class="time-nav-btn" id="tbtn-de-7d" onclick="updateTimeRange('de', '7d')">7D</button>
                         <button class="time-nav-btn" id="tbtn-de-30d" onclick="updateTimeRange('de', '30d')">30D</button>
-                        <button class="time-nav-btn" id="tbtn-de-90d" onclick="updateTimeRange('de', '90d')">90D</button>
                         <button class="time-nav-btn active" id="tbtn-de-all" onclick="updateTimeRange('de', 'all')">ALL</button>
                     </div>
                 </div>
@@ -698,11 +695,11 @@
                         <canvas id="decode-efficiency-chart" width="1000" height="320" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
                     </div>
                     <div id="de-grafana-wrap" style="display:none; width:100%; border-radius:6px; overflow:hidden; border:1px solid #1f242c;">
-                        <iframe id="de-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=8&from=now-120d&to=now&theme=dark" width="100%" height="320" frameborder="0" style="background:#0d1117;"></iframe>
+                        <iframe id="de-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=8&from=1791417600000&to=now&theme=dark" width="100%" height="320" frameborder="0" style="background:#0d1117;"></iframe>
                         <div style="padding:4px 8px; background:#161b22; text-align:right; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                            <a id="de-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=8&from=now-120d&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
+                            <a id="de-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=8&from=1791417600000&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
-                            <a id="de-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=8&from=now-120d&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
+                            <a id="de-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=8&from=1791417600000&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
                             <a id="de-dash-link" href="https://monitor.jason-lab.dev/d/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&theme=dark" target="_blank" style="color:#79c0ff; text-decoration:none;">Full Dashboard</a>
                         </div>
@@ -759,16 +756,8 @@
                         <button class="view-btn" id="btn-delg-bars" onclick="setDelegationView('bars')">📊 Grouped Bars</button>
                         <button class="view-btn" id="btn-delg-grafana" onclick="setDelegationView('grafana')">⚡ Grafana Panel</button>
                     </div>
-                    <div class="time-nav-strip" id="time-nav-delg">
-                        <button class="time-nav-btn" onclick="panTime('delg', -0.35)" title="Pan Left (Back in time)">◀</button>
-                        <button class="time-nav-btn" onclick="zoomTime('delg', 0.5)" title="Zoom In (+)">➕</button>
-                        <button class="time-nav-btn" onclick="zoomTime('delg', 2.0)" title="Zoom Out (-)">➖</button>
-                        <button class="time-nav-btn" onclick="panTime('delg', 0.35)" title="Pan Right (Forward in time)">▶</button>
-                        <span class="time-nav-sep">|</span>
-                        <button class="time-nav-btn" id="tbtn-delg-7d" onclick="updateTimeRange('delg', '7d')">7D</button>
-                        <button class="time-nav-btn" id="tbtn-delg-30d" onclick="updateTimeRange('delg', '30d')">30D</button>
-                        <button class="time-nav-btn" id="tbtn-delg-90d" onclick="updateTimeRange('delg', '90d')">90D</button>
-                        <button class="time-nav-btn active" id="tbtn-delg-all" onclick="updateTimeRange('delg', 'all')">ALL</button>
+                    <div class="time-nav-strip" id="time-nav-delg" style="display:none; font-family:'JetBrains Mono', monospace; font-size:0.70rem; color:#8b949e; padding:4px 8px;">
+                        <span>📊 Categorical (All Sprints · Stacked)</span>
                     </div>
                 </div>
                 <div style="display:flex; gap:18px; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
@@ -781,11 +770,11 @@
                         <canvas id="swarm-token-chart" width="1000" height="260" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
                     </div>
                     <div id="delg-grafana-wrap" style="display:none; width:100%; border-radius:6px; overflow:hidden; border:1px solid #1f242c;">
-                        <iframe id="delg-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-120d&to=now&theme=dark" width="100%" height="260" frameborder="0" style="background:#0d1117;"></iframe>
+                        <iframe id="delg-grafana-frame" src="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-1h&to=now&theme=dark" width="100%" height="280" frameborder="0" style="background:#0d1117;"></iframe>
                         <div style="padding:4px 8px; background:#161b22; text-align:right; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                            <a id="delg-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-120d&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
+                            <a id="delg-grafana-link" href="https://monitor.jason-lab.dev/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-1h&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
-                            <a id="delg-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-120d&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
+                            <a id="delg-grafana-link-lan" href="http://z87-linux:3000/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-1h&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
                             <span style="color:#484f58; margin: 0 6px;">|</span>
                             <a id="delg-dash-link" href="https://monitor.jason-lab.dev/d/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&theme=dark" target="_blank" style="color:#79c0ff; text-decoration:none;">Full Dashboard</a>
                         </div>
@@ -857,11 +846,14 @@
 
         // Time State Management for Benchmarks Navigation [Pan, Zoom, Presets]
         const timeState = {
-            rt: { from: 'now-120d', to: 'now', range: 'all', panelId: 5 },
-            tp: { from: 'now-120d', to: 'now', range: 'all', panelId: 10 },
-            de: { from: 'now-120d', to: 'now', range: 'all', panelId: 8 },
-            delg: { from: 'now-120d', to: 'now', range: 'all', panelId: 9 }
+            // Per-panel sane data floors (eliminates Aug 8 dead zone & prevents zoom-out to 1970 crashes)
+            rt: { from: 1796025600000, to: 'now', range: 'all', panelId: 5, floorMs: 1796025600000 }, // 2026-11-30 00:00 PST (first round_table_deltas receipt)
+            tp: { from: 1791417600000, to: 'now', range: 'all', panelId: 10, floorMs: 1791417600000 }, // 2026-10-08 UTC
+            de: { from: 1791417600000, to: 'now', range: 'all', panelId: 8, floorMs: 1791417600000 }, // 2026-10-08 UTC
+            delg: { from: 'now-1h', to: 'now', range: 'all', panelId: 9, floorMs: 1789257600000, categorical: true } // Categorical instant barchart
         };
+
+        const MIN_ZOOM_SPAN_MS = 6 * 3600 * 1000; // Hard 6-hour minimum span so zoom-in never collapses
 
         function getGrafanaBaseUrl() {
             if (window.location.protocol === 'https:' || (window.location.hostname && window.location.hostname.endsWith('jason-lab.dev'))) {
@@ -873,21 +865,17 @@
         }
 
         function resolveRangeWindow(scope) {
-            const st = timeState[scope] || { from: 'now-120d', to: 'now' };
+            const st = timeState[scope] || { from: 1791417600000, to: 'now', floorMs: 1791417600000 };
             const now = Date.now();
-            let fromMs, toMs;
+            const floorMs = st.floorMs || (now - 90 * 86400 * 1000);
+            const toMs = (typeof st.to === 'number' && isFinite(st.to)) ? Math.min(now, st.to) : now;
+            let fromMs;
 
-            if (typeof st.to === 'number') {
-                toMs = st.to;
-            } else {
-                toMs = now;
-            }
-
-            if (typeof st.from === 'number') {
+            if (typeof st.from === 'number' && isFinite(st.from)) {
                 fromMs = st.from;
             } else if (typeof st.from === 'string' && st.from.startsWith('now-')) {
                 const raw = st.from.replace('now-', '');
-                const num = parseInt(raw, 10) || 90;
+                const num = parseInt(raw, 10) || 30;
                 const unit = raw.slice(-1);
                 let mult = 86400 * 1000;
                 if (unit === 'd') mult = 86400 * 1000;
@@ -895,9 +883,10 @@
                 else if (unit === 'm') mult = 60 * 1000;
                 fromMs = toMs - (num * mult);
             } else {
-                fromMs = toMs - (120 * 86400 * 1000);
+                fromMs = floorMs;
             }
-            return { fromMs, toMs };
+            fromMs = Math.max(floorMs, Math.min(toMs - MIN_ZOOM_SPAN_MS, fromMs));
+            return { fromMs, toMs, floorMs, now };
         }
 
         function applyTimeWindow(scope, fromVal, toVal, rangeLabel) {
@@ -926,48 +915,65 @@
         }
 
         function updateTimeRange(scope, range) {
-            let fromVal = 'now-90d';
-            let toVal = 'now';
-            if (range === '7d') fromVal = 'now-7d';
-            else if (range === '30d') fromVal = 'now-30d';
-            else if (range === '90d') fromVal = 'now-90d';
-            else if (range === 'all') fromVal = 'now-120d';
-            applyTimeWindow(scope, fromVal, toVal, range);
+            const st = timeState[scope];
+            if (!st || st.categorical) return;
+            const now = Date.now();
+            const floorMs = st.floorMs || (now - 90 * 86400 * 1000);
+            let fromVal = floorMs;
+            const toVal = 'now';
+            if (range === '7d') fromVal = Math.max(floorMs, now - 7 * 86400 * 1000);
+            else if (range === '30d') fromVal = Math.max(floorMs, now - 30 * 86400 * 1000);
+            else if (range === '90d') fromVal = Math.max(floorMs, now - 90 * 86400 * 1000);
+            else if (range === 'all') fromVal = floorMs;
+            applyTimeWindow(scope, Math.round(fromVal), toVal, range);
         }
 
         function zoomTime(scope, factor) {
-            const { fromMs, toMs } = resolveRangeWindow(scope);
-            const span = toMs - fromMs;
-            const newSpan = span * factor;
+            const st = timeState[scope];
+            if (!st || st.categorical) return;
+            const { fromMs, toMs, floorMs, now } = resolveRangeWindow(scope);
+            const span = Math.max(MIN_ZOOM_SPAN_MS, toMs - fromMs);
+            const maxSpan = Math.max(MIN_ZOOM_SPAN_MS, now - floorMs);
+            const newSpan = Math.max(MIN_ZOOM_SPAN_MS, Math.min(maxSpan, Math.round(span * factor)));
             const center = (fromMs + toMs) / 2;
             let newFrom = Math.round(center - (newSpan / 2));
             let newTo = Math.round(center + (newSpan / 2));
-            const now = Date.now();
             if (newTo > now) {
-                const diff = newTo - now;
                 newTo = now;
-                newFrom = Math.max(0, newFrom - diff);
+                newFrom = newTo - newSpan;
             }
-            applyTimeWindow(scope, newFrom, newTo, null);
+            if (newFrom < floorMs) {
+                newFrom = floorMs;
+                newTo = Math.min(now, newFrom + newSpan);
+            }
+            const isFull = (newFrom <= floorMs && newTo >= now - 60000);
+            applyTimeWindow(scope, newFrom, isFull ? 'now' : newTo, isFull ? 'all' : null);
         }
 
         function panTime(scope, shiftRatio) {
-            const { fromMs, toMs } = resolveRangeWindow(scope);
-            const span = toMs - fromMs;
+            const st = timeState[scope];
+            if (!st || st.categorical) return;
+            const { fromMs, toMs, floorMs, now } = resolveRangeWindow(scope);
+            const span = Math.max(MIN_ZOOM_SPAN_MS, toMs - fromMs);
             const shift = Math.round(span * shiftRatio);
             let newFrom = fromMs + shift;
             let newTo = toMs + shift;
-            const now = Date.now();
             if (newTo > now) {
                 newTo = now;
-                newFrom = now - span;
+                newFrom = Math.max(floorMs, now - span);
             }
-            applyTimeWindow(scope, newFrom, newTo, null);
+            if (newFrom < floorMs) {
+                newFrom = floorMs;
+                newTo = Math.min(now, floorMs + span);
+            }
+            const isFull = (newFrom <= floorMs && newTo >= now - 60000);
+            applyTimeWindow(scope, newFrom, isFull ? 'now' : newTo, isFull ? 'all' : null);
         }
 
         function setRoundTableView(mode) {
             const canvasWrap = document.getElementById('rt-canvas-wrap');
             const grafanaWrap = document.getElementById('rt-grafana-wrap');
+            const nav = document.getElementById('time-nav-rt');
             ['btn-rt-canvas', 'btn-rt-grafana'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (btn) btn.classList.remove('active');
@@ -977,10 +983,12 @@
                 if (b) b.classList.add('active');
                 if (canvasWrap) canvasWrap.style.display = 'block';
                 if (grafanaWrap) grafanaWrap.style.display = 'none';
+                if (nav) nav.style.display = 'none';
             } else if (mode === 'grafana') {
                 const b = document.getElementById('btn-rt-grafana');
                 if (b) b.classList.add('active');
                 if (canvasWrap) canvasWrap.style.display = 'none';
+                if (nav) nav.style.display = 'inline-flex';
                 if (grafanaWrap) {
                     grafanaWrap.style.display = 'block';
                     const st = timeState.rt;
@@ -992,6 +1000,7 @@
         function setThroughputView(mode) {
             const canvasWrap = document.getElementById('tp-canvas-wrap');
             const grafanaWrap = document.getElementById('tp-grafana-wrap');
+            const nav = document.getElementById('time-nav-tp');
             ['btn-tp-canvas', 'btn-tp-grafana'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (btn) btn.classList.remove('active');
@@ -1001,10 +1010,12 @@
                 if (b) b.classList.add('active');
                 if (canvasWrap) canvasWrap.style.display = 'block';
                 if (grafanaWrap) grafanaWrap.style.display = 'none';
+                if (nav) nav.style.display = 'none';
             } else if (mode === 'grafana') {
                 const b = document.getElementById('btn-tp-grafana');
                 if (b) b.classList.add('active');
                 if (canvasWrap) canvasWrap.style.display = 'none';
+                if (nav) nav.style.display = 'inline-flex';
                 if (grafanaWrap) {
                     grafanaWrap.style.display = 'block';
                     const st = timeState.tp;
@@ -1016,6 +1027,7 @@
         function setDecodeEfficiencyView(mode) {
             const canvasWrap = document.getElementById('de-canvas-wrap');
             const grafanaWrap = document.getElementById('de-grafana-wrap');
+            const nav = document.getElementById('time-nav-de');
             ['btn-de-canvas', 'btn-de-grafana'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (btn) btn.classList.remove('active');
@@ -1025,10 +1037,12 @@
                 if (b) b.classList.add('active');
                 if (canvasWrap) canvasWrap.style.display = 'block';
                 if (grafanaWrap) grafanaWrap.style.display = 'none';
+                if (nav) nav.style.display = 'none';
             } else if (mode === 'grafana') {
                 const b = document.getElementById('btn-de-grafana');
                 if (b) b.classList.add('active');
                 if (canvasWrap) canvasWrap.style.display = 'none';
+                if (nav) nav.style.display = 'inline-flex';
                 if (grafanaWrap) {
                     grafanaWrap.style.display = 'block';
                     const st = timeState.de;
@@ -1040,6 +1054,7 @@
         function setDelegationView(mode) {
             const canvasWrap = document.getElementById('delg-canvas-wrap');
             const grafanaWrap = document.getElementById('delg-grafana-wrap');
+            const nav = document.getElementById('time-nav-delg');
             ['btn-delg-trend', 'btn-delg-bars', 'btn-delg-grafana'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (btn) btn.classList.remove('active');
@@ -1050,6 +1065,7 @@
                 window.swarmChartMode = 'line';
                 if (canvasWrap) canvasWrap.style.display = 'block';
                 if (grafanaWrap) grafanaWrap.style.display = 'none';
+                if (nav) nav.style.display = 'none';
                 if (window._lastDelegationRuns && typeof renderSwarmTokenChart === 'function') renderSwarmTokenChart(window._lastDelegationRuns);
             } else if (mode === 'bars') {
                 const b = document.getElementById('btn-delg-bars');
@@ -1057,11 +1073,13 @@
                 window.swarmChartMode = 'bar';
                 if (canvasWrap) canvasWrap.style.display = 'block';
                 if (grafanaWrap) grafanaWrap.style.display = 'none';
+                if (nav) nav.style.display = 'none';
                 if (window._lastDelegationRuns && typeof renderSwarmTokenChart === 'function') renderSwarmTokenChart(window._lastDelegationRuns);
             } else if (mode === 'grafana') {
                 const b = document.getElementById('btn-delg-grafana');
                 if (b) b.classList.add('active');
                 if (canvasWrap) canvasWrap.style.display = 'none';
+                if (nav) nav.style.display = 'inline-flex';
                 if (grafanaWrap) {
                     grafanaWrap.style.display = 'block';
                     const st = timeState.delg;
