@@ -2,7 +2,7 @@
 
 **Sprint ID:** `SPR-117.0`  
 **Date Opened:** December 5, 2026 (`23:42 PST`)  
-**Status:** 🔄 IN PROGRESS (AFK / Paved-Path Execution per `BKM-086`)  
+**Status:** ✅ COMPLETED (`2026-12-06 01:46 PST` — Live `BKM-024` Certified on `HomeLabAI` `30bf6e3`, `10/10` Watchdog PASS, Post-Sprint Oracle `6/6` Invariants PASS)  
 **Sprint Lead:** `[AGY:PRIMARY]` (L1 Orchestrator — strict `BKM-049` local delegation enforcement)  
 **Tracking Mode:** Single-File In-Tree Append-Only Ledger (`BKM-081`)  
 **Trigger:** Morning accountability watchdog failure (`2026-12-05 06:03:07 PST`, `9/10 DEGRADED — Probe exit 1: empty output`, watchdog masking already fixed in `HomeLabAI` `19c7848`) traced to Turn 174 (`06:00:36 PST`) where local speculative fallback `:8088` (`MiniCPM5-15B`) mis-triaged a Kayak career accountability probe as `domain="lab_internal"` + `target_domains=[]`, tripping a zero-RAG short-circuit and handing Brain Gatekeeper an empty `CHUNK-1` placeholder.
@@ -287,7 +287,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 ---
 
 ### Story 117.5 — M5 Judge Active Model (`default`) & Reasoning-Budget `max_tokens` Fix *(Live `BKM-024` Defect Discovery)*
-* **Status:** 🔄 IN PROGRESS (`[ ]`)
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 01:37 PST`, `HomeLabAI` commit `30bf6e3`, Local session `ses_db550a641ffeYeT37FbNio58vy` via `Atlas` `Windows 4090RTX` → `Sisyphus-Junior` `Apple M5 Air`, `5/5 passed` in `18.94s`, `py_compile` clean)
 * **Assigned Owner:** `[SWARM:LOCAL]` (textbook `BKM-049 §3.5` fit: 2 files, surgical 4-line fix)
 * **DNA / Feature Tag:** `[LAB-010]` / `[FEAT-439]` / `[BKM-024]` / `[BKM-062]`
 * **Why It Broke & Root Cause (Discovered Live `2026-12-06 01:22–01:28 PST`):** Live `BKM-024` watchdog certification passed triage, RAG (`behavioral_dna`, 3 hits), Brain (`1096 chars`), and Pinky, yet failed Round Table check with `[LAB-010][M5 JUDGE] status=UNPARSED_REFUSAL score=0.0` (the same silent failure recorded on Dec 5 `02:39` & `06:01`). Direct live probing of `192.168.1.46:8002` exposed two concrete bugs in `HomeLabAI/src/nodes/mlx_judge_node.py`:
@@ -312,7 +312,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 ---
 
 ### Story 117.4 — Live `BKM-024` Silicon Certification, Daemon Bounce, Chicken-Bit A/B & Post-Sprint Oracle Audit
-* **Status:** 🔄 IN PROGRESS (`[ ]`)
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 01:45 PST`, served `HomeLabAI` `30bf6e3`, `5/5` live `:8088` triage PASS, live chicken-bit union verified with `enabled: false` default intact, live `standalone_accountability_watchdog.py --json` **`10/10 PASS`** / Critic Score **`0.82`**, `179/179` combined pytest sweep PASS, Post-Sprint Oracle `ses_db5442dc9ffe7tcJ9YUYbHmkSV` `6/6` invariants PASS)
 * **Assigned Owner:** `[AGY:PRIMARY]` (physical systemd daemon restart, live silicon probe certification, post-sprint Oracle & Sprint Log closeout per `BKM-049 §3.5`)
 * **DNA / Feature Tag:** `[BKM-024]` / `[BKM-007]` / `[BKM-061]` / `[INS-047]`
 * **Anchor 1 (Targets):** `lab-attendant.service`, live `:8088` (`MiniCPM5-15B`), live `:8002` (`Apple M5 Air`), live `:8765` Foyer, `standalone_accountability_watchdog.py`, `SPRINT_PLAN_SPR_117_0.md`.
@@ -336,3 +336,29 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 * **`2026-12-06 00:59 PST` — Story `117.2` Completed (`[SWARM:LOCAL]`, `ses_db57be7cdffeyV3Hm3cFjQsf9Q`, `HomeLabAI` `0321e5a`):** First-shot local swarm success (`17m`, `Atlas` on `Windows 4090RTX` + `Sisyphus-Junior` on `Apple M5 Air`). `Atlas` independently verified every region of `cognitive_hub.py` and `test_rag_soft_floor.py` (`py_compile` clean, `37 passed` in `0.17s`), transparently flagged one `clara_dna_safe_patch` `\n`-escaping quirk on the `header_parts` line, and emitted `[LIVE_GATE_PENDING]`. Committed atomically to clean `HomeLabAI` HEAD before dispatching Story `117.3` to `[SWARM:CLOUD]`.
 * **`2026-12-06 01:13 PST` — Story `117.3` Completed (`[SWARM:CLOUD]`, `ses_db56b50eeffevo9nzpSrHfOu2O`, `HomeLabAI` `ac598e2`):** Clean first-shot Cloud execution (`750.8s`). Added `"triage_additive_union": {"enabled": false, "grace_window_ms": 600}` to `infrastructure.json`, refreshed stale fallback model to `"default"`, implemented `_load_triage_union_config()`, `merge_triage_candidates()`, and bounded-grace concurrent union in `speculative_triage.py`, plus 13 unit/async tests (`24 passed` in `23.19s`). Pre-Flight Checklist Item `4` physically checked `[x]` with full `delegation_ledger.jsonl` evidence. Advancing to Story `117.4` (`BKM-024` Live Silicon Certification).
 * **`2026-12-06 01:28 PST` — Live `BKM-024` Certification Finding (Story `117.5` Opened for `[SWARM:LOCAL]`):** Restarted `lab-attendant.service` (`OPERATIONAL` on `ac598e2`). Live `:8088` (`MiniCPM5-15B`) 5-case triage battery passed **5/5** (`Turn174_Kayak → HISTORICAL/work_history`, `Live_GPU_Thermal → OPERATIONAL/exp_tlm`, `Lab_Daemon → OPERATIONAL/lab_internal`, `Pure_Greeting → CASUAL/social`, `VIBE020_Orthogonal → CASUAL/lab_internal`). Live `standalone_accountability_watchdog.py --json` hit `9/10` (`DEGRADED`): triage, RAG (`behavioral_dna`, 3 hits), Brain (`1096 chars`), and Pinky all passed, but `[LAB-010][M5 JUDGE]` returned `UNPARSED_REFUSAL` (`score=0.0`) because `mlx_judge_node.py` hardcoded stale model `TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp` AND `max_tokens: 512` (whereas `Tess-4.5` needed `545` completion tokens: `376` reasoning + `169` JSON). Direct live verification with `model="default"` + `max_tokens=1536` returned complete JSON (`score=0.82`). Added surgical Story `117.5` (`[SWARM:LOCAL]`) per `BKM-049`.
+* **`2026-12-06 01:37 PST` — Story `117.5` Completed (`[SWARM:LOCAL]`, `ses_db550a641ffeYeT37FbNio58vy`, `HomeLabAI` `30bf6e3`):** Second consecutive first-shot local swarm success (`~8.5m`, `Atlas` `Windows 4090RTX` → `Sisyphus-Junior` `Apple M5 Air`). `Atlas` independently verified the 2-file diff (`mlx_judge_node.py` + `test_mlx_judge_node.py`, `5/5 passed` in `18.94s`) and deliberately overrode the subagent's premature `[LIVE_GATE: PASSED]` to `[LIVE_GATE_PENDING]` for AGY live certification. Committed atomically (`30bf6e3`) and restarted `lab-attendant.service` for final live `10/10` watchdog verification.
+* **`2026-12-06 01:41 PST` — Live `BKM-024` Watchdog Certification PASS (`10/10`):** `lab-attendant.service` booted `OPERATIONAL` on `30bf6e3`. Live `standalone_accountability_watchdog.py --json` returned **`10/10 PASS`**, `0` discrepancies, `Synthetic Morning Round Table Probe: PASS (Critic Score: 0.82, Latency: 1.0ms)`.
+* **`2026-12-06 01:43 PST` — Full Regression Sweep & Ledger Telemetry:** Combined 10-file Sprint 117.0 regression suite passed **`179 passed, 0 failed`** (`53.50s`). Story `117.4` logged in `delegation_ledger.jsonl` via `delegate.py --log-agy`.
+* **`2026-12-06 01:45 PST` — Post-Sprint Cloud Oracle Closeout Audit (`Story 117.99`, `ses_db5442dc9ffe7tcJ9YUYbHmkSV`):** Verdict **`PASS_WITH_NOTES`** — **6/6** mandated architectural & live-certification invariants **PASS** (`boot_commit == 30bf6e3`, `OPERATIONAL`, `10/10` watchdog, `enabled: false` chicken-bit default, zero concrete examples in `DOMAIN_AXIS_DESCRIPTIONS`, `VIBE-020` + `BKM-015` + `BKM-062` intact).
+
+---
+
+## §5. Sprint 117.0 Closeout Summary & Local Delegation Report (`BKM-007` / `BKM-049`)
+
+### §5.1 Delivered Commits (Local Only — Zero Pushes per `Law 0`)
+| Repo | Commit | Story | Tier | Summary |
+| :--- | :---: | :---: | :---: | :--- |
+| `HomeLabAI` | `19c7848` | Pre-sprint | `[AGY:PRIMARY]` | Watchdog stdout JSON parse fix (eliminated `"Probe exit 1: empty output"` masking; `12/12` tests) |
+| `HomeLabAI` | `9dbfd63` | `117.1` | `[SWARM:CLOUD]` | Shared zero-example `DOMAIN_AXIS_DESCRIPTIONS` + `build_domain_axis_block()`, `VECTOR SIGNAL`/`SUBJECT FOCUS` grounding, `step_triage()` schema parity (`101/101` tests) |
+| `HomeLabAI` | `0321e5a` | `117.2` | `[SWARM:LOCAL]` | Evidence-gated strong-RAG soft floor (`lab_internal` + `<0.48` archive hit only; `social`/`feedback`/`unclear` untouched) + empty `CHUNK-1` placeholder elimination (`37/37` tests) |
+| `HomeLabAI` | `ac598e2` | `117.3` | `[SWARM:CLOUD]` | Configurable multi-node triage additive union **chicken bit** (`infrastructure.json` `triage_additive_union.enabled: false`, `grace_window_ms: 600`) + `merge_triage_candidates()` (`24/24` tests) |
+| `HomeLabAI` | `30bf6e3` | `117.5` | `[SWARM:LOCAL]` | Live `BKM-024` defect fix: M5 Judge active model `"default"` + `max_tokens: 1536` for `Tess-4.5` reasoning budget (`5/5` tests) |
+
+### §5.2 Honest Local Delegation Performance Report (`Windows 4090RTX` `Atlas` → `Apple M5 Air` `Sisyphus-Junior`)
+* **Where `[SWARM:LOCAL]` shone (2/2 first-shot passes on honest `<=2`-file local-tier stories):**
+  * **Story `117.2` (`ses_db57be7cdffeyV3Hm3cFjQsf9Q`, ~17m):** Clean first-shot pass across `cognitive_hub.py` + greenfield `test_rag_soft_floor.py` (`37/37`). `Sisyphus-Junior` (`Tess-4.5-26B-A3B-oQ3e`) caught and self-repaired a `\n`-escaping quirk in `clara_dna_safe_patch`; `Atlas` (`Qwen3.8-27B`) independently audited every changed region, transparently logged the patcher quirk, and emitted `[LIVE_GATE_PENDING]`.
+  * **Story `117.5` (`ses_db550a641ffeYeT37FbNio58vy`, ~8.5m):** Textbook first-shot pass (`mlx_judge_node.py` + `test_mlx_judge_node.py`, `5/5`). `Atlas` caught and overrode the subagent's premature `[LIVE_GATE: PASSED]` tag back to `[LIVE_GATE_PENDING]` so live M5 Air certification stayed with AGY.
+* **Where `[SWARM:LOCAL]` struggled (1 timeout on an over-scoped 4-file story):**
+  * **Story `117.1` Attempt 1 (`ses_db5ad2f36ffewzt7pdZeQ1bIIp` / child `ses_db5aa36e9ffe7v8zuvnqZrASsC`, `1800s` timeout):** Over-assigned to local despite spanning **4 files** including 4,709-line `cognitive_hub.py`. An unused dead `triage_schema` at `cognitive_hub.py:2075` trapped `Sisyphus-Junior` above the live `step_triage()` schema at line `3292`, triggering a `Tess-4.5` repetition loop (`"career_archive"` x30+) plus an unescaped-quote syntax bug in `triage_engine.py`. Re-aligning `117.1` (and `117.3`) to honest `BKM-049 §3.5` `[SWARM:CLOUD]` tiers resolved both first-shot.
+* **Key Takeaway:** Honest `BKM-049 §3.5` tiering (`<=2` files / surgical logic → `[SWARM:LOCAL]`; `>=3` files or large monoliths / async concurrency → `[SWARM:CLOUD]`) gave us **100% first-shot success across every honestly tiered story** (`2/2` Local, `2/2` Cloud, `2/2` Oracle).
+* **Zero-Preemptive-Checkbox Audit:** Every checklist item (`1–7`, `4.1`) and story (`117.1`–`117.5`) remained `[ ]` until physical completion and carries an exact PST timestamp + literal evidence (commit hash, session ID, test output).
