@@ -9,6 +9,60 @@ let cachedData = null;
 let cachedDeltas = null;
 
 // ==============================================================================
+// 0. CANONICAL SEAT DISPLAY REGISTRY (DYNAMICALLY HYDRATED FROM benchmarks_cache.json)
+// Translates historical log/artifact seat strings at display time without mutating logs.
+// ==============================================================================
+const SEAT_CANONICAL = {
+    m5_air:      { full: 'Apple M5 Air',     short: 'Apple M5 Air',     color: '#bc8cff', legacyPoint: 'rgba(188, 140, 255, 0.24)', legacyRay: 'rgba(188, 140, 255, 0.65)' },
+    kender_4090: { full: 'Windows 4090RTX',  short: 'Windows 4090RTX',  color: '#58a6ff' },
+    z87_2080ti:  { full: 'Linux Hybrid GPU', short: 'Hybrid',           color: '#3fb950', legacyPoint: 'rgba(63, 185, 80, 0.20)',   legacyRay: 'rgba(63, 185, 80, 0.55)' },
+    cloud_swarm: { full: 'Opencode Cloud',   short: 'Opencode Cloud',   color: '#f778ba' }
+};
+
+function resolveSeatKey(raw) {
+    const s = String(raw || '').trim().toLowerCase();
+    if (!s) return null;
+    if (s === 'm5_air' || s.includes('m5') || s.includes('omlx')) return 'm5_air';
+    if (s === 'kender_4090' || s.includes('4090') || s.includes('kender')) return 'kender_4090';
+    if (s === 'z87_2080ti' || s.includes('hybrid') || s.includes('2080') || s.includes('b580') || s.includes('dual-pool')) return 'z87_2080ti';
+    if (s === 'cloud_swarm' || s.includes('cloud') || s.includes('oracle') || s.includes('openrouter') || s.includes('opencode')) return 'cloud_swarm';
+    return null;
+}
+
+function hydrateSeatNamesFromCache(results) {
+    (Array.isArray(results) ? results : []).forEach(r => {
+        const key = resolveSeatKey(r.seat_id || r.display_name);
+        if (key && SEAT_CANONICAL[key] && r.display_name) {
+            const clean = String(r.display_name).split(' (')[0].trim();
+            if (clean) SEAT_CANONICAL[key].full = clean;
+        }
+    });
+    // Sync dynamic legend labels in DOM if tagged with data-seat-key
+    document.querySelectorAll('[data-seat-key]').forEach(el => {
+        const key = el.getAttribute('data-seat-key');
+        const suffix = el.getAttribute('data-seat-suffix') || '';
+        const mode = el.getAttribute('data-seat-mode') || 'full';
+        if (SEAT_CANONICAL[key]) {
+            const base = (mode === 'short') ? SEAT_CANONICAL[key].short : SEAT_CANONICAL[key].full;
+            el.textContent = suffix ? `${base} ${suffix}` : base;
+        }
+    });
+}
+
+function translateSeatName(raw, opts) {
+    const o = opts || {};
+    const key = resolveSeatKey(raw);
+    if (!key || !SEAT_CANONICAL[key]) return raw || 'Unknown';
+    const base = o.short ? SEAT_CANONICAL[key].short : SEAT_CANONICAL[key].full;
+    return o.legacy ? `${base} Legacy` : base;
+}
+
+function colorForSeat(raw) {
+    const key = resolveSeatKey(raw);
+    return (key && SEAT_CANONICAL[key]) ? SEAT_CANONICAL[key].color : '#8b949e';
+}
+
+// ==============================================================================
 // 1. HARDWARE & ROI BENCHMARKS LOADER
 // ==============================================================================
 async function loadBenchmarks() {
@@ -31,6 +85,7 @@ async function loadBenchmarks() {
     }
 
 function renderAll(results) {
+    hydrateSeatNamesFromCache(results);
     renderSeatCards(results);
     renderBars(results);
 }
@@ -215,22 +270,8 @@ function renderThroughputLiveChart(records) {
     ctx.fillStyle = '#0d1117';
     ctx.fillRect(0, 0, width, height);
 
-    const SEAT_COLORS = {
-        'Windows 4090RTX': '#58a6ff',
-        'Hybrid GPU (2080 Ti + Arc B580)': '#3fb950',
-        'Linux 2080ti': '#3fb950',
-        'Apple M5 Air': '#bc8cff',
-        'Cloud Swarm': '#f778ba'
-    };
-    const SEAT_LABELS = {
-        'Windows 4090RTX': 'Kender 4090',
-        'Hybrid GPU (2080 Ti + Arc B580)': 'Hybrid GPU (2080 Ti + Arc B580)',
-        'Linux 2080ti': 'Hybrid GPU (2080 Ti + Arc B580)',
-        'Apple M5 Air': 'M5 Air',
-        'Cloud Swarm': 'Cloud'
-    };
-    const colorFor = (seat) => SEAT_COLORS[seat] || '#8b949e';
-    const labelFor = (seat) => SEAT_LABELS[seat] || seat || 'Unknown';
+    const colorFor = (seat) => colorForSeat(seat);
+    const labelFor = (seat) => translateSeatName(seat);
 
     // [STORY 113.82] Filter valid receipts >= 2026-10-08 timeline clamp
     // [INVARIANT] Anything less than a second is bad data
@@ -370,32 +411,18 @@ function renderDecodeEfficiencyChart(records) {
     ctx.fillStyle = '#0d1117';
     ctx.fillRect(0, 0, width, height);
 
-    const SEAT_COLORS = {
-        'Windows 4090RTX': '#58a6ff',
-        'Hybrid GPU (2080 Ti + Arc B580)': '#3fb950',
-        'Apple M5 Air': '#bc8cff',
-        'Cloud Swarm': '#f778ba'
-    };
-    const LEGACY_POINT_COLORS = {
-        'Hybrid GPU (2080 Ti + Arc B580)': 'rgba(63, 185, 80, 0.20)',
-        'Apple M5 Air': 'rgba(188, 140, 255, 0.24)'
-    };
-    const LEGACY_RAY_COLORS = {
-        'Hybrid GPU (2080 Ti + Arc B580)': 'rgba(63, 185, 80, 0.55)',
-        'Apple M5 Air': 'rgba(188, 140, 255, 0.65)'
-    };
-    const normalizeSeat = (seat) => (seat === 'Linux 2080ti') ? 'Hybrid GPU (2080 Ti + Arc B580)' : (seat || 'Unknown');
-    const colorFor = (seat) => SEAT_COLORS[seat] || '#8b949e';
+    const normalizeSeatKey = (seat) => resolveSeatKey(seat) || (seat || 'Unknown');
+    const colorFor = (seatKey) => (SEAT_CANONICAL[seatKey] ? SEAT_CANONICAL[seatKey].color : '#8b949e');
 
     // [Option 1A / Story 116.28] Explicit seat-era cutoffs (UTC epoch seconds)
-    // M5 Air: 2026-12-05 00:00 PST (2026-12-05T08:00:00Z) separates Bonsai-2 legacy (~3.8 tok/s) from Tess-4.5 MoE (~28-40 tok/s)
-    // Hybrid GPU: 2026-11-06 00:00 UTC separates legacy local-unified-base (~14.8 tok/s) from MoE era Qwen3.6/MiniCPM5 (~29 tok/s)
+    // Apple M5 Air: 2026-12-05 00:00 PST (2026-12-05T08:00:00Z) separates Bonsai-2 legacy (~3.8 tok/s) from Tess-4.5 MoE (~28-40 tok/s)
+    // Linux Hybrid GPU: 2026-11-06 00:00 UTC separates legacy local-unified-base (~14.8 tok/s) from MoE era Qwen3.6/MiniCPM5 (~29 tok/s)
     const ERA_CUTOFFS = {
-        'Apple M5 Air': 1796457600,
-        'Hybrid GPU (2080 Ti + Arc B580)': 1793923200
+        m5_air: 1796457600,
+        z87_2080ti: 1793923200
     };
-    const classifyEra = (seat, ts) => {
-        const cutoff = ERA_CUTOFFS[seat];
+    const classifyEra = (seatKey, ts) => {
+        const cutoff = ERA_CUTOFFS[seatKey];
         if (!cutoff) return 'current';
         return ts >= cutoff ? 'current' : 'legacy';
     };
@@ -476,7 +503,7 @@ function renderDecodeEfficiencyChart(records) {
         const dur = Number(r.decode_duration_s !== undefined ? r.decode_duration_s : (r.duration_seconds - (r.ttft_s || 0)));
         const tok = Number(r.tokens_generated);
         if (dur > maxX || tok > maxY || dur < 1.0) return;
-        const seat = normalizeSeat(r.seat);
+        const seat = normalizeSeatKey(r.seat);
         const era = classifyEra(seat, Number(r.timestamp));
         const pt = { dur, tok, seat, era, rate: tok / dur };
         if (era === 'legacy') legacyPts.push(pt);
@@ -490,7 +517,7 @@ function renderDecodeEfficiencyChart(records) {
     legacyPts.forEach(pt => {
         const x = getX(pt.dur);
         const y = getY(pt.tok);
-        ctx.fillStyle = LEGACY_POINT_COLORS[pt.seat] || 'rgba(139, 148, 158, 0.20)';
+        ctx.fillStyle = (SEAT_CANONICAL[pt.seat] && SEAT_CANONICAL[pt.seat].legacyPoint) || 'rgba(139, 148, 158, 0.20)';
         ctx.beginPath();
         ctx.arc(x, y, 2.5, 0, Math.PI * 2);
         ctx.fill();
@@ -502,9 +529,9 @@ function renderDecodeEfficiencyChart(records) {
         const y = getY(pt.tok);
         ctx.fillStyle = colorFor(pt.seat);
         ctx.beginPath();
-        ctx.arc(x, y, pt.seat === 'Apple M5 Air' ? 4.0 : 3.2, 0, Math.PI * 2);
+        ctx.arc(x, y, pt.seat === 'm5_air' ? 4.0 : 3.2, 0, Math.PI * 2);
         ctx.fill();
-        if (pt.seat === 'Apple M5 Air') {
+        if (pt.seat === 'm5_air') {
             ctx.strokeStyle = '#0d1117';
             ctx.lineWidth = 1.0;
             ctx.stroke();
@@ -517,27 +544,21 @@ function renderDecodeEfficiencyChart(records) {
         const mid = Math.floor(s.length / 2);
         return s.length % 2 ? s[mid] : (s[mid - 1] + s[mid]) / 2;
     };
-    const SHORT_SEAT = {
-        'Windows 4090RTX': '4090',
-        'Hybrid GPU (2080 Ti + Arc B580)': 'Hybrid',
-        'Apple M5 Air': 'M5 Air',
-        'Cloud Swarm': 'Cloud'
-    };
 
     const rayConfigs = [];
     Object.keys(ratiosByGroup).forEach(key => {
         const [seat, era] = key.split('||');
         const rates = ratiosByGroup[key];
         if (!rates || rates.length < 3) return;
-        if (seat === 'Cloud Swarm' && rates.length < 5) return;
+        if (seat === 'cloud_swarm' && rates.length < 5) return;
         const slope = medianOf(rates);
         const isLegacy = (era === 'legacy');
-        const shortName = SHORT_SEAT[seat] || seat;
+        const rayName = translateSeatName(seat, { short: true, legacy: isLegacy });
         const tag = isLegacy
-            ? `${shortName} Legacy: ${slope.toFixed(1)} tok/s`
+            ? `${rayName}: ${slope.toFixed(1)} tok/s`
             : (rates.length < 20
-                ? `${shortName} Current: ${slope.toFixed(1)} tok/s (n=${rates.length}, emerging)`
-                : `${shortName}: ${slope.toFixed(1)} tok/s`);
+                ? `${rayName}: ${slope.toFixed(1)} tok/s (n=${rates.length}, emerging)`
+                : `${rayName}: ${slope.toFixed(1)} tok/s`);
         const endSec = Math.min(maxX, maxY / slope);
         const endTok = slope * endSec;
         rayConfigs.push({
@@ -545,7 +566,7 @@ function renderDecodeEfficiencyChart(records) {
             era,
             isLegacy,
             slope,
-            color: isLegacy ? (LEGACY_RAY_COLORS[seat] || 'rgba(139,148,158,0.5)') : colorFor(seat),
+            color: isLegacy ? ((SEAT_CANONICAL[seat] && SEAT_CANONICAL[seat].legacyRay) || 'rgba(139,148,158,0.5)') : colorFor(seat),
             label: tag,
             endSec,
             endTok,
@@ -635,7 +656,8 @@ async function loadLiveUsageStream() {
             const tierBadge = isLocal 
                 ? '<span style="display:inline-block; padding:2px 6px; font-size:0.68rem; font-weight:700; border-radius:4px; background:#1b4728; color:#3fb950; border:1px solid #238636;">LOCAL</span>'
                 : '<span style="display:inline-block; padding:2px 6px; font-size:0.68rem; font-weight:700; border-radius:4px; background:#382714; color:#f78166; border:1px solid #bd561d;">CLOUD</span>';
-            const seatBadge = r.seat || (r.provider === 'openrouter' ? 'Cloud Swarm' : (r.provider.includes('m5') ? 'Apple M5 Air' : 'Windows 4090RTX'));
+            const rawSeat = r.seat || (r.provider === 'openrouter' ? 'cloud_swarm' : ((r.provider || '').includes('m5') ? 'm5_air' : 'kender_4090'));
+            const seatBadge = translateSeatName(rawSeat);
             const hasValidTp = (r.throughput_tok_s !== null && r.throughput_tok_s !== undefined && isFinite(Number(r.throughput_tok_s)) && Number(r.throughput_tok_s) > 0);
             const tpDisplay = hasValidTp
                 ? `<span style="font-weight:700; color:#3fb950;">${Number(r.throughput_tok_s).toFixed(1)} tok/s</span>`
@@ -798,7 +820,7 @@ function renderDeltaTChart(data) {
     });
 
     const series = [
-        { key: 'triage', name: 'Δt1: Triage (Kender)', color: '#58a6ff' },
+        { key: 'triage', name: 'Δt1: Triage (Windows 4090RTX)', color: '#58a6ff' },
         { key: 'pinky_stance', name: 'Δt2: Brain Gatekeeper (Moat RAG)', color: '#f778ba' },
         { key: 'brain_arch', name: 'Δt3: Deep Thought (Synthesis)', color: '#f85149' },
         { key: 'oracle', name: 'Δt4: Pinky Voice (Delivery Pop)', color: '#bc8cff' },
@@ -1111,7 +1133,7 @@ function renderBlackboardLedger(data) {
                             ${matchingDispatches.map(d => `
                                 <tr>
                                     <td style="font-weight:600; color:#58a6ff;">${d.agent || d.role || 'subagent'}</td>
-                                    <td>${d.seat || 'Kender 4090'}</td>
+                                    <td>${translateSeatName(d.seat || 'kender_4090')}</td>
                                     <td style="color:#d2a8ff;">${d.model || ''}</td>
                                     <td style="text-align:right;">${d.tokens_generated || 0}</td>
                                     <td style="text-align:right;">${d.duration_seconds || 0}s</td>
@@ -1194,7 +1216,7 @@ function renderBlackboardLedger(data) {
                         ${batchRecords.map(b => `
                             <tr>
                                 <td style="font-weight:600; color:#f78166;">${b.source || b.task_title || 'NIGHTLY_REFINEMENT'}</td>
-                                <td>${b.seat || 'Kender 4090'}</td>
+                                <td>${translateSeatName(b.seat || 'kender_4090')}</td>
                                 <td style="color:#d2a8ff;">${b.model || ''}</td>
                                 <td style="text-align:right;">${b.tokens_generated || 0}</td>
                                 <td style="text-align:right;">${b.duration_seconds || 0}s</td>
@@ -1297,6 +1319,7 @@ function statusBadge(status, run) {
 function formatTier(r) {
     const t = String(r.tier || r.mode || '—').toUpperCase();
     if (t.includes('LOCAL')) return '<span style="color:#3fb950; font-weight:600;">LOCAL</span>';
+    if (t.includes('HYBRID')) return '<span style="color:#3fb950; font-weight:600;">HYBRID</span>';
     if (t.includes('AGY') || t.includes('PRIMARY')) return '<span style="color:#bc8cff; font-weight:600;">PRIMARY</span>';
     if (t.includes('ORACLE') || t === 'ORACLE') return '<span style="color:#f778ba; font-weight:600;">ORACLE</span>';
     if (t.includes('CLOUD')) return '<span style="color:#58a6ff; font-weight:600;">CLOUD</span>';

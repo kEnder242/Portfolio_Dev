@@ -82,7 +82,7 @@ SEATS_CONFIG = {
         "reasoning_ratio": 0.25,
     },
     "z87_2080ti": {
-        "display_name": "Linux 2080ti (Port 8088)",
+        "display_name": "Linux Hybrid GPU (Port 8088)",
         "engine": "vLLM",
         "host": "127.0.0.1",
         "port": 8088,
@@ -96,7 +96,7 @@ SEATS_CONFIG = {
         "reasoning_ratio": 0.10,
     },
     "cloud_swarm": {
-        "display_name": "Cloud Dynamic Free Swarm",
+        "display_name": "Opencode Cloud (Port 4097)",
         "engine": "OpenRouter",
         "host": "127.0.0.1",
         "port": 4097,

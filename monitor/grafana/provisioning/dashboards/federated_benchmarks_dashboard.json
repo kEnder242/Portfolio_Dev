@@ -187,7 +187,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "\u0394t1: Triage (Kender)"
+                "value": "\u0394t1: Triage (Windows 4090RTX)"
               },
               {
                 "id": "color",
@@ -391,7 +391,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Kender 4090"
+                "value": "Windows 4090RTX"
               },
               {
                 "id": "color",
@@ -410,7 +410,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Hybrid GPU (MoE Current)"
+                "value": "Linux Hybrid GPU"
               },
               {
                 "id": "color",
@@ -429,7 +429,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Hybrid GPU (Legacy pre-MoE)"
+                "value": "Linux Hybrid GPU Legacy"
               },
               {
                 "id": "color",
@@ -448,7 +448,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "M5 Air (Tess-4.5 Current)"
+                "value": "Apple M5 Air"
               },
               {
                 "id": "color",
@@ -471,7 +471,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "M5 Air (Legacy Bonsai-2)"
+                "value": "Apple M5 Air Legacy"
               },
               {
                 "id": "color",
@@ -490,7 +490,7 @@
             "properties": [
               {
                 "id": "displayName",
-                "value": "Cloud Swarm"
+                "value": "Opencode Cloud"
               },
               {
                 "id": "color",
@@ -829,7 +829,7 @@
               }
             },
             "name": {
-              "fixed": "Kender 4090"
+              "fixed": "Windows 4090RTX"
             },
             "x": {
               "matcher": {
@@ -852,7 +852,7 @@
               }
             },
             "name": {
-              "fixed": "Hybrid GPU (Current MoE)"
+              "fixed": "Linux Hybrid GPU"
             },
             "x": {
               "matcher": {
@@ -875,7 +875,7 @@
               }
             },
             "name": {
-              "fixed": "M5 Air (Current Tess-4.5)"
+              "fixed": "Apple M5 Air"
             },
             "x": {
               "matcher": {
@@ -898,7 +898,7 @@
               }
             },
             "name": {
-              "fixed": "Cloud Swarm"
+              "fixed": "Opencode Cloud"
             },
             "x": {
               "matcher": {
@@ -921,7 +921,7 @@
               }
             },
             "name": {
-              "fixed": "Hybrid GPU (Legacy)"
+              "fixed": "Linux Hybrid GPU Legacy"
             },
             "x": {
               "matcher": {
@@ -944,7 +944,7 @@
               }
             },
             "name": {
-              "fixed": "M5 Air (Legacy)"
+              "fixed": "Apple M5 Air Legacy"
             },
             "x": {
               "matcher": {
@@ -967,7 +967,7 @@
               }
             },
             "name": {
-              "fixed": "4090 Theil-Sen"
+              "fixed": "Windows 4090RTX Theil-Sen"
             },
             "x": {
               "matcher": {
@@ -990,7 +990,7 @@
               }
             },
             "name": {
-              "fixed": "Hybrid Current Theil-Sen"
+              "fixed": "Hybrid Theil-Sen"
             },
             "x": {
               "matcher": {
@@ -1036,7 +1036,7 @@
               }
             },
             "name": {
-              "fixed": "M5 Air Legacy Theil-Sen"
+              "fixed": "Apple M5 Air Legacy Theil-Sen"
             },
             "x": {
               "matcher": {
@@ -1137,7 +1137,7 @@
           {
             "matcher": {
               "id": "byName",
-              "options": "Cloud & Oracle"
+              "options": "Opencode Cloud"
             },
             "properties": [
               {
@@ -1224,7 +1224,9 @@
               "Cloud & Oracle": 2,
               "Primary AGY": 3
             },
-            "renameByName": {}
+            "renameByName": {
+              "Cloud & Oracle": "Opencode Cloud"
+            }
           }
         }
       ],

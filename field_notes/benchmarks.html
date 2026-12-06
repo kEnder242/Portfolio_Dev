@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Federated Silicon Benchmarks | Acme Lab</title>
-    <meta name="description" content="Multi-Seat Federated Silicon & ROI Benchmarking Engine: Apple M5 Air, RTX 4090, RTX 2080 Ti, and Cloud Swarm.">
+    <meta name="description" content="Multi-Seat Federated Silicon & ROI Benchmarking Engine: Apple M5 Air, Windows 4090RTX, Linux Hybrid GPU, and Opencode Cloud.">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
@@ -603,10 +603,10 @@
                     </div>
                 </div>
                 <div style="display:flex; gap:16px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#58a6ff; display:inline-block;"></span>Kender 4090</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Hybrid GPU (MoE Current / Ghost Legacy)</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>M5 Air (Tess-4.5 Current / Ghost Legacy)</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span>Cloud Swarm</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#58a6ff; display:inline-block;"></span><span data-seat-key="kender_4090">Windows 4090RTX</span></span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span><span data-seat-key="z87_2080ti" data-seat-suffix="(Current / Legacy)">Linux Hybrid GPU (Current / Legacy)</span></span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span><span data-seat-key="m5_air" data-seat-suffix="(Current / Legacy)">Apple M5 Air (Current / Legacy)</span></span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span><span data-seat-key="cloud_swarm">Opencode Cloud</span></span>
                 </div>
                 <div id="de-display-container" class="dual-view-container">
                     <div id="de-canvas-wrap">
@@ -648,10 +648,10 @@
                     </div>
                 </div>
                 <div style="display:flex; gap:18px; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#58a6ff; display:inline-block;"></span>Kender 4090</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Hybrid GPU (2080 Ti + Arc B580)</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>M5 Air</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span>Cloud</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#58a6ff; display:inline-block;"></span><span data-seat-key="kender_4090">Windows 4090RTX</span></span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span><span data-seat-key="z87_2080ti">Linux Hybrid GPU</span></span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span><span data-seat-key="m5_air">Apple M5 Air</span></span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span><span data-seat-key="cloud_swarm">Opencode Cloud</span></span>
                 </div>
                 <div id="tp-display-container" class="dual-view-container">
                     <div id="tp-canvas-wrap">
@@ -692,7 +692,7 @@
                     <span class="chart-subtitle">Monotonic time elapsed since turn start ($t_1 \rightarrow t_5$). Lines show cumulative elapsed progression; vertical gaps represent isolated stage durations.</span>
                 </div>
                 <div class="delta-t-legend">
-                    <div class="legend-pill"><div class="legend-color" style="background:#58a6ff;"></div><span>&Delta;t1: Triage (Kender)</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#58a6ff;"></div><span>&Delta;t1: Triage (<span data-seat-key="kender_4090">Windows 4090RTX</span>)</span></div>
                     <div class="legend-pill"><div class="legend-color" style="background:#f778ba;"></div><span>&Delta;t2: Brain Gatekeeper (Moat RAG)</span></div>
                     <div class="legend-pill"><div class="legend-color" style="background:#f85149;"></div><span>&Delta;t3: Deep Thought (Synthesis)</span></div>
                     <div class="legend-pill"><div class="legend-color" style="background:#bc8cff;"></div><span>&Delta;t4: Pinky Voice (Delivery Pop)</span></div>
@@ -784,8 +784,8 @@
                 </div>
                 <div style="display:flex; gap:18px; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Local Silicon</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span><span data-seat-key="cloud_swarm">Opencode Cloud</span></span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>Primary AGY</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span>Cloud &amp; Oracle</span>
                 </div>
                 <div id="delg-display-container" class="dual-view-container">
                     <div id="delg-canvas-wrap">
@@ -1125,6 +1125,6 @@
         window.setDelegationView = setDelegationView;
     </script>
     <script src="script.js?v=8652d164"></script>
-    <script src="benchmarks.js?v=52c6342b"></script>
+    <script src="benchmarks.js?v=a0c6753a"></script>
 </body>
 </html>
