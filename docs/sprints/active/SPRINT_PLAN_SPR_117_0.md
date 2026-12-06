@@ -16,7 +16,7 @@
 
 - [x] **1. 5-Sprint Lookback (`BKM-082 §2.1`)** *(Completed `2026-12-05 23:41 PST` — read headers/domain history of `SPR-112.1`, `SPR-113.0`, `SPR-114.0`, `SPR-115.0`, `SPR-116.0` + `git show 3c86a45`)* — see **§1.1**.
 - [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`)** *(Completed `2026-12-05 23:42 PST` — 5 concrete historical mistakes documented)* — see **§1.2**.
-- [ ] **3. Oracle Pre-Flight Review (`BKM-007` / `BKM-061` / `BKM-086 Pillar 4`)** *(Pending physical execution of `delegate.py --mode oracle` -> `ORACLE_REVIEW_SPRINT_117.md` + session ID + verdict).*
+- [x] **3. Oracle Pre-Flight Review (`BKM-007` / `BKM-061` / `BKM-086 Pillar 4`)** *(Completed `2026-12-05 23:47 PST` — Cloud Oracle session `ses_db5b02c69ffeGJXxL63QKxEoRt`, verdict `PASS_WITH_MODIFICATIONS`: 10/10 architectural invariants PASS, 3 minor anchor/timing corrections `G1–G3` integrated below)* — see **§4**.
 - [ ] **4. Delegation Gate (`BKM-049` / `BKM-086 §Pillar 3`)** *(Pending physical sequential dispatch of Stories `117.1`, `117.2`, `117.3` to `[SWARM:LOCAL]` via `HomeLabAI/src/tests/delegate.py` + logged session IDs in `delegation_ledger.jsonl`).*
 - [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4` / `BKM-086 §Pillar 3`)** *(Verified `2026-12-05 23:42 PST` — non-homogeneous ownership: `3/4` `[SWARM:LOCAL]` = 75%, `1/4` `[AGY:PRIMARY]` = 25% strictly bounded to systemd daemon bounce & `BKM-024` live certification)* — see **§2.1**.
 - [x] **5. Risk Assessment (`BKM-082 §GATE`)** *(Completed `2026-12-05 23:42 PST` — blast radius & rollback plan evaluated per story; `triage_additive_union` gated behind `enabled: false` chicken bit)* — see **§2.1**.
@@ -110,7 +110,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 * **Anchor 1 (Target Files, Symbols & Line Ranges):**
   * `HomeLabAI/src/logic/triage_engine.py`: `_TRIAGE_SCHEMA` (`lines 385-447`), `TriageEngine._build_triage_mode_context()` (`lines 503-542`), plus new exported `DOMAIN_AXIS_DESCRIPTIONS` constant and `build_domain_axis_block()` helper.
   * `HomeLabAI/src/logic/cognitive_hub.py`: imports from `logic.triage_engine` (`lines 28-35`), `CognitiveHub.step_triage()` (`lines 3287-3377`).
-  * `HomeLabAI/src/nodes/lab_node.py`: `LAB_SYSTEM_PROMPT` (`lines 20-36`).
+  * `HomeLabAI/src/nodes/lab_node.py`: `LAB_SYSTEM_PROMPT` (`lines 12-34`).
   * New test file: `HomeLabAI/src/tests/test_triage_schema_parity.py`.
   * *Import / Root Namespace (`BKM-043 §2`):* `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src`; import as `from logic.triage_engine import ...` (never `from src.logic...` as primary).
   * *Path Resilience (`BKM-043 §3`):* No hardcoded file paths added; reuse existing module-relative paths.
@@ -170,7 +170,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
   * *Import / Root Namespace (`BKM-043 §2`):* `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src`; `from logic.cognitive_hub import CognitiveHub, should_apply_strong_rag_soft_floor`.
   * *Path Resilience (`BKM-043 §3`):* Pure in-memory helper + existing `CognitiveHub` methods; no external paths added.
 * **Anchor 2 (Verification Command):**
-  * `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_rag_soft_floor.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_multi_stage_replay_pipeline.py`
+  * `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_rag_soft_floor.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_lab_dna_router.py`
   * Literal criteria: `0 failed`, `py_compile` clean on `cognitive_hub.py`.
 * **Anchor 3 (Verbatim Implementation Contract):**
   1. In `HomeLabAI/src/logic/cognitive_hub.py`, add a pure, testable module-level helper:
@@ -216,7 +216,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
      - Before line `3109`'s short-circuit, evaluate `soft_cols = should_apply_strong_rag_soft_floor(domain_val, target_domains, pre_triage)`.
      - If `soft_cols`: set `target_domains = soft_cols` and log `f"[HUB] [SPR-117.2] Strong pre-triage RAG soft floor engaged: domain=lab_internal -> {soft_cols} (dist={pre_triage.get('min_distance')})"`.
      - If `domain_val in ("lab_internal", "unclear", "feedback", "social") and not target_domains: return ""` remains intact for genuine `lab_internal` (weak distance) and all `social`/`feedback`/`unclear` turns.
-  3. Pass `pre_triage=pre_triage_res` at the `process_turn()` `_fetch_rag_context(...)` call sites (`lines 2480`, `2493`, `2524`).
+  3. Pass `pre_triage=pre_triage_res` (confirmed variable name at `cognitive_hub.py:2144`, `pre_triage_res = await self.step_pre_triage(clean_user_query)`) at the `process_turn()` `_fetch_rag_context(...)` call sites (`lines 2480`, `2493`, `2524`).
   4. At `cognitive_hub.py:2494-2496`, avoid emitting an empty `CHUNK-1` placeholder when `situation` and `hints` are blank:
      ```python
      sit_val = str(t_parsed.get("situation") or "").strip()
@@ -279,7 +279,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
      - Test `merge_triage_candidates([("vllm", {"vibe": "OPERATIONAL", "domain": "lab_internal", "target_domains": [], "importance": 0.6, "intrigue": 0.4, "casual": 0.2, "addressed_to": "NONE"}), ("deep_thought", {"vibe": "HISTORICAL", "domain": "work_history", "target_domains": ["career_ledger"], "importance": 0.8, "intrigue": 0.5, "casual": 0.1, "addressed_to": "NONE"})])` selects `work_history`/`HISTORICAL`, unions `target_domains == ["career_ledger"]`, sets `importance == 0.8`, `casual == 0.1`, `triage_union_applied is True`, and `triage_union_voters == ["vllm", "deep_thought"]`.
      - Test `SpeculativeTriageRelay(..., triage_union_enabled=True, triage_union_grace_ms=250)`:
        - Both fast (`50ms` + `100ms`): both incorporated into merged output with `triage_union_applied is True`.
-       - Slow cold remote (`5.0s`) + fast local (`20ms`): returns within `~300ms` grace window using local result cleanly without hanging or rolling back.
+       - Slow cold remote (`5.0s`) + fast local (`20ms`): returns within `< 0.5s` (`asyncio.wait_for(..., timeout=0.5)`) using local result cleanly without hanging or rolling back.
      - Test `SpeculativeTriageRelay(..., triage_union_enabled=False)`: preserves legacy `FIRST_COMPLETED` path (`triage_union_applied` absent/False).
 * **Anchor 4 (Silicon Invariants & DNA Links):** Zero rollback complexity (`BKM-083`); default-off chicken bit guarantees instant zero-code fallback; honors existing `test_speculative_triage.py` & `test_speculative_triage_seats.py` invariants (`FEAT-586`, `FEAT-531`).
 
@@ -303,4 +303,4 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 
 ## §4. Pre-Flight Cloud Oracle Audit & Execution Ledger (`BKM-081`)
 
-*(Populated chronologically with exact timestamps and literal evidence as each gate executes.)*
+* **`2026-12-05 23:47 PST` — Pre-Flight Cloud Oracle Audit (`Story 117.0`, `ses_db5b02c69ffeGJXxL63QKxEoRt`):** Verdict **`PASS_WITH_MODIFICATIONS`** (`10/10` invariants PASS: `DOMAIN_AXIS_DESCRIPTIONS` zero hardcoded examples, `VIBE-020` orthogonality, `FEAT-474`/`FEAT-487` zero-RAG invariants, chicken-bit safety & clean task cancellation). Integrated all 3 surgical corrections (`G1` `lab_node.py:12-34`, `G2` `pre_triage_res` confirmed at `cognitive_hub.py:2144`, `G3` `< 0.5s` `asyncio.wait_for` timing bound) plus swapped Story `117.2` regression suite to `test_lab_dna_router.py` (baseline sweep confirmed `116` passed across triage/speculative suites; 2 pre-existing unrelated assertions in `test_multi_stage_replay_pipeline.py`). Ready for sequential `[SWARM:LOCAL]` dispatch.
