@@ -362,3 +362,112 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
   * **Story `117.1` Attempt 1 (`ses_db5ad2f36ffewzt7pdZeQ1bIIp` / child `ses_db5aa36e9ffe7v8zuvnqZrASsC`, `1800s` timeout):** Over-assigned to local despite spanning **4 files** including 4,709-line `cognitive_hub.py`. An unused dead `triage_schema` at `cognitive_hub.py:2075` trapped `Sisyphus-Junior` above the live `step_triage()` schema at line `3292`, triggering a `Tess-4.5` repetition loop (`"career_archive"` x30+) plus an unescaped-quote syntax bug in `triage_engine.py`. Re-aligning `117.1` (and `117.3`) to honest `BKM-049 §3.5` `[SWARM:CLOUD]` tiers resolved both first-shot.
 * **Key Takeaway:** Honest `BKM-049 §3.5` tiering (`<=2` files / surgical logic → `[SWARM:LOCAL]`; `>=3` files or large monoliths / async concurrency → `[SWARM:CLOUD]`) gave us **100% first-shot success across every honestly tiered story** (`2/2` Local, `2/2` Cloud, `2/2` Oracle).
 * **Zero-Preemptive-Checkbox Audit:** Every checklist item (`1–7`, `4.1`) and story (`117.1`–`117.5`) remained `[ ]` until physical completion and carries an exact PST timestamp + literal evidence (commit hash, session ID, test output).
+
+
+---
+
+## 🔄 PHASE 2: Apple M5 Air `Tess-4.5` Minimal-Effort Integration, 7-Domain `lab_internal` Consolidation & `BKM-015` Purity (`SPR-117.0 Phase 2`)
+
+**Date Opened:** December 6, 2026 (`15:03 PST`)  
+**Status:** ✅ CERTIFIED (`2026-12-06 15:21 PST`)  
+**Execution Mode:** `[AGY:PRIMARY]` Direct Fix — Explicit Human Operator Waiver (`2026-12-06 15:01 PST`: *"-- no delegation, just fixing with AGY"*; logged via `delegate.py --log-agy` per `BKM-049 §9`).  
+**Pre-Phase 2 Live Baseline (`HomeLabAI` `8b7756e`):** Dead duplicate `triage_schema` at `cognitive_hub.py:2075–2141` removed; `triage_additive_union.enabled` flipped to `true` (`grace_window_ms: 600`) so the chicken bit acts as a true bail-out switch.
+
+### §6. Phase 2 Narrative & Forensic Rationale (`BKM-081` / `BKM-030 §3`)
+Enabling the `triage_additive_union` chicken bit live (`8b7756e`) and running real telemetry sweeps on `Apple M5 Air :8002` (`Tess-4.5-26B-A3B-oQ3e`, `oMLX v0.8.5`, `affine8`, `drafter: dflash2`, `enable_thinking: true`) exposed three coupled architectural gaps:
+
+1. **Apple M5 Air `Tess-4.5` Parameter Mismatch (`0/6` Live Triage Votes):**
+   - Live 10-case telemetry characterization against `192.168.1.46:8002` confirmed cached TTFT of **`50–110ms`** and sustained decode of **`30.7–35.7 tok/s`**.
+   - `oMLX v0.8.5` binds `enable_thinking: true` globally in `~/.omlx/model_settings.json` (`switch_mode.sh:333`). Legacy client flags (`enable_thinking: false`, `chat_template_kwargs.enable_thinking: false`, `think: false`) were all ignored — under strict `json_schema` with default effort, `Tess-4.5` burned `126/128`, `254/256`, `510/512`, and `765/768` tokens in `reasoning_content` with `VALID_JSON = False`.
+   - Confirming `M5-Local-oMLX/TESS45_UPGRADE_PLAN.md` Tier 4, **`reasoning_effort: "minimal"`** is the true per-request lever: live double-check with `json_schema` + `temperature=0.25` + `top_p=0.95` + `repetition_penalty=1.0` + `compress=False` reduced reasoning to **`130` tokens** (`261` total, `9.3s`, `VALID_JSON = True`, `HISTORICAL` / `work_history` on Turn 174) vs `238` reasoning tokens (`365` total, `12.9s`) under `reasoning_effort: "low"`.
+   - Meanwhile, `HomeLabAI/src/nodes/loader.py:925` still sent `"reasoning_effort": "low"` + `repetition_penalty: 1.1` + stale fallback `"TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp"`, and `cognitive_hub.py:1246` (`_dispatch_kender_triage`) capped M5 Air triage at `max_tokens: 128` — guaranteeing 0% valid triage output from Air.
+   - `M5-Local-oMLX/control_api.py` (`:8002`) also lacked per-request `reasoning_effort` alias normalization (`think=False` / `enable_thinking=False` / `reasoning_effort="none"` → `"minimal"`), `preserve_thinking` REST exposure on `/thinking`, Headroom compression bypass for structured `response_format`, and live last-call telemetry metrics on `/status` & `/metrics`.
+
+2. **Domain Simplification — Merge `exp_tlm`, `exp_bkm`, `exp_for` into `lab_internal` (7 Clean, Positive Domains):**
+   - Having `10` domains + `5` legacy enum aliases (`dna`, `forensics`, `acme_lab_history`, `lab_history`, `unknown`) caused live `:8088` hesitation between `exp_tlm` and `lab_internal` on *"is the foyer daemon healthy right now?"*.
+   - Under `VIBE-020` orthogonality, `vibe` already separates stance (`OPERATIONAL` telemetry/status vs `FORENSIC` crashes vs `META` architecture/protocols vs `TECHNICAL` deep-dives). Collapsing `exp_tlm`, `exp_bkm`, and `exp_for` into **`lab_internal`** yields **7 crisp, positively framed, non-overlapping domains** (`social`, `unclear`, `dream_stream`, `work_history`, `lab_internal`, `feedback`, `standard`) that trust LLM semantics without cryptic internal prefixes or Turn-174 phrasing echoes.
+
+3. **`BKM-015` Main-Flow Purity (Keywords for Post-Checks Only, Never Main Flows):**
+   - Auditing Sprint 117.0 and `triage_engine.py` caught active `BKM-015` drift:
+     - `_META_KEYWORDS` / `is_meta_lexicon()` in `triage_engine.py:195–231` forcibly overrode LLM triage to `("META", "lab_internal")` inside `classify_vibe_and_domain()` (`line 342`).
+     - `_GREETING_SHORT_CIRCUIT` / `_GREETING_RE` (`triage_engine.py:478–500`) sat un-tagged in runtime code.
+     - `cognitive_hub.py`'s rigid `lab_internal` zero-RAG short-circuit forced Story `117.2` to patch around it with a hardcoded 8-collection `STRONG_RAG_ARCHIVE_COLLECTIONS` allowlist. Removing `lab_internal` from the zero-RAG trap (keeping zero-RAG strictly for `social`/`feedback`/`unclear`) lets LLM-selected `target_domains` + `pre_triage` semantic evidence flow cleanly into Brain Gatekeeper (`Stage 1`) without hardcoded allowlists.
+     - Prompt micro-steering (`distance < 0.50`, hardcoded collection examples in `step_triage()`) replaced with concise, positive guidance trusting LLM reasoning.
+
+---
+
+### §7. Phase 2 Stories (Monotonic IDs `117.6`–`117.9` — `[AGY:PRIMARY]` per Operator Waiver)
+
+#### Story 117.6: Apple M5 Air REST API Alignment (`control_api.py`) & Live Lab `reasoning_effort="minimal"` Integration
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 15:09 PST`, `M5-Local-oMLX` `2504d3f`, `HomeLabAI` `b4432b6`, `py_compile` clean, `14 passed` in `14.14s` across `test_m5_air_telemetry.py` 9/9 + live `test_mlx_judge_node.py` 5/5)
+* **DNA / Feature Tag:** `[LAB-010]` / `[FEAT-680]` / `[FEAT-582]` / `[BKM-088]`
+* **Assigned Owner:** `[AGY:PRIMARY]` (explicit human waiver)
+* **Targets:** `/home/jallred/M5-Local-oMLX/control_api.py`, `HomeLabAI/src/nodes/loader.py`, `HomeLabAI/src/logic/cognitive_hub.py`, `HomeLabAI/src/nodes/mlx_judge_node.py`, `HomeLabAI/src/tests/test_m5_air_telemetry.py` (new).
+* **Contract:**
+  1. `M5-Local-oMLX/control_api.py`: normalize thinking-suppression aliases (`think=False`/`enable_thinking=False`/`reasoning_effort="none"` → `"minimal"`), expose `preserve_thinking` on `POST /thinking`, bypass `headroom.compress()` when `response_format` is set, track & expose last-call telemetry (`ttft_ms`, `gen_tok_s`, `reasoning_tokens`, `completion_tokens`, `reasoning_ratio`, `default_reasoning_effort`) on `GET /status` and `GET /metrics`, and replace stale Bonsai-2 fallback string with `Tess-4.5-26B-A3B-oQ3e`.
+  2. `HomeLabAI/src/nodes/loader.py`: replace stale `TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp` probe fallback (`line 541`) with `"default"`; for `OMLX` calls, send `reasoning_effort="minimal"` (configurable via `think()`), `compress=False` when `response_format` is set, and `repetition_penalty=1.0` (`TESS45_UPGRADE_PLAN.md` Tier 4 safe default).
+  3. `HomeLabAI/src/logic/cognitive_hub.py`: in `_dispatch_kender_triage()` (`line 1246`), raise `max_tokens: 128 → 512`, `temperature: 0.25`, `repetition_penalty: 1.0`, `reasoning_effort: "minimal"`.
+  4. `HomeLabAI/src/nodes/mlx_judge_node.py`: include `reasoning_effort="minimal"` and `compress=False` alongside `max_tokens=1536`.
+  5. `HomeLabAI/src/tests/test_m5_air_telemetry.py`: unit-test `control_api` normalization/skip-compress/telemetry & `loader.py` `OMLX` minimal-effort payload.
+* **Verification:** `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_m5_air_telemetry.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_mlx_judge_node.py`
+
+#### Story 117.7: 7-Domain Pure-Positive `lab_internal` Consolidation (`exp_*` Merge)
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 15:10 PST`, `HomeLabAI` `d174048`, `py_compile` + `json.load` clean, `166 passed` in `1.54s` across `test_triage_schema_parity.py`, `test_triage_engine.py`, `test_feedback_semantic_triage.py`, `test_triage_policy_loader.py`, `test_career_compass_bedrock.py`)
+* **DNA / Feature Tag:** `[VIBE-020]` / `[FEAT-469]` / `[FEAT-478]` / `[BKM-089]`
+* **Assigned Owner:** `[AGY:PRIMARY]` (explicit human waiver)
+* **Targets:** `HomeLabAI/src/logic/triage_engine.py`, `HomeLabAI/src/logic/cognitive_hub.py`, `HomeLabAI/src/nodes/lab_node.py`, `HomeLabAI/config/triage_policy.json`, `HomeLabAI/src/tests/test_triage_schema_parity.py`.
+* **Contract:**
+  1. Replace `DOMAIN_AXIS_DESCRIPTIONS` with the approved 7 pure-positive, zero-example descriptions (`social`, `unclear`, `dream_stream`, `work_history`, `lab_internal`, `feedback`, `standard`).
+  2. Tighten `_TRIAGE_SCHEMA` and `cognitive_hub.py:step_triage()` `domain` enums to those 7 canonical domains (retaining backward-compatible read aliases in downstream routers/maps only, never in LLM choices).
+  3. Sync `_DOMAIN_INTENT_MAP`, `triage_policy.json` default domains, and `cognitive_hub.py` live telemetry checks (`vibe == "OPERATIONAL"` + `domain == "lab_internal"`).
+  4. Simplify `step_triage()` `SUBJECT FOCUS` and `VECTOR SIGNAL` prompts to concise, positive guidance without hardcoded numeric thresholds (`< 0.50`) or hardcoded collection example lists.
+* **Verification:** `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_triage_schema_parity.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_triage_engine.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_feedback_semantic_triage.py`
+
+#### Story 117.8: `BKM-015` Main-Flow Purity Cleanup (Retire Ghost Keywords & Hardcoded Soft-Floor Patchwork)
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 15:13 PST`, `HomeLabAI` `eb2441c`, `py_compile` clean, `153 passed` in `11.02s` across `test_triage_engine.py`, `test_rag_soft_floor.py`, `test_lab_dna_router.py`, `test_feedback_semantic_triage.py`, `test_sprint61_integration.py`, `test_par_eval_scoring.py`)
+* **DNA / Feature Tag:** `[BKM-015]` / `[FEAT-540]` / `[VIBE-020]`
+* **Assigned Owner:** `[AGY:PRIMARY]` (explicit human waiver)
+* **Targets:** `HomeLabAI/src/logic/triage_engine.py`, `HomeLabAI/src/logic/cognitive_hub.py`, `HomeLabAI/src/tests/test_triage_engine.py`, `HomeLabAI/src/tests/test_rag_soft_floor.py`.
+* **Contract:**
+  1. Remove `is_meta_lexicon(query)` keyword override from `classify_vibe_and_domain()` (`triage_engine.py:342`) so the main flow trusts the LLM's semantic `vibe`/`domain` (retaining `is_meta_lexicon` strictly as a deprecated diagnostic post-check helper).
+  2. Tag/quarantine legacy `_GREETING_RE` out of main runtime flow (unused in `evaluate_turn`, kept only for legacy post-check test import compatibility).
+  3. Remove `lab_internal` from the hard zero-RAG short-circuit in `CognitiveHub._fetch_rag_context()` (`if domain_val in ("unclear", "feedback", "social") and not target_domains: return ""`) and retire the static 8-collection `STRONG_RAG_ARCHIVE_COLLECTIONS` allowlist patch — allowing `lab_internal` turns to flow naturally to Archive RAG + Brain Gatekeeper (`Stage 1`) while preserving strict zero-RAG on `social`/`feedback`/`unclear`.
+* **Verification:** `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_triage_engine.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_rag_soft_floor.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_lab_dna_router.py`
+
+#### Story 117.9: Live `BKM-024` Silicon Certification, Live 2-Voter Union Verification & Phase 2 Closeout
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 15:21 PST`, `lab-attendant.service` `OPERATIONAL` on `HomeLabAI` `eb2441c`, `264 passed, 0 failed` in `51.37s` across 14 Sprint 117 test suites, **5/5 unanimous** live 7-domain triage on `:8088` + `M5 Air :8002`, live 2-voter `triage_additive_union` convergence verified `voters=['vllm', 'deep_thought']`, live watchdog `9/10` with M5 Judge **`0.78 >= 0.70`** / `4/5` / `Slop: False` — sole discrepancy pre-existing `wire_truth` `delta=True` canary, Stories `117.6–117.9` logged in `delegation_ledger.jsonl`)
+* **DNA / Feature Tag:** `[BKM-024]` / `[BKM-007]` / `[BKM-081]` / `[INS-047]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Restart `lab-attendant.service`, verify live `OPERATIONAL` boot on new `HomeLabAI` HEAD, certify 7-domain live triage on both `:8088` and `M5 Air :8002` (`reasoning_effort="minimal"`), capture live **2-voter `triage_additive_union`** (`voters=['vllm', 'deep_thought']`), run `standalone_accountability_watchdog.py --json`, log AGY stories via `delegate.py --log-agy`, and append Phase 2 Sprint Log. **Law 0 (`DONT PUSH`): ZERO `git push` commands.**
+
+---
+
+### §8. Phase 2 Execution Log, Live Silicon Evidence & Closeout Summary (`BKM-081` / `BKM-024`)
+
+#### §8.1 Phase 2 Delivered Commits (Local Only — Zero Pushes per `Law 0`)
+| Repo | Commit | Story | Owner | Summary & Verification |
+| :--- | :---: | :---: | :---: | :--- |
+| `M5-Local-oMLX` | `2504d3f` | `117.6` | `[AGY:PRIMARY]` | `control_api.py`: `normalize_chat_payload()` (`think=False`/`enable_thinking=False`/`reasoning_effort="none"` & structured `response_format` → `"minimal"`), `should_skip_headroom_compress()` bypass for `response_format`, `preserve_thinking` on `POST /thinking`, `GET /metrics` + `last_telemetry` on `/status`, stale Bonsai-2 fallback updated to `Tess-4.5-26B-A3B-oQ3e`. *(Note: SSH to Air `192.168.1.46` had no key on this host; committed locally for pull/kickstart on Air.)* |
+| `HomeLabAI` | `b4432b6` | `117.6` | `[AGY:PRIMARY]` | `loader.py`, `cognitive_hub.py`, `mlx_judge_node.py`, `test_m5_air_telemetry.py`: live `reasoning_effort="minimal"`, `repetition_penalty=1.0`, `compress=False`, `max_tokens=512` (`_dispatch_kender_triage`), stale probe fallback → `"default"`. (`14 passed` in `14.14s`, incl. live M5 Air + Kender fallback.) |
+| `HomeLabAI` | `d174048` | `117.7` | `[AGY:PRIMARY]` | Merged `exp_tlm`/`exp_bkm`/`exp_for` into **`lab_internal`** across `triage_engine.py`, `cognitive_hub.py`, `traversal_dispatcher.py`, `triage_policy.json`, `test_triage_schema_parity.py`. Tightened LLM `domain` enum to 7 canonical pure-positive domains; removed `distance < 0.50` & hardcoded collection examples from `step_triage()`. (`166 passed` in `1.54s`.) |
+| `HomeLabAI` | `eb2441c` | `117.8` | `[AGY:PRIMARY]` | `BKM-015` main-flow purity: removed `is_meta_lexicon()` keyword override from `classify_vibe_and_domain()` (kept strictly as deprecated post-check helper); tagged `_GREETING_RE` as deprecated post-check; retired hardcoded 8-collection `STRONG_RAG_ARCHIVE_COLLECTIONS` allowlist; removed `lab_internal` from hard zero-RAG short-circuit while preserving strict zero-RAG on `social`/`feedback`/`unclear`. (`153 passed` in `11.02s`.) |
+
+#### §8.2 Live Silicon Certification Results (`2026-12-06 15:15–15:21 PST` on `HomeLabAI` `eb2441c`)
+* **Full Combined Regression Suite (14 files):** **`264 passed, 0 failed`** in `51.37s`.
+* **Daemon Boot Parity:** `lab-attendant.service` restarted cleanly (`state: "OPERATIONAL"`, `engine_vocal: true`, `full_lab_ready: true`, `:8088` `{"status":"ok"}`).
+* **Live 7-Domain Dual-Silicon Battery (`:8088` `MiniCPM5-15B` vs `M5 Air :8002` `Tess-4.5-26B-A3B-oQ3e` with `reasoning_effort="minimal"`):** **5/5 Unanimous Agreement (Air upgraded from `0/6` valid JSON → `5/5` valid JSON!)**
+  | Case | Local `:8088` (`MiniCPM5-15B`) | M5 Air `:8002` (`Tess-4.5` `minimal`) | Agreement |
+  | :--- | :--- | :--- | :---: |
+  | `Turn174_Kayak` | `HISTORICAL` / `work_history` (`4343ms`) | `HISTORICAL` / `work_history` (`7890ms`, `reas=113/218`) | ✅ |
+  | `Live_GPU_Thermal` | `OPERATIONAL` / `lab_internal` (`3063ms`) | `OPERATIONAL` / `lab_internal` (`7613ms`, `reas=78/197`) | ✅ |
+  | `Foyer_Daemon` | `OPERATIONAL` / `lab_internal` (`2543ms`) | `OPERATIONAL` / `lab_internal` (`8667ms`, `reas=158/273`) | ✅ |
+  | `Pure_Greeting` | `CASUAL` / `social`, `td=[]` (`2979ms`) | `CASUAL` / `social`, `td=[]` (`6617ms`, `reas=115/218`) | ✅ |
+  | `Coaching` | `SUPERVISORY` / `feedback`, `td=[]` (`2692ms`) | `SUPERVISORY` / `feedback`, `td=[]` (`4438ms`, `reas=28/135`) | ✅ |
+* **Live 2-Voter `triage_additive_union` Verification:**
+  * Under load when `:8088` truncated JSON (`600ms` grace), `deep_thought` (`M5 Air`) seamlessly saved the turn (`winner=deep_thought`, `HISTORICAL`/`work_history`).
+  * With wider convergence window (`10000ms`), **both live nodes converged** (`union=True`, `voters=['vllm', 'deep_thought']`, `winner=deep_thought`, `HISTORICAL`/`work_history`).
+  * *Latency Calibration Note:* Uncontested `:8088` (`2.5–4.3s`) currently beats uncontested `M5 Air :8002` (`4.4–8.7s`) by `~2–5s`. With `infrastructure.json` `grace_window_ms: 600` (`enabled: true`), Air acts as an instant resilient fallback and participates in 2-voter union whenever timings overlap within `600ms` without adding multi-second wait tax.
+* **Live End-to-End Foyer & Watchdog Probe (`request_id: f175c20d`):**
+  * Live telemetry confirmed **both** `lab` (`VLLM`, `68` tok, `5.15s`) and `thought` (`OMLX`, `model="default"`, `94` tok, `10.05s`) returned valid triage inside Foyer, `OPERATIONAL`+`lab_internal` triggered live GPU telemetry (`34°C`, `~81% VRAM`, `63.8W`), Archive RAG + Brain Gatekeeper cited `WIS-375`, `WIS-297`, `WIS-032` without any hardcoded allowlist, Deep Thought synthesized in `7.59s`, and M5 Judge scored **`4/5` (`0.78 >= 0.70`, `Slop: False`)**.
+  * `standalone_accountability_watchdog.py --json`: **`9/10 PASS`**, sole failure the pre-existing `wire_truth` canary (`bleed=False delta=True ratio=0.1673` — tracked in Dropped Thread A).
+* **Delegation Ledger (`BKM-049 §9`):** Stories `117.6`–`117.9` logged via `delegate.py --log-agy`.
