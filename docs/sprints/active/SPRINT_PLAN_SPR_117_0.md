@@ -17,8 +17,8 @@
 - [x] **1. 5-Sprint Lookback (`BKM-082 §2.1`)** *(Completed `2026-12-05 23:41 PST` — read headers/domain history of `SPR-112.1`, `SPR-113.0`, `SPR-114.0`, `SPR-115.0`, `SPR-116.0` + `git show 3c86a45`)* — see **§1.1**.
 - [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`)** *(Completed `2026-12-05 23:42 PST` — 5 concrete historical mistakes documented)* — see **§1.2**.
 - [x] **3. Oracle Pre-Flight Review (`BKM-007` / `BKM-061` / `BKM-086 Pillar 4`)** *(Completed `2026-12-05 23:47 PST` — Cloud Oracle session `ses_db5b02c69ffeGJXxL63QKxEoRt`, verdict `PASS_WITH_MODIFICATIONS`: 10/10 architectural invariants PASS, 3 minor anchor/timing corrections `G1–G3` integrated below)* — see **§4**.
-- [ ] **4. Delegation Gate (`BKM-049` / `BKM-086 §Pillar 3`)** *(Pending physical sequential dispatch of Stories `117.1`, `117.2`, `117.3` to `[SWARM:LOCAL]` via `HomeLabAI/src/tests/delegate.py` + logged session IDs in `delegation_ledger.jsonl`).*
-- [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4` / `BKM-086 §Pillar 3`)** *(Verified `2026-12-05 23:42 PST` — non-homogeneous ownership: `3/4` `[SWARM:LOCAL]` = 75%, `1/4` `[AGY:PRIMARY]` = 25% strictly bounded to systemd daemon bounce & `BKM-024` live certification)* — see **§2.1**.
+- [ ] **4. Delegation Gate (`BKM-049` / `BKM-086 §Pillar 3`)** *(Pending physical sequential dispatch of Stories `117.1`, `117.2` to `[SWARM:LOCAL]` and `117.3` to `[SWARM:CLOUD]` via `HomeLabAI/src/tests/delegate.py` + logged session IDs in `delegation_ledger.jsonl`).*
+- [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4` / `BKM-086 §Pillar 3`)** *(Verified `2026-12-05 23:42 PST`, re-balanced to honest `BKM-049 §3.5` tiers `2026-12-05 23:57 PST` — non-homogeneous ownership: `2/4` `[SWARM:LOCAL]` = 50%, `1/4` `[SWARM:CLOUD]` = 25%, `1/4` `[AGY:PRIMARY]` = 25% strictly bounded to systemd daemon bounce & `BKM-024` live certification)* — see **§2.1**.
 - [x] **5. Risk Assessment (`BKM-082 §GATE`)** *(Completed `2026-12-05 23:42 PST` — blast radius & rollback plan evaluated per story; `triage_additive_union` gated behind `enabled: false` chicken bit)* — see **§2.1**.
 - [x] **6. BKM Invariant & Anti-Bypass Audit (`BKM-086 §1.2`)** *(Completed `2026-12-05 23:42 PST` — zero waivers carried over from `SPR-116.0`; `BKM-015` zero-regex / zero-example pure conceptual domain descriptions enforced; clean Git working trees verified across `HomeLabAI` & `Portfolio_Dev`)* — see **§2.2**.
 - [x] **7. Silicon Reachability & Dispatch Port Pre-Check (`BKM-086 §1.1`)** *(Probed live `2026-12-05 23:41 PST` — all 4 endpoints verified ONLINE)* — see table below.
@@ -88,14 +88,14 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 | :--- | :--- | :---: | :--- | :--- |
 | **117.1** | Shared Two-Axis Triage Descriptions, `[VECTOR_MATCH]` Grounding & Schema Parity | `[SWARM:LOCAL]` | `triage_engine.py`, `cognitive_hub.py`, `lab_node.py`, `test_triage_schema_parity.py` | Med (triage prompt/schema); rollback: `git revert` commit |
 | **117.2** | Evidence-Gated Strong-RAG Soft Floor & Empty `CHUNK-1` Elimination | `[SWARM:LOCAL]` | `cognitive_hub.py`, `test_rag_soft_floor.py` | Med (RAG fetch path); rollback: `git revert` commit |
-| **117.3** | Configurable Multi-Node Triage Additive Union Chicken Bit | `[SWARM:LOCAL]` | `infrastructure.json`, `speculative_triage.py`, `test_triage_additive_union.py` | Low (default `enabled: false`); rollback: flip flag `false` or `git revert` |
+| **117.3** | Configurable Multi-Node Triage Additive Union Chicken Bit | `[SWARM:CLOUD]` | `infrastructure.json`, `speculative_triage.py`, `test_triage_additive_union.py` | Low (default `enabled: false`); rollback: flip flag `false` or `git revert` |
 | **117.4** | Live `BKM-024` Silicon Certification, Daemon Bounce, Chicken-Bit A/B & Post-Sprint Oracle | `[AGY:PRIMARY]` | Systemd `lab-attendant.service`, live `:8088`/`:8765`, `SPRINT_PLAN_SPR_117_0.md` | Physical daemon/live cert only (per `BKM-049 §3.5`) |
 
-- **Dependency Order:** `117.1` → `117.2` → `117.3` (each sequentially dispatched via `delegate.py --mode local`, unit-tested, and committed to clean Git HEAD before the next) → `117.4` (live daemon restart, live `:8088` + `:8765` shakedown, watchdog `10/10 PASS`, post-sprint Cloud Oracle).
+- **Dependency Order:** `117.1` (`[SWARM:LOCAL]`) → `117.2` (`[SWARM:LOCAL]`) → `117.3` (`[SWARM:CLOUD]` — async race/grace-window concurrency per `BKM-049 §3.5`) — each sequentially dispatched via `delegate.py`, unit-tested, and committed to clean Git HEAD before the next → `117.4` (`[AGY:PRIMARY]` live daemon restart, live `:8088` + `:8765` shakedown, watchdog `10/10 PASS`, post-sprint Cloud Oracle).
 
 ### §2.2 BKM Invariant & Anti-Bypass Audit (`BKM-086 §1.2`)
 - **Waivers:** Zero waivers active (`SPR-116.0` Phase 2 Cloud waiver expired at Phase 2 closeout).
-- **Local Delegation Mandate (`BKM-049`):** Stories `117.1`, `117.2`, and `117.3` MUST be dispatched via `HomeLabAI/src/tests/delegate.py --mode local --sprint 117 --story 117.X` with up to 3 diagnosed local loops before any Cloud escalation.
+- **Tiered Delegation Mandate (`BKM-049 §3.5`):** Stories `117.1` and `117.2` dispatch via `HomeLabAI/src/tests/delegate.py --mode local --sprint 117 --story 117.X` (up to 3 diagnosed local loops before Cloud escalation); Story `117.3` dispatches directly via `--mode cloud` due to `asyncio.wait` race/grace-window concurrency and cancellation semantics.
 - **Law 0 (`DONT PUSH`):** Zero `git push` commands across all repositories.
 
 ---
@@ -241,7 +241,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 
 ### Story 117.3 — Configurable Multi-Node Triage Additive Union Chicken Bit
 * **Status:** 📋 PLANNED (`[ ]`)
-* **Assigned Owner:** `[SWARM:LOCAL]`
+* **Assigned Owner:** `[SWARM:CLOUD]` (honest `BKM-049 §3.5` tier fit: multi-file `asyncio.wait` grace-window concurrency & cancellation semantics)
 * **DNA / Feature Tag:** `[FEAT-534]` / `[FEAT-586]` / `[VIBE-020]` / `[BKM-083]`
 * **Why It Broke & Root Cause:** `SpeculativeTriageRelay.relay()` (`speculative_triage.py:402-430`) strictly takes `FIRST_COMPLETED` and cancels the slower runner. When multiple warm seats are available (e.g., `M5 Air Tess-4.5` ~0.4s + `Linux Hybrid GPU` ~1–3s + `Windows 4090RTX` ~0.5s), there is no way to ask multiple nodes and additively union their `target_domains` / authority before Stage 1 (Brain). The operator requested this behind an explicit configurable **chicken bit** (`enabled: false` by default) so it can be enabled/tested and flipped off cleanly if undesired.
 * **Anchor 1 (Target Files, Symbols & Line Ranges):**
@@ -303,4 +303,5 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 
 ## §4. Pre-Flight Cloud Oracle Audit & Execution Ledger (`BKM-081`)
 
-* **`2026-12-05 23:47 PST` — Pre-Flight Cloud Oracle Audit (`Story 117.0`, `ses_db5b02c69ffeGJXxL63QKxEoRt`):** Verdict **`PASS_WITH_MODIFICATIONS`** (`10/10` invariants PASS: `DOMAIN_AXIS_DESCRIPTIONS` zero hardcoded examples, `VIBE-020` orthogonality, `FEAT-474`/`FEAT-487` zero-RAG invariants, chicken-bit safety & clean task cancellation). Integrated all 3 surgical corrections (`G1` `lab_node.py:12-34`, `G2` `pre_triage_res` confirmed at `cognitive_hub.py:2144`, `G3` `< 0.5s` `asyncio.wait_for` timing bound) plus swapped Story `117.2` regression suite to `test_lab_dna_router.py` (baseline sweep confirmed `116` passed across triage/speculative suites; 2 pre-existing unrelated assertions in `test_multi_stage_replay_pipeline.py`). Ready for sequential `[SWARM:LOCAL]` dispatch.
+* **`2026-12-05 23:47 PST` — Pre-Flight Cloud Oracle Audit (`Story 117.0`, `ses_db5b02c69ffeGJXxL63QKxEoRt`):** Verdict **`PASS_WITH_MODIFICATIONS`** (`10/10` invariants PASS: `DOMAIN_AXIS_DESCRIPTIONS` zero hardcoded examples, `VIBE-020` orthogonality, `FEAT-474`/`FEAT-487` zero-RAG invariants, chicken-bit safety & clean task cancellation). Integrated all 3 surgical corrections (`G1` `lab_node.py:12-34`, `G2` `pre_triage_res` confirmed at `cognitive_hub.py:2144`, `G3` `< 0.5s` `asyncio.wait_for` timing bound) plus swapped Story `117.2` regression suite to `test_lab_dna_router.py` (baseline sweep confirmed `116` passed across triage/speculative suites; 2 pre-existing unrelated assertions in `test_multi_stage_replay_pipeline.py`).
+* **`2026-12-05 23:57 PST` — Tier Calibration (`BKM-049 §3.5`):** Re-aligned Story `117.3` to `[SWARM:CLOUD]` (async race/grace-window concurrency & task cancellation) while keeping `117.1` (actively modifying `triage_engine.py` & `cognitive_hub.py` on local `ses_db5ad2f36ffewzt7pdZeQ1bIIp`) and `117.2` (single-file guard + test) on `[SWARM:LOCAL]`.
