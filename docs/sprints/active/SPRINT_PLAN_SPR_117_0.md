@@ -1,0 +1,306 @@
+# 🚀 SPRINT 117.0: Triage Two-Axis Unification, Evidence-Gated RAG Soft Floor & Configurable Multi-Node Triage Union
+
+**Sprint ID:** `SPR-117.0`  
+**Date Opened:** December 5, 2026 (`23:42 PST`)  
+**Status:** 🔄 IN PROGRESS (AFK / Paved-Path Execution per `BKM-086`)  
+**Sprint Lead:** `[AGY:PRIMARY]` (L1 Orchestrator — strict `BKM-049` local delegation enforcement)  
+**Tracking Mode:** Single-File In-Tree Append-Only Ledger (`BKM-081`)  
+**Trigger:** Morning accountability watchdog failure (`2026-12-05 06:03:07 PST`, `9/10 DEGRADED — Probe exit 1: empty output`, watchdog masking already fixed in `HomeLabAI` `19c7848`) traced to Turn 174 (`06:00:36 PST`) where local speculative fallback `:8088` (`MiniCPM5-15B`) mis-triaged a Kayak career accountability probe as `domain="lab_internal"` + `target_domains=[]`, tripping a zero-RAG short-circuit and handing Brain Gatekeeper an empty `CHUNK-1` placeholder.
+
+---
+
+## 🛑 Pre-Flight Checklist Gate (`BKM-082 §GATE` / `BKM-086 §1.1`)
+
+> **Zero Preemptive Marking Invariant (Operator Directive — `2026-12-05 23:40 PST`):**  
+> No box may be checked `[x]` until the underlying step has **physically completed** and includes an **exact completion timestamp + literal evidence** (command output, git hash, or `delegation_ledger.jsonl` session ID). Unexecuted steps MUST remain `[ ]`.
+
+- [x] **1. 5-Sprint Lookback (`BKM-082 §2.1`)** *(Completed `2026-12-05 23:41 PST` — read headers/domain history of `SPR-112.1`, `SPR-113.0`, `SPR-114.0`, `SPR-115.0`, `SPR-116.0` + `git show 3c86a45`)* — see **§1.1**.
+- [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`)** *(Completed `2026-12-05 23:42 PST` — 5 concrete historical mistakes documented)* — see **§1.2**.
+- [ ] **3. Oracle Pre-Flight Review (`BKM-007` / `BKM-061` / `BKM-086 Pillar 4`)** *(Pending physical execution of `delegate.py --mode oracle` -> `ORACLE_REVIEW_SPRINT_117.md` + session ID + verdict).*
+- [ ] **4. Delegation Gate (`BKM-049` / `BKM-086 §Pillar 3`)** *(Pending physical sequential dispatch of Stories `117.1`, `117.2`, `117.3` to `[SWARM:LOCAL]` via `HomeLabAI/src/tests/delegate.py` + logged session IDs in `delegation_ledger.jsonl`).*
+- [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4` / `BKM-086 §Pillar 3`)** *(Verified `2026-12-05 23:42 PST` — non-homogeneous ownership: `3/4` `[SWARM:LOCAL]` = 75%, `1/4` `[AGY:PRIMARY]` = 25% strictly bounded to systemd daemon bounce & `BKM-024` live certification)* — see **§2.1**.
+- [x] **5. Risk Assessment (`BKM-082 §GATE`)** *(Completed `2026-12-05 23:42 PST` — blast radius & rollback plan evaluated per story; `triage_additive_union` gated behind `enabled: false` chicken bit)* — see **§2.1**.
+- [x] **6. BKM Invariant & Anti-Bypass Audit (`BKM-086 §1.2`)** *(Completed `2026-12-05 23:42 PST` — zero waivers carried over from `SPR-116.0`; `BKM-015` zero-regex / zero-example pure conceptual domain descriptions enforced; clean Git working trees verified across `HomeLabAI` & `Portfolio_Dev`)* — see **§2.2**.
+- [x] **7. Silicon Reachability & Dispatch Port Pre-Check (`BKM-086 §1.1`)** *(Probed live `2026-12-05 23:41 PST` — all 4 endpoints verified ONLINE)* — see table below.
+
+### Live Silicon Reachability Table (Probed `2026-12-05 23:41 PST`)
+
+| Endpoint | Address | Live Status | Evidence |
+| :--- | :--- | :---: | :--- |
+| **OpenCode Harness** | `127.0.0.1:4097` (`opencode-core.service`) | ✅ ONLINE | `active`, `{"healthy":true,"version":"1.18.34"}` |
+| **Windows 4090RTX (Conductor)** | `192.168.1.26:11434` (Ollama) | ✅ ONLINE | `GET /api/tags` HTTP 200 (`qwen3.8:nothink` + `Qwen3.8-27B`) |
+| **Apple M5 Air (Leaf Worker)** | `192.168.1.46:8002` (Headroom/oMLX) | ✅ ONLINE | `{"healthy":true,"active_model_key":"tess45","base_model":"Tess-4.5-26B-A3B-oQ3e"}` |
+| **Linux Hybrid GPU (Local Foyer)** | `127.0.0.1:8088` (`MiniCPM5-15B`) | ✅ ONLINE | `{"status":"ok"}` (`status.json`: `OPERATIONAL`, `VRAM 80.7%`) |
+
+---
+
+## §1. Sprint Narrative, Forensic Archaeology & Pre-Flight Grounding
+
+### §1.0 Turn 174 Forensic Narrative (`2026-12-05 06:00:36` → `06:03:07 PST`)
+During the `06:00 AM` morning accountability audit (`accountability-watchdog.service`), `probe_round_table_accountability.py` sent:
+> `[ACCOUNTABILITY_PROBE] Cross-Team Workgroup Leadership & Kayak Alignment: Hosted weekly cross-functional workgroup to facilitate Kayak transition conversations, accelerating developer productivity and aligning BA team ownership.`
+
+Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json`, `trace_brain.json`, `round_table_deltas.json` (Turn `174`), and `cognitive_hub.py` isolated a 5-link failure chain:
+1. **Pre-triage vector probe succeeded (`cognitive_hub.py:2144`):** `probe_clara_dna_sync()` returned `[VECTOR_MATCH]: Top match in 'long_term_wisdom' (topic: 'long_term_wisdom', distance: 0.424). Contains Historical Milestones & Executive Lore.`
+2. **Cold-start speculative fallback (`06:00:48`):** `Windows 4090RTX` (`qwen3.8:nothink`) was cold and did not respond until `06:01:26` (27s after the entire turn ended). Speculative triage (`speculative_triage.py:386`) launched `Linux Hybrid GPU` (`:8088`, `MiniCPM5-15B`), which finished in `3.1s` (`06:00:51`) and won `FIRST_COMPLETED`.
+3. **Divergent triage output:**
+   - `Windows 4090RTX` (`trace_thought.json`, `06:01:26` — lost race, accurate): `{"vibe": "HISTORICAL", "domain": "work_history", "target_domains": ["career_ledger"]}`.
+   - `Linux Hybrid GPU` (`trace_lab.json`, `06:00:51` — won race, misclassified): `{"vibe": "OPERATIONAL", "domain": "lab_internal", "target_domains": []}` — ignored `[VECTOR_MATCH]` and anchored on the `[ACCOUNTABILITY_PROBE]` envelope tag because `cognitive_hub.py:3367` gave zero definitions for `domain` values and zero instructions on how to use `[VECTOR_MATCH]`.
+4. **Hard zero-RAG short-circuit (`cognitive_hub.py:3109`):** `if domain_val in ("lab_internal", "unclear", "feedback", "social") and not target_domains: return ""` immediately bypassed ChromaDB despite the strong `0.424` pre-triage match (`pre_triage_res` was discarded after `step_triage()`).
+5. **Empty `CHUNK-1` placeholder (`cognitive_hub.py:2494`):** Built `context = "Triage Situation: \nTriage Hints: "` (keys absent from the JSON schema), wrapped it as `<historical_record>\n[CHUNK-1]:\nTriage Situation: \nTriage Hints:\n\n</historical_record>`, causing Brain to honestly drop `CHUNK-1`, Deep Thought to skip, Pinky to emit a `[ZERO_EVIDENCE]` boundary refusal, and the probe to exit `1` (`sovereign_quorum=False`). *(The watchdog's `"empty output"` masking was already fixed and unit-tested in `HomeLabAI` `19c7848`.)*
+
+### §1.1 5-Sprint Lookback & Historical Domain Intentions (`BKM-082` / `BKM-085`)
+1. **`SPR-112.1` (`VIBE-020` Orthogonal Triage & Additive Hydration):** Codified strict orthogonality between `vibe` (conversational stance) and `domain` (knowledge substrate), abolished `_SUPPRESSED_FOR_LIVE_OPS` negative drop lists in `lab_dna_router.py`, and ensured `work_history` expands across `career_ledger`, `artifact_vault`, `lab_journal`, and `discovery` (preventing L2 abstracts from censoring low-level records).
+2. **`SPR-113.0` (Inter-Node Waterfall & Edge Pop):** Preserved continuous streaming and non-blocking stage handovers; confirmed Brain Gatekeeper (`Stage 1`) is the sole line-by-line evidentiary filter (`KEEP`/`DROP`).
+3. **`SPR-114.0` / `SPR-115.0` (IP Hygiene & Airlock Provenance):** Reinforced Apache 2.0 / clean-room documentation discipline and strict `Law 0` (`DONT PUSH`).
+4. **`SPR-116.0` (Story `116.13` `3c86a45` + Phase 2 `f1842f8`):**
+   - `git show 3c86a45` proved that Story `116.13` added clean, **zero-example, pure conceptual descriptions** for all 10 `domain` values in `triage_engine.py:_build_triage_mode_context()` (`lines 523-533`) — **but left `cognitive_hub.py:step_triage()` and `lab_node.py:LAB_SYSTEM_PROMPT` with a bare comma-separated list of raw domain tokens** AND left `cognitive_hub.py`'s inline `triage_schema` out of sync with `triage_engine._TRIAGE_SCHEMA`!
+   - `Dev_Lab` `f1842f8` (`compress: false`) + `M5-Local-oMLX` `bc43d8a` resolved M5 Air blueprint corruption, enabling 5-for-5 local `Tess-4.5-26B-A3B-oQ3e` delegation passes in Sprint 116 Phase 2.
+5. **Canonical Historical Domain Intentions (Pure Descriptions — Zero Concrete Examples per Operator Directive):**
+   - `social`: Pure greeting or social pleasantry carrying no technical or lab subject matter.
+   - `unclear`: Underspecified or ambiguous subject matter awaiting clarification.
+   - `dream_stream`: Overnight subconscious dream synthesis, recent lab conversations, or standup recaps from operator absence.
+   - `work_history`: Long-term career archive, historical engineering programs, cross-functional workgroup leadership, or dated engineering notes from prior years.
+   - `exp_tlm`: Live hardware telemetry, GPU thermals, power caps, memory utilization, and active performance benchmarks.
+   - `exp_bkm`: Lab best-known methods, operational protocols, architectural standards, and CLaRa DNA guidelines.
+   - `exp_for`: Crash dumps, error traces, kernel panics, timeouts, and failure post-mortems.
+   - `lab_internal`: Active homelab topology, resident daemons, orchestration runtime state, and repository architecture.
+   - `feedback`: Direct behavioral coaching, supervisory critique, or persona/pipeline tuning guidance directed at the lab.
+   - `standard`: General engineering or cross-cutting subject matter spanning multiple knowledge stores.
+
+### §1.2 Pre-Flight Mistakes Avoided Ledger (`BKM-082 §2.4`)
+1. **Mistake 1 (Duplicating a Second Set of Domain Definitions in `cognitive_hub.py`):** Without `git show 3c86a45`, we would have invented new domain prose inside `cognitive_hub.py:step_triage()` instead of sharing the canonical, zero-example `Axis 2 — domain` definitions already established in `triage_engine.py:523-533`.
+2. **Mistake 2 (Embedding Concrete Project Examples in Domain Prompts):** Adding examples like `"Kayak/Montana/PECI"` into domain definitions risks overfitting/example-anchoring (`BKM-015` / operator directive). Pure conceptual descriptions (e.g., *"historical engineering programs, cross-functional workgroup leadership, or dated engineering notes"*) generalize cleanly across all career probes.
+3. **Mistake 3 (Blindly Disabling `lab_internal` Zero-RAG Guard or Overriding `social`/`feedback`):** Stripping `cognitive_hub.py:3109` globally would pollute genuine `lab_internal` status checks, `CASUAL` greetings, and `META/feedback` control-plane intercepts with irrelevant archive chunks. Gating the soft floor strictly to `domain == "lab_internal"` **AND** strong `pre_triage` cosine distance (`< 0.48`) in archive/DNA collections lets Brain Gatekeeper drop false positives while healing mis-triaged career queries.
+4. **Mistake 4 (Enabling Unproven Triage Voting by Default):** Turning on multi-node triage voting unconditionally risks added latency or unexpected behavior if a node behaves poorly. Placing it behind an explicit declarative chicken bit (`triage_additive_union.enabled: false` in `infrastructure.json`) lets us A/B verify cleanly and disable with zero code rollback.
+5. **Mistake 5 (Skipping `BKM-049 §7` Clean Git Checkpoint Between Stories):** Batching commits across sequential `[SWARM:LOCAL]` dispatches trips L2 `Atlas` scope guards (`git diff` sees prior-story changes). Every story will commit atomically to `HomeLabAI` before the next dispatch.
+
+### §1.3 Grounding Gap Audit (`BKM-082 §2.5`)
+- **Zero open gaps.** All 3 architectural levers (`#2` prompt/schema unification, `#1` evidence-gated soft floor, `#3` configurable triage union chicken bit) are grounded in operator directives (`2026-12-05 23:40 PST`), `triage_engine.py` (`3c86a45`), `cognitive_hub.py`, `speculative_triage.py`, and `infrastructure.json`.
+
+---
+
+## §2. Delegation Topology, Risk Assessment & Protocol Compliance
+
+### §2.1 Ownership & Risk Matrix (`BKM-049 §3.5` / `BKM-086 Pillar 3`)
+
+| Story | Title | Assigned Owner | Target Files | Blast Radius & Rollback |
+| :--- | :--- | :---: | :--- | :--- |
+| **117.1** | Shared Two-Axis Triage Descriptions, `[VECTOR_MATCH]` Grounding & Schema Parity | `[SWARM:LOCAL]` | `triage_engine.py`, `cognitive_hub.py`, `lab_node.py`, `test_triage_schema_parity.py` | Med (triage prompt/schema); rollback: `git revert` commit |
+| **117.2** | Evidence-Gated Strong-RAG Soft Floor & Empty `CHUNK-1` Elimination | `[SWARM:LOCAL]` | `cognitive_hub.py`, `test_rag_soft_floor.py` | Med (RAG fetch path); rollback: `git revert` commit |
+| **117.3** | Configurable Multi-Node Triage Additive Union Chicken Bit | `[SWARM:LOCAL]` | `infrastructure.json`, `speculative_triage.py`, `test_triage_additive_union.py` | Low (default `enabled: false`); rollback: flip flag `false` or `git revert` |
+| **117.4** | Live `BKM-024` Silicon Certification, Daemon Bounce, Chicken-Bit A/B & Post-Sprint Oracle | `[AGY:PRIMARY]` | Systemd `lab-attendant.service`, live `:8088`/`:8765`, `SPRINT_PLAN_SPR_117_0.md` | Physical daemon/live cert only (per `BKM-049 §3.5`) |
+
+- **Dependency Order:** `117.1` → `117.2` → `117.3` (each sequentially dispatched via `delegate.py --mode local`, unit-tested, and committed to clean Git HEAD before the next) → `117.4` (live daemon restart, live `:8088` + `:8765` shakedown, watchdog `10/10 PASS`, post-sprint Cloud Oracle).
+
+### §2.2 BKM Invariant & Anti-Bypass Audit (`BKM-086 §1.2`)
+- **Waivers:** Zero waivers active (`SPR-116.0` Phase 2 Cloud waiver expired at Phase 2 closeout).
+- **Local Delegation Mandate (`BKM-049`):** Stories `117.1`, `117.2`, and `117.3` MUST be dispatched via `HomeLabAI/src/tests/delegate.py --mode local --sprint 117 --story 117.X` with up to 3 diagnosed local loops before any Cloud escalation.
+- **Law 0 (`DONT PUSH`):** Zero `git push` commands across all repositories.
+
+---
+
+## §3. Sprint 117.0 Stories (4-Anchor Specifications — `BKM-043` / `BKM-086 Pillar 2`)
+
+### Story 117.1 — Shared Two-Axis Triage Descriptions, `[VECTOR_MATCH]` Positive Grounding & Schema Parity
+* **Status:** 📋 PLANNED (`[ ]`)
+* **Assigned Owner:** `[SWARM:LOCAL]`
+* **DNA / Feature Tag:** `[FEAT-482]` / `[FEAT-540]` / `[VIBE-020]` / `[BKM-015]`
+* **Why It Broke & Root Cause:** Commit `3c86a45` (`SPR-116.13`) updated `triage_engine.py:_build_triage_mode_context()` with clean two-axis descriptions, but left `cognitive_hub.py:step_triage()` (`lines 3292-3377`) and `lab_node.py:LAB_SYSTEM_PROMPT` (`lines 29-31`) with a bare comma-separated list of raw `domain` tokens, omitted `UNCLEAR`/`SOCRATIC` and `unclear`/`exp_bkm`/`exp_for`/`standard` from `cognitive_hub.py`'s constrained JSON schema, omitted `target_domains` from `required`, and provided zero positive instruction linking `[VECTOR_MATCH]` to `domain`/`target_domains`. On Turn 174, `:8088` (`MiniCPM5-15B`) saw `[ACCOUNTABILITY_PROBE]` and defaulted to `domain="lab_internal"`, `target_domains=[]`.
+* **Anchor 1 (Target Files, Symbols & Line Ranges):**
+  * `HomeLabAI/src/logic/triage_engine.py`: `_TRIAGE_SCHEMA` (`lines 385-447`), `TriageEngine._build_triage_mode_context()` (`lines 503-542`), plus new exported `DOMAIN_AXIS_DESCRIPTIONS` constant and `build_domain_axis_block()` helper.
+  * `HomeLabAI/src/logic/cognitive_hub.py`: imports from `logic.triage_engine` (`lines 28-35`), `CognitiveHub.step_triage()` (`lines 3287-3377`).
+  * `HomeLabAI/src/nodes/lab_node.py`: `LAB_SYSTEM_PROMPT` (`lines 20-36`).
+  * New test file: `HomeLabAI/src/tests/test_triage_schema_parity.py`.
+  * *Import / Root Namespace (`BKM-043 §2`):* `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src`; import as `from logic.triage_engine import ...` (never `from src.logic...` as primary).
+  * *Path Resilience (`BKM-043 §3`):* No hardcoded file paths added; reuse existing module-relative paths.
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_triage_schema_parity.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_triage_engine.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_feedback_semantic_triage.py`
+  * Literal criteria: `0 failed`, `py_compile` clean on all 3 modified modules.
+* **Anchor 3 (Verbatim Implementation Contract):**
+  1. In `HomeLabAI/src/logic/triage_engine.py`:
+     - Add module-level `DOMAIN_AXIS_DESCRIPTIONS: dict[str, str]` (pure conceptual descriptions — zero named project/platform examples!):
+       ```python
+       DOMAIN_AXIS_DESCRIPTIONS: dict[str, str] = {
+           "social": "Pure greeting or social pleasantry carrying no lab or technical subject matter.",
+           "unclear": "Underspecified or ambiguous subject matter awaiting clarification.",
+           "dream_stream": "Overnight dream synthesis, recent lab conversations, or standup recaps from operator absence.",
+           "work_history": "Long-term career archive, historical engineering programs, cross-functional workgroup leadership, or dated engineering notes from prior years.",
+           "exp_tlm": "Live hardware telemetry, GPU thermals, power caps, memory utilization, and active performance benchmarks.",
+           "exp_bkm": "Lab best-known methods, operational protocols, architectural standards, and CLaRa DNA guidelines.",
+           "exp_for": "Crash dumps, error traces, kernel panics, timeouts, and failure post-mortems.",
+           "lab_internal": "Active homelab topology, resident daemons, orchestration runtime state, and repository architecture.",
+           "feedback": "Direct behavioral coaching, supervisory critique, or persona/pipeline tuning guidance.",
+           "standard": "General engineering or cross-cutting subject matter spanning multiple knowledge stores.",
+       }
+
+       def build_domain_axis_block(indent: str = "  * ") -> str:
+           return "\n".join(f"{indent}{k}: {v}" for k, v in DOMAIN_AXIS_DESCRIPTIONS.items())
+       ```
+     - Update `TriageEngine._build_triage_mode_context()` (`lines 523-533`) to use `build_domain_axis_block("  * ")` so `triage_engine.py` is the single source of truth.
+     - Add `"target_domains": {"type": "array", "items": {"type": "string"}}` to `_TRIAGE_SCHEMA["json_schema"]["schema"]["properties"]` (keeping `required` backward-compatible in `_TRIAGE_SCHEMA` so existing `test_triage_engine.py` passes cleanly).
+  2. In `HomeLabAI/src/logic/cognitive_hub.py`:
+     - Import `build_domain_axis_block` from `logic.triage_engine` (at `lines 28-35`).
+     - In `step_triage()` (`lines 3292-3377`):
+       - Sync `triage_schema` `vibe` enum to include `"UNCLEAR"` and `"SOCRATIC"` alongside existing values (`TECHNICAL`, `CASUAL`, `HISTORICAL`, `ANALYTICAL`, `OPERATIONAL`, `FORENSIC`, `META`, `WYWO`, `SUPERVISORY`).
+       - Sync `triage_schema` `domain` enum to include all 10 keys of `DOMAIN_AXIS_DESCRIPTIONS` (`social`, `unclear`, `dream_stream`, `work_history`, `exp_tlm`, `exp_bkm`, `exp_for`, `lab_internal`, `feedback`, `standard`) plus backward-compatible aliases (`dna`, `forensics`, `acme_lab_history`, `lab_history`, `unknown`).
+       - Add `"target_domains"` to `triage_schema["json_schema"]["schema"]["required"]`, with description `"List of relevant archive/DNA collection names to search, or [] when no store lookup is needed."`.
+       - Replace the bare comma-separated `domain` line (`line 3367`) in `triage_mode_context` with `build_domain_axis_block("    - ")` (pure conceptual descriptions, zero examples!).
+       - Add two concise positive grounding lines right before `if vector_hint:`:
+         - `"• SUBJECT FOCUS: Classify the core subject matter of the user's message; treat leading bracketed tags as routing metadata rather than the topic.\n"`
+         - `"• VECTOR SIGNAL: When [VECTOR_MATCH] reports a close collection hit (distance < 0.50), treat that collection as strong positive evidence for choosing `domain` and include it in `target_domains`.\n"`
+  3. In `HomeLabAI/src/nodes/lab_node.py`:
+     - Import `build_domain_axis_block` from `logic.triage_engine` (with `try/except ImportError` fallback for `src.logic.triage_engine`) and replace the bare `domain` list in `LAB_SYSTEM_PROMPT` (`line 31`) with `build_domain_axis_block("     - ")`.
+  4. In `HomeLabAI/src/tests/test_triage_schema_parity.py`:
+     - Assert every key in `DOMAIN_AXIS_DESCRIPTIONS` appears in `triage_engine._TRIAGE_SCHEMA` `domain` enum, in `TriageEngine._build_triage_mode_context()`, and in `LAB_SYSTEM_PROMPT`.
+     - Assert zero hardcoded project/platform example names (`Kayak`, `Montana`, `PECI`, `Clearwater`, `Diamond Rapids`) appear in `DOMAIN_AXIS_DESCRIPTIONS.values()`.
+     - Assert `CognitiveHub.step_triage` source/built prompt includes `build_domain_axis_block`, `VECTOR SIGNAL`, `SUBJECT FOCUS`, `UNCLEAR`, `SOCRATIC`, and `"target_domains"` in `required`.
+* **Anchor 4 (Silicon Invariants & DNA Links):** Preserves `VIBE-020` strict orthogonality (zero `vibe -> domain` coupling arrows), `BKM-015` zero-regex semantic triage, and `BKM-082 §2.6` positive context guidance.
+
+---
+
+### Story 117.2 — Evidence-Gated Strong-RAG Soft Floor & Empty `CHUNK-1` Elimination
+* **Status:** 📋 PLANNED (`[ ]`)
+* **Assigned Owner:** `[SWARM:LOCAL]`
+* **DNA / Feature Tag:** `[FEAT-540]` / `[FEAT-437]` / `[VIBE-020]` / `[BKM-083]`
+* **Why It Broke & Root Cause:** `pre_triage_res` (`min_distance=0.424`, `best_collection='long_term_wisdom'`) was discarded after `step_triage()`. In `_fetch_rag_context()` (`cognitive_hub.py:3109`), `domain == "lab_internal"` + `target_domains == []` unconditionally returned `""`. Then `cognitive_hub.py:2494` constructed `"Triage Situation: \nTriage Hints: "` with empty keys and wrapped it as `[CHUNK-1]` for Brain Gatekeeper.
+* **Anchor 1 (Target Files, Symbols & Line Ranges):**
+  * `HomeLabAI/src/logic/cognitive_hub.py`: `_fetch_rag_context()` (`lines 3093-3150`), `_fetch_rag_context` call sites in `process_turn()` (`lines 2480`, `2493`, `2524`), empty `context` assembly (`lines 2494-2496`).
+  * New test file: `HomeLabAI/src/tests/test_rag_soft_floor.py`.
+  * *Import / Root Namespace (`BKM-043 §2`):* `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src`; `from logic.cognitive_hub import CognitiveHub, should_apply_strong_rag_soft_floor`.
+  * *Path Resilience (`BKM-043 §3`):* Pure in-memory helper + existing `CognitiveHub` methods; no external paths added.
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_rag_soft_floor.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_multi_stage_replay_pipeline.py`
+  * Literal criteria: `0 failed`, `py_compile` clean on `cognitive_hub.py`.
+* **Anchor 3 (Verbatim Implementation Contract):**
+  1. In `HomeLabAI/src/logic/cognitive_hub.py`, add a pure, testable module-level helper:
+     ```python
+     STRONG_RAG_SOFT_FLOOR_DISTANCE: float = 0.48
+     STRONG_RAG_ARCHIVE_COLLECTIONS: frozenset[str] = frozenset({
+         "long_term_wisdom",
+         "career_ledger",
+         "artifact_vault",
+         "wisdom_dna",
+         "behavioral_dna",
+         "feature_dna",
+         "lab_journal",
+         "focal_dna",
+     })
+
+     def should_apply_strong_rag_soft_floor(
+         domain_val: str,
+         target_domains: list,
+         pre_triage: dict | None,
+         max_distance: float = STRONG_RAG_SOFT_FLOOR_DISTANCE,
+     ) -> list[str]:
+         """[SPR-117.2 / VIBE-020] Evidence-gated soft floor for mis-triaged lab_internal turns.
+         Returns [best_collection] ONLY when domain is 'lab_internal', target_domains is empty,
+         and pre_triage found a strong semantic hit (< max_distance) in an archive/DNA store.
+         Never overrides 'social', 'feedback', or 'unclear' zero-RAG turns."""
+         if str(domain_val or "").strip().lower() != "lab_internal":
+             return []
+         if target_domains:
+             return []
+         if not isinstance(pre_triage, dict):
+             return []
+         best_col = str(pre_triage.get("best_collection") or "").strip()
+         try:
+             min_dist = float(pre_triage.get("min_distance", 1.0))
+         except (TypeError, ValueError):
+             return []
+         if best_col in STRONG_RAG_ARCHIVE_COLLECTIONS and min_dist < max_distance:
+             return [best_col]
+         return []
+     ```
+  2. Update `CognitiveHub._fetch_rag_context(self, turn, t_parsed, n_results=3, request_id: str = "default", pre_triage: dict | None = None)`:
+     - Before line `3109`'s short-circuit, evaluate `soft_cols = should_apply_strong_rag_soft_floor(domain_val, target_domains, pre_triage)`.
+     - If `soft_cols`: set `target_domains = soft_cols` and log `f"[HUB] [SPR-117.2] Strong pre-triage RAG soft floor engaged: domain=lab_internal -> {soft_cols} (dist={pre_triage.get('min_distance')})"`.
+     - If `domain_val in ("lab_internal", "unclear", "feedback", "social") and not target_domains: return ""` remains intact for genuine `lab_internal` (weak distance) and all `social`/`feedback`/`unclear` turns.
+  3. Pass `pre_triage=pre_triage_res` at the `process_turn()` `_fetch_rag_context(...)` call sites (`lines 2480`, `2493`, `2524`).
+  4. At `cognitive_hub.py:2494-2496`, avoid emitting an empty `CHUNK-1` placeholder when `situation` and `hints` are blank:
+     ```python
+     sit_val = str(t_parsed.get("situation") or "").strip()
+     hint_val = str(t_parsed.get("hints") or "").strip()
+     header_parts = []
+     if sit_val:
+         header_parts.append(f"Triage Situation: {sit_val}")
+     if hint_val:
+         header_parts.append(f"Triage Hints: {hint_val}")
+     context = "\n".join(header_parts)
+     if rag_context:
+         context = f"{context}\n\n[RAG_CONTEXT]:\n{rag_context}" if context else f"[RAG_CONTEXT]:\n{rag_context}"
+     ```
+  5. In `HomeLabAI/src/tests/test_rag_soft_floor.py`:
+     - Test `should_apply_strong_rag_soft_floor("lab_internal", [], {"best_collection": "long_term_wisdom", "min_distance": 0.424}) == ["long_term_wisdom"]`.
+     - Test `should_apply_strong_rag_soft_floor("lab_internal", [], {"best_collection": "long_term_wisdom", "min_distance": 0.65}) == []` (genuine lab status stays zero-RAG).
+     - Test `social`, `feedback`, and `unclear` ALWAYS return `[]` even with `min_distance=0.20`.
+     - Test async `_fetch_rag_context` on a minimal `CognitiveHub` stub (`object.__new__(CognitiveHub)`) invokes `archive` retrieval when soft floor triggers and skips retrieval when `min_distance >= 0.48`.
+* **Anchor 4 (Silicon Invariants & DNA Links):** Brain Gatekeeper (`Stage 1`) remains the sole `KEEP`/`DROP` arbiter (`FEAT-645` / `BKM-083`); `CASUAL` and `META/feedback` zero-RAG invariants (`FEAT-474`, `FEAT-487`) are strictly preserved.
+
+---
+
+### Story 117.3 — Configurable Multi-Node Triage Additive Union Chicken Bit
+* **Status:** 📋 PLANNED (`[ ]`)
+* **Assigned Owner:** `[SWARM:LOCAL]`
+* **DNA / Feature Tag:** `[FEAT-534]` / `[FEAT-586]` / `[VIBE-020]` / `[BKM-083]`
+* **Why It Broke & Root Cause:** `SpeculativeTriageRelay.relay()` (`speculative_triage.py:402-430`) strictly takes `FIRST_COMPLETED` and cancels the slower runner. When multiple warm seats are available (e.g., `M5 Air Tess-4.5` ~0.4s + `Linux Hybrid GPU` ~1–3s + `Windows 4090RTX` ~0.5s), there is no way to ask multiple nodes and additively union their `target_domains` / authority before Stage 1 (Brain). The operator requested this behind an explicit configurable **chicken bit** (`enabled: false` by default) so it can be enabled/tested and flipped off cleanly if undesired.
+* **Anchor 1 (Target Files, Symbols & Line Ranges):**
+  * `HomeLabAI/config/infrastructure.json`: right after `"preferred_triage_engine": "M5_AIR",` (`line 59`).
+  * `HomeLabAI/src/logic/speculative_triage.py`: `_load_engine_seats()` fallback (`line 91`), new `_load_triage_union_config()` + `merge_triage_candidates()` helpers, and `SpeculativeTriageRelay.__init__()` / `relay()` (`lines 258-436`).
+  * New test file: `HomeLabAI/src/tests/test_triage_additive_union.py`.
+  * *Import / Root Namespace (`BKM-043 §2`):* `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src`; `from logic.speculative_triage import SpeculativeTriageRelay, merge_triage_candidates, _load_triage_union_config`.
+  * *Path Resilience (`BKM-043 §3`):* Reuse `_resolve_config_path()` (`Path(__file__).resolve().parent.parent.parent / "config" / "infrastructure.json"`).
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_triage_additive_union.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_speculative_triage.py /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_speculative_triage_seats.py`
+  * Literal criteria: `0 failed`, `py_compile` clean on `speculative_triage.py`, `json.load` valid on `infrastructure.json`.
+* **Anchor 3 (Verbatim Implementation Contract):**
+  1. In `HomeLabAI/config/infrastructure.json` (after line `59`):
+     ```json
+     "triage_additive_union": {
+         "enabled": false,
+         "grace_window_ms": 600
+     },
+     ```
+  2. In `HomeLabAI/src/logic/speculative_triage.py`:
+     - Update stale fallback probe model at `line 91` from `"TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp"` to `"default"`.
+     - Add `_load_triage_union_config() -> dict[str, Any]` reading `triage_additive_union` from `_resolve_config_path()` with safe defaults `{"enabled": False, "grace_window_ms": 600}`.
+     - Add pure helper `merge_triage_candidates(candidates: list[tuple[str, dict[str, Any]]]) -> tuple[dict[str, Any], str]`:
+       - Authority ranking: `deep_thought` (`2`) > `vllm` (`1`) > other (`0`).
+       - Pick highest-authority valid candidate as base (`vibe`, `domain`, `inferred_intent`, `addressed_to`, `quip`, `winner`).
+       - Union `target_domains` across all candidates (preserving order, deduplicated, stripping empty strings).
+       - Combine scalars safely: `importance = max(...)`, `intrigue = max(...)`, `casual = min(...)`.
+       - Stamp `merged["triage_union_applied"] = len(candidates) > 1` and `merged["triage_union_voters"] = [name for name, _ in candidates]`.
+     - In `SpeculativeTriageRelay.__init__()`, accept optional `triage_union_enabled: bool | None = None` and `triage_union_grace_ms: int | None = None` (loading from `_load_triage_union_config()` when `None`).
+     - In `SpeculativeTriageRelay.relay()`:
+       - When `self.triage_union_enabled` is `False` (default chicken bit OFF): execute the **exact existing `W_lead` + `FIRST_COMPLETED` race path unchanged**.
+       - When `self.triage_union_enabled` is `True` (chicken bit ON): launch both `lead_task` and `racer_task` concurrently; await `FIRST_COMPLETED` until at least one valid triage arrives; if the second task is still pending, wait at most `self.triage_union_grace_ms / 1000.0` seconds for it; cancel any still-pending task cleanly (`asyncio.gather(..., return_exceptions=True)`); merge all valid arrived results via `merge_triage_candidates()`, observe EWMA, and return `(self._finalize_payload(merged, winner, t_start), winner)`.
+  3. In `HomeLabAI/src/tests/test_triage_additive_union.py`:
+     - Test `_load_triage_union_config()` reads `infrastructure.json` (`enabled is False`, `grace_window_ms == 600`).
+     - Test `merge_triage_candidates([("vllm", {"vibe": "OPERATIONAL", "domain": "lab_internal", "target_domains": [], "importance": 0.6, "intrigue": 0.4, "casual": 0.2, "addressed_to": "NONE"}), ("deep_thought", {"vibe": "HISTORICAL", "domain": "work_history", "target_domains": ["career_ledger"], "importance": 0.8, "intrigue": 0.5, "casual": 0.1, "addressed_to": "NONE"})])` selects `work_history`/`HISTORICAL`, unions `target_domains == ["career_ledger"]`, sets `importance == 0.8`, `casual == 0.1`, `triage_union_applied is True`, and `triage_union_voters == ["vllm", "deep_thought"]`.
+     - Test `SpeculativeTriageRelay(..., triage_union_enabled=True, triage_union_grace_ms=250)`:
+       - Both fast (`50ms` + `100ms`): both incorporated into merged output with `triage_union_applied is True`.
+       - Slow cold remote (`5.0s`) + fast local (`20ms`): returns within `~300ms` grace window using local result cleanly without hanging or rolling back.
+     - Test `SpeculativeTriageRelay(..., triage_union_enabled=False)`: preserves legacy `FIRST_COMPLETED` path (`triage_union_applied` absent/False).
+* **Anchor 4 (Silicon Invariants & DNA Links):** Zero rollback complexity (`BKM-083`); default-off chicken bit guarantees instant zero-code fallback; honors existing `test_speculative_triage.py` & `test_speculative_triage_seats.py` invariants (`FEAT-586`, `FEAT-531`).
+
+---
+
+### Story 117.4 — Live `BKM-024` Silicon Certification, Daemon Bounce, Chicken-Bit A/B & Post-Sprint Oracle Audit
+* **Status:** 📋 PLANNED (`[ ]`)
+* **Assigned Owner:** `[AGY:PRIMARY]` (physical systemd daemon restart, live silicon probe certification, post-sprint Oracle & Sprint Log closeout per `BKM-049 §3.5`)
+* **DNA / Feature Tag:** `[BKM-024]` / `[BKM-007]` / `[BKM-061]` / `[INS-047]`
+* **Anchor 1 (Targets):** `lab-attendant.service`, live `:8088` (`MiniCPM5-15B`), live `:8002` (`Apple M5 Air`), live `:8765` Foyer, `standalone_accountability_watchdog.py`, `SPRINT_PLAN_SPR_117_0.md`.
+* **Anchor 2 (Verification Commands):**
+  1. `sudo systemctl restart lab-attendant.service` → verify `boot_commit == git rev-parse --short HEAD`, `status.json == OPERATIONAL`, `:8088` healthy.
+  2. Live `:8088` direct triage battery: Turn 174 Kayak `[ACCOUNTABILITY_PROBE]` prompt (`domain == "work_history"`, non-empty `target_domains`), live GPU thermal status (`exp_tlm`), homelab daemon check (`lab_internal`), greeting (`CASUAL`/`social`), and `VIBE-020` orthogonal pair.
+  3. Live `standalone_accountability_watchdog.py --json` → **`10/10 PASS`** (`0` discrepancies, real Round Table probe pass!).
+  4. Chicken-bit live verification: unit + live check of `triage_additive_union` enabled path, confirming `enabled: false` default restored cleanly on disk.
+  5. Post-Sprint Cloud Oracle audit (`delegate.py --mode oracle`) + `build_site.py` + `Portfolio_Dev` Sprint Log append.
+* **Anchor 3 (Negative Constraints):** **Law 0 (`DONT PUSH`):** ZERO `git push` commands.
+* **Anchor 4 (DNA Links):** `BKM-024`, `BKM-007`, `BKM-049`, `BKM-086`, `INS-047`.
+
+---
+
+## §4. Pre-Flight Cloud Oracle Audit & Execution Ledger (`BKM-081`)
+
+*(Populated chronologically with exact timestamps and literal evidence as each gate executes.)*
