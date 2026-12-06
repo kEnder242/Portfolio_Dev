@@ -89,6 +89,7 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 | **117.1** | Shared Two-Axis Triage Descriptions, `[VECTOR_MATCH]` Grounding & Schema Parity | `[SWARM:CLOUD]` | `triage_engine.py`, `cognitive_hub.py`, `lab_node.py`, `test_triage_schema_parity.py` | Med (4 files incl. 4.7k-line monolith; promoted after Attempt 1 local `1800s` timeout); rollback: `git revert` |
 | **117.2** | Evidence-Gated Strong-RAG Soft Floor & Empty `CHUNK-1` Elimination | `[SWARM:LOCAL]` | `cognitive_hub.py`, `test_rag_soft_floor.py` | Med (RAG fetch path); rollback: `git revert` commit |
 | **117.3** | Configurable Multi-Node Triage Additive Union Chicken Bit | `[SWARM:CLOUD]` | `infrastructure.json`, `speculative_triage.py`, `test_triage_additive_union.py` | Low (default `enabled: false`); rollback: flip flag `false` or `git revert` |
+| **117.5** | M5 Judge Active Model (`default`) & Reasoning-Budget `max_tokens` Fix *(Live `BKM-024` Finding)* | `[SWARM:LOCAL]` | `mlx_judge_node.py`, `test_mlx_judge_node.py` | Low (2 files, 4-line surgical fix); rollback: `git revert` commit |
 | **117.4** | Live `BKM-024` Silicon Certification, Daemon Bounce, Chicken-Bit A/B & Post-Sprint Oracle | `[AGY:PRIMARY]` | Systemd `lab-attendant.service`, live `:8088`/`:8765`, `SPRINT_PLAN_SPR_117_0.md` | Physical daemon/live cert only (per `BKM-049 §3.5`) |
 
 - **Dependency Order:** `117.1` (`[SWARM:CLOUD]` — 4 files incl. 4.7k-line `cognitive_hub.py`) → `117.2` (`[SWARM:LOCAL]` — localized 2-file helper + unit test) → `117.3` (`[SWARM:CLOUD]` — async race/grace-window concurrency per `BKM-049 §3.5`) — each sequentially dispatched via `delegate.py`, unit-tested, and committed to clean Git HEAD before the next → `117.4` (`[AGY:PRIMARY]` live daemon restart, live `:8088` + `:8765` shakedown, watchdog `10/10 PASS`, post-sprint Cloud Oracle).
@@ -285,6 +286,31 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 
 ---
 
+### Story 117.5 — M5 Judge Active Model (`default`) & Reasoning-Budget `max_tokens` Fix *(Live `BKM-024` Defect Discovery)*
+* **Status:** 🔄 IN PROGRESS (`[ ]`)
+* **Assigned Owner:** `[SWARM:LOCAL]` (textbook `BKM-049 §3.5` fit: 2 files, surgical 4-line fix)
+* **DNA / Feature Tag:** `[LAB-010]` / `[FEAT-439]` / `[BKM-024]` / `[BKM-062]`
+* **Why It Broke & Root Cause (Discovered Live `2026-12-06 01:22–01:28 PST`):** Live `BKM-024` watchdog certification passed triage, RAG (`behavioral_dna`, 3 hits), Brain (`1096 chars`), and Pinky, yet failed Round Table check with `[LAB-010][M5 JUDGE] status=UNPARSED_REFUSAL score=0.0` (the same silent failure recorded on Dec 5 `02:39` & `06:01`). Direct live probing of `192.168.1.46:8002` exposed two concrete bugs in `HomeLabAI/src/nodes/mlx_judge_node.py`:
+  1. Lines `19` & `82` hardcoded stale model `"TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp"` instead of `"default"` (which maps to active `Tess-4.5-26B-A3B-oQ3e` without model-swap stalls).
+  2. Line `196` capped `"max_tokens": 512`, whereas `Tess-4.5` spends `~376` tokens in `reasoning_content` + `~169` tokens in JSON `content` (`545` completion tokens total) — truncating the JSON mid-stream before `"score"` and `"retort"` were emitted.
+* **Anchor 1 (Target Files, Symbols & Line Ranges):**
+  * `HomeLabAI/src/nodes/mlx_judge_node.py`: `MLX_MODEL` (`line 19`), `MLXAsyncJudge.DEFAULT_CANDIDATES` (`line 82`), `evaluate_256k_context()` system schema (`lines 180-188`) and `max_tokens` (`line 196`).
+  * `HomeLabAI/src/tests/test_mlx_judge_node.py`: append unit test asserting `DEFAULT_CANDIDATES[0]["model"] == "default"` and captured request payload `max_tokens >= 1536`.
+* **Anchor 2 (Verification Command):**
+  * `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_mlx_judge_node.py`
+  * Literal criteria: `0 failed`, `py_compile` clean on `mlx_judge_node.py`.
+* **Anchor 3 (Verbatim Implementation Contract):**
+  1. In `HomeLabAI/src/nodes/mlx_judge_node.py`:
+     - Line `19`: change `MLX_MODEL = os.getenv("MLX_MODEL", "TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp")` to `MLX_MODEL = os.getenv("MLX_MODEL", "default")`.
+     - Line `82`: change `"model": "TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp",` inside `DEFAULT_CANDIDATES[0]` to `"model": "default",`.
+     - Lines `181-187`: reorder the JSON schema fields in the prompt so `"score"` and `"retort"` appear first (before `"prime_prompt_critique"`, `"epistemic_critique"`, `"factual_drift_detected"`), keeping all 5 keys identical.
+     - Line `196`: change `"max_tokens": 512,` to `"max_tokens": 1536,`.
+  2. In `HomeLabAI/src/tests/test_mlx_judge_node.py`:
+     - Add `test_mlx_judge_default_model_and_reasoning_budget(monkeypatch)` verifying `MLXAsyncJudge.DEFAULT_CANDIDATES[0]["model"] == "default"` and mocking `aiohttp.ClientSession` to assert `captured_json["model"] == "default"` and `captured_json["max_tokens"] >= 1536`.
+* **Anchor 4 (Silicon Invariants & DNA Links):** Preserves `BKM-062` anti-green-lie (`UNPARSED_REFUSAL -> 0.0`) and `FEAT-582` multi-seat fallback (`M5_AIR -> KENDER_GATEWAY -> KENDER_RAW`).
+
+---
+
 ### Story 117.4 — Live `BKM-024` Silicon Certification, Daemon Bounce, Chicken-Bit A/B & Post-Sprint Oracle Audit
 * **Status:** 🔄 IN PROGRESS (`[ ]`)
 * **Assigned Owner:** `[AGY:PRIMARY]` (physical systemd daemon restart, live silicon probe certification, post-sprint Oracle & Sprint Log closeout per `BKM-049 §3.5`)
@@ -309,3 +335,4 @@ Forensic correlation across `HomeLabAI/logs/trace_lab.json`, `trace_thought.json
 * **`2026-12-06 00:41 PST` — Story `117.1` Completed (`[SWARM:CLOUD]`, `ses_db59016a5ffeUk5SPyZ2cQ8vEp`, `HomeLabAI` `9dbfd63`):** All 4 files cleanly updated (`triage_engine.py`, `cognitive_hub.py:step_triage()`, `lab_node.py`, `test_triage_schema_parity.py`), `py_compile` clean, `101 passed` in `1.32s`. Committed atomically to clean `HomeLabAI` HEAD before dispatching Story `117.2` to `[SWARM:LOCAL]`.
 * **`2026-12-06 00:59 PST` — Story `117.2` Completed (`[SWARM:LOCAL]`, `ses_db57be7cdffeyV3Hm3cFjQsf9Q`, `HomeLabAI` `0321e5a`):** First-shot local swarm success (`17m`, `Atlas` on `Windows 4090RTX` + `Sisyphus-Junior` on `Apple M5 Air`). `Atlas` independently verified every region of `cognitive_hub.py` and `test_rag_soft_floor.py` (`py_compile` clean, `37 passed` in `0.17s`), transparently flagged one `clara_dna_safe_patch` `\n`-escaping quirk on the `header_parts` line, and emitted `[LIVE_GATE_PENDING]`. Committed atomically to clean `HomeLabAI` HEAD before dispatching Story `117.3` to `[SWARM:CLOUD]`.
 * **`2026-12-06 01:13 PST` — Story `117.3` Completed (`[SWARM:CLOUD]`, `ses_db56b50eeffevo9nzpSrHfOu2O`, `HomeLabAI` `ac598e2`):** Clean first-shot Cloud execution (`750.8s`). Added `"triage_additive_union": {"enabled": false, "grace_window_ms": 600}` to `infrastructure.json`, refreshed stale fallback model to `"default"`, implemented `_load_triage_union_config()`, `merge_triage_candidates()`, and bounded-grace concurrent union in `speculative_triage.py`, plus 13 unit/async tests (`24 passed` in `23.19s`). Pre-Flight Checklist Item `4` physically checked `[x]` with full `delegation_ledger.jsonl` evidence. Advancing to Story `117.4` (`BKM-024` Live Silicon Certification).
+* **`2026-12-06 01:28 PST` — Live `BKM-024` Certification Finding (Story `117.5` Opened for `[SWARM:LOCAL]`):** Restarted `lab-attendant.service` (`OPERATIONAL` on `ac598e2`). Live `:8088` (`MiniCPM5-15B`) 5-case triage battery passed **5/5** (`Turn174_Kayak → HISTORICAL/work_history`, `Live_GPU_Thermal → OPERATIONAL/exp_tlm`, `Lab_Daemon → OPERATIONAL/lab_internal`, `Pure_Greeting → CASUAL/social`, `VIBE020_Orthogonal → CASUAL/lab_internal`). Live `standalone_accountability_watchdog.py --json` hit `9/10` (`DEGRADED`): triage, RAG (`behavioral_dna`, 3 hits), Brain (`1096 chars`), and Pinky all passed, but `[LAB-010][M5 JUDGE]` returned `UNPARSED_REFUSAL` (`score=0.0`) because `mlx_judge_node.py` hardcoded stale model `TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp` AND `max_tokens: 512` (whereas `Tess-4.5` needed `545` completion tokens: `376` reasoning + `169` JSON). Direct live verification with `model="default"` + `max_tokens=1536` returned complete JSON (`score=0.82`). Added surgical Story `117.5` (`[SWARM:LOCAL]`) per `BKM-049`.
