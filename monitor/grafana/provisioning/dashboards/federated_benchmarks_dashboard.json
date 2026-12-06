@@ -1178,8 +1178,8 @@
         },
         "xField": "sprint",
         "xTickLabelMaxLength": 8,
-        "xTickLabelRotation": -45,
-        "xTickLabelSpacing": 0
+        "xTickLabelRotation": 0,
+        "xTickLabelSpacing": 50
       },
       "pluginVersion": "12.3.1",
       "targets": [
@@ -1211,6 +1211,20 @@
                 "field": "sprint"
               }
             ]
+          }
+        },
+        {
+          "id": "organize",
+          "options": {
+            "excludeByName": {},
+            "includeByName": {},
+            "indexByName": {
+              "sprint": 0,
+              "Local Silicon": 1,
+              "Cloud & Oracle": 2,
+              "Primary AGY": 3
+            },
+            "renameByName": {}
           }
         }
       ],
