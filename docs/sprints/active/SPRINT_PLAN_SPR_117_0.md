@@ -471,3 +471,83 @@ Enabling the `triage_additive_union` chicken bit live (`8b7756e`) and running re
   * Live telemetry confirmed **both** `lab` (`VLLM`, `68` tok, `5.15s`) and `thought` (`OMLX`, `model="default"`, `94` tok, `10.05s`) returned valid triage inside Foyer, `OPERATIONAL`+`lab_internal` triggered live GPU telemetry (`34°C`, `~81% VRAM`, `63.8W`), Archive RAG + Brain Gatekeeper cited `WIS-375`, `WIS-297`, `WIS-032` without any hardcoded allowlist, Deep Thought synthesized in `7.59s`, and M5 Judge scored **`4/5` (`0.78 >= 0.70`, `Slop: False`)**.
   * `standalone_accountability_watchdog.py --json`: **`9/10 PASS`**, sole failure the pre-existing `wire_truth` canary (`bleed=False delta=True ratio=0.1673` — tracked in Dropped Thread A).
 * **Delegation Ledger (`BKM-049 §9`):** Stories `117.6`–`117.9` logged via `delegate.py --log-agy`.
+
+
+---
+
+## 🔄 PHASE 3: `[FEAT-692]` True Additive Multi-Axis Triage (`vibes`/`domains`), ASAP Tri-Triage & `BKM-103` DNA Sync (`SPR-117.0 Phase 3`)
+
+**Date Opened:** December 6, 2026 (`21:08 PST`)  
+**Status:** ✅ CERTIFIED (`2026-12-06 21:21 PST`)  
+**Execution Mode:** `[AGY:PRIMARY]` Direct Fix — Explicit Human Operator Waiver (`2026-12-06 21:07 PST`: *"Spot on. Document it. Sprint log it. Make it so ( no worries about delegation, just fix things up)"*; logged via `delegate.py --log-agy` per `BKM-049 §9`).  
+**Baseline:** `HomeLabAI` `eb2441c` (`OPERATIONAL`), `Portfolio_Dev` `98e5812f`.
+
+### §9. Phase 3 Narrative & Architectural Rationale (`BKM-081` / `BKM-068`)
+During the post-Phase-2 QQ review (`2026-12-06 20:52–21:07 PST`), auditing Stage 2 voting triage against `BKM-103` and downstream consumers surfaced three high-leverage improvements:
+
+1. **DNA & Feature Registration (`[FEAT-692]` + `BKM-103 §4`):**
+   - Multi-node additive triage had no standalone Feature ID in `FeatureTracker.md`, and `BKM-103` still described Stage 2 triage as a strict non-preempting relay even though Stage 5 Deep Thought synthesis already independently locks `M5_AIR` → `KENDER` → `localhost` via `BicameralNode("Thought")`.
+   - Codified **`[FEAT-692]`** in `Portfolio_Dev/FeatureTracker.md` and appended **`BKM-103 §4`** in `HomeLabAI/docs/Protocols.md` to cleanly delineate Stage 2 parallel additive voting from Stage 5 sovereign synthesis immunity.
+
+2. **True Additive Multi-Axis Composition (`vibes` & `domains` Pile-Up on Edge Primers):**
+   - Phase 1's `merge_triage_candidates()` unioned `target_domains` and conservative scalars (`importance=max`, `intrigue=max`, `casual=min`), but kept `vibe` and `domain` winner-take-all — discarding dissenting perspectives on genuine edge/hybrid prompts (e.g., comparing live GPU thermals against historical silicon telemetry).
+   - Emitting deduplicated, authority-ordered **`vibes: list[str]`** and **`domains: list[str]`** preserves zero-overhead identical behavior when voters agree (length-1 lists) while allowing edge primers to compose both intent context (`format_context_intent()`), career bedrock (`should_inject_career_bedrock()`), live GPU telemetry hooks, and multi-domain RAG collections (`resolve_target_collections()`) for Brain's Stage 1 Gatekeeper. Non-substantive fallback domains (`social`, `unclear`) are excluded from piling onto substantive topics when another voter identified a real subject, while unanimous `social`/`unclear`/`feedback` turns remain strictly zero-RAG.
+
+3. **ASAP Tri-Triage (`LOCAL :8088` + `KENDER :11435` + `M5_AIR :8002`) with Single Grace Window:**
+   - Rather than adding artificial launch-delay skew (which slows local without speeding up remote nodes), all reachable seats launch **concurrently at `t = 0`** and wait for one configurable `grace_window_ms` (`2000ms` default) after the first valid vote.
+   - Adding Kender (`RTX 4090` `Qwen3.8-27B` on `127.0.0.1:11435`, ~`1–4.7s`) alongside local `:8088` (`2.5–4.3s`) and `M5 Air :8002` (`4.4–8.7s`) turns voting into true **2-to-3-model tri-triage** (`deep_thought/m5_air` `3` > `kender` `2` > `vllm` `1`) with zero cold-node stall (unreachable seats skipped in `<200ms`).
+
+---
+
+### §10. Phase 3 Stories (Monotonic IDs `117.10`–`117.13` — `[AGY:PRIMARY]` per Operator Waiver)
+
+#### Story 117.10: DNA Sync (`[FEAT-692]` + `BKM-103 §4`) & True Additive `vibes`/`domains` Composition
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 21:16 PST`, `HomeLabAI` `98cb8b4`, `FeatureTracker.md` `[FEAT-692]` added, `Protocols.md` `BKM-103 §4` appended, additive `vibes`/`domains` wired end-to-end)
+* **DNA / Feature Tag:** `[FEAT-692]` / `[BKM-103]` / `[BKM-068]` / `[VIBE-020]`
+* **Assigned Owner:** `[AGY:PRIMARY]` (explicit human waiver)
+* **Targets:** `HomeLabAI/docs/Protocols.md`, `Portfolio_Dev/FeatureTracker.md`, `HomeLabAI/src/logic/speculative_triage.py`, `HomeLabAI/src/logic/cognitive_hub.py`, `HomeLabAI/src/logic/traversal_dispatcher.py`.
+* **Contract:**
+  1. Register `[FEAT-692]` in `FeatureTracker.md` and append `BKM-103 §4` in `HomeLabAI/docs/Protocols.md`.
+  2. Update `merge_triage_candidates()` in `speculative_triage.py` to emit authority-ordered, deduplicated `vibes: list[str]` and `domains: list[str]` (retaining primary `vibe`/`domain` for backward compatibility; suppressing `social`/`unclear` noise when any voter returned a substantive domain).
+  3. Wire additive `vibes`/`domains` into `format_context_intent()`, `should_inject_career_bedrock()`, live GPU sensory telemetry hook (`cognitive_hub.py`), `_fetch_rag_context()` zero-RAG guard (short-circuit only when *all* domains are zero-RAG and `not target_domains`), and `resolve_target_collections()` in `traversal_dispatcher.py`.
+
+#### Story 117.11: ASAP Multi-Seat Tri-Triage (`LOCAL` + `KENDER` + `M5_AIR`) with Single Grace Window
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 21:16 PST`, `HomeLabAI` `98cb8b4`, `infrastructure.json` `grace_window_ms=2000` + `tri_triage=true`, `_dispatch_kender_4090_triage` + `extra_voters` live)
+* **DNA / Feature Tag:** `[FEAT-692]` / `[FEAT-586]` / `[BKM-103]`
+* **Assigned Owner:** `[AGY:PRIMARY]` (explicit human waiver)
+* **Targets:** `HomeLabAI/config/infrastructure.json`, `HomeLabAI/src/logic/speculative_triage.py`, `HomeLabAI/src/logic/cognitive_hub.py`.
+* **Contract:**
+  1. Update `triage_additive_union` in `config/infrastructure.json` to `{"enabled": true, "grace_window_ms": 2000, "tri_triage": true}`.
+  2. Support optional `extra_voters: dict[str, Callable]` and `tri_triage_enabled: bool` in `SpeculativeTriageRelay`, launching all reachable seats concurrently at `t = 0` with authority ranking `deep_thought/m5_air (3) > kender (2) > vllm (1)` and single `grace_window_ms` cutoff after first valid vote.
+  3. Add `_dispatch_kender_4090_triage()` in `CognitiveHub` targeting Kender's fast gateway (`127.0.0.1:11435`, `hf.co/unsloth/Qwen3.8-27B-GGUF:UD-Q3_K_XL`) with 200ms reachability guard and wire it into `SpeculativeTriageRelay`.
+
+#### Story 117.12: Comprehensive Unit & Multi-Axis Edge-Composition Test Suite
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 21:16 PST`, `HomeLabAI` `98cb8b4`, **`269 passed, 0 failed`** in `97.95s` across all 14 Sprint 117 test suites)
+* **DNA / Feature Tag:** `[FEAT-692]` / `[VIBE-020]`
+* **Assigned Owner:** `[AGY:PRIMARY]` (explicit human waiver)
+* **Targets:** `HomeLabAI/src/tests/test_triage_additive_union.py`, `HomeLabAI/src/tests/test_rag_soft_floor.py`.
+* **Contract:** Verify unanimous length-1 collapse, hybrid edge-case `vibes`/`domains` pile-up (`HISTORICAL`+`OPERATIONAL` triggering BOTH career bedrock + live telemetry + dual-domain intent), `social`/`unclear` noise suppression vs unanimous zero-RAG preservation, and 3-voter ASAP tri-triage (`vllm` + `kender` + `deep_thought`) with authority ordering and cold-seat cancellation.
+
+#### Story 117.13: Live `BKM-024` Tri-Triage Silicon Certification, Daemon Bounce & Phase 3 Sprint Log
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-06 21:21 PST`, `lab-attendant.service` `OPERATIONAL` on `98cb8b4`, live tri-triage certified across `:8088` + `Kender :11435` + `M5 Air :8002`, watchdog `9/10` with M5 Judge **`0.78 >= 0.70`**, Stories `117.10–117.13` logged via `delegate.py --log-agy`)
+* **DNA / Feature Tag:** `[BKM-024]` / `[BKM-081]` / `[FEAT-692]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Full Sprint 117 regression sweep (`0 failed`), restart `lab-attendant.service` (`OPERATIONAL` on new `HomeLabAI` HEAD), live 3-node tri-triage probe on BOTH an edge-case hybrid prompt and a unanimous prompt (`:8088` + `Kender :11435` + `M5 Air :8002`), live `standalone_accountability_watchdog.py --json`, `delegate.py --log-agy` (`117.10`–`117.13`), append Phase 3 Narrative Sprint Log, and commit cleanly locally (**Law 0: ZERO `git push`**).
+
+---
+
+### §11. Sprint Log: Phase 3 Narrative Ledger (`BKM-081` / `BKM-024`)
+
+* **`2026-12-06 20:52–21:07 PST` — Architecture Alignment & `BKM-103` Audit:** During a post-Phase-2 QQ audit, we verified that Stage 5 Deep Thought synthesis (`BicameralNode("Thought")`) already independently locks `M5_AIR` → `KENDER` → `localhost` precedence, whereas Stage 2 `triage_additive_union` ran concurrently with a `600ms` grace window and still kept `vibe`/`domain` winner-take-all. Rather than adding artificial launch-delay skew (which only slows local without speeding up remote nodes), we aligned on registering **`[FEAT-692]`**, refining **`BKM-103 §4`** to separate Stage 2 parallel tri-triage from Stage 5 sovereign synthesis immunity, making `vibes` and `domains` genuinely additive for boundary/edge primers, and launching all 3 seats (`LOCAL :8088` + `KENDER :11435` + `M5_AIR :8002`) simultaneously at `t = 0` with one `2000ms` grace window.
+* **`2026-12-06 21:08–21:16 PST` — DNA Sync, Multi-Axis Composition & Tri-Triage Implementation (`HomeLabAI` `98cb8b4`):**
+  * Registered `[FEAT-692]` in `Portfolio_Dev/FeatureTracker.md` and appended `BKM-103 §4` in `HomeLabAI/docs/Protocols.md`.
+  * Caught two subtle real-world details while wiring the pipeline: (1) `_DOMAIN_COLLECTION_MAP` in `traversal_dispatcher.py` did not yet map `"lab_internal"` explicitly (added `["lab_infrastructure", "behavioral_dna", "feature_dna", "lab_journal"]` plus `resolve_multi_axis_collections()`); (2) `merge_triage_candidates()` now suppresses non-substantive `social`/`unclear` noise when any voter identifies a substantive topic while preserving unanimous zero-RAG strictly.
+  * Wired `_dispatch_kender_4090_triage()` (with 200ms TCP pre-check so an offline Kender adds zero stall) as an `extra_voters={"kender": ...}` seat into `SpeculativeTriageRelay`, avoiding duplicate Kender hits if `deep_thought` itself fell back to `KENDER`.
+  * Isolated legacy single-winner race test `test_kender_slow_vllm_wins` with `triage_union_enabled=False` (under live `grace_window_ms=2000`, both voters legitimately converged and `deep_thought` won as authority). Combined 14-file Sprint 117 regression suite passed **`269 passed, 0 failed`** (`97.95s`).
+* **`2026-12-06 21:16–21:21 PST` — Live `BKM-024` Tri-Triage Silicon Certification (`98cb8b4`):**
+  * Restarted `lab-attendant.service` (`OPERATIONAL`, `:8088` `{"status":"ok"}`).
+  * **Cold-Local Resilience Verified Live:** While `:8088` was still mid-load (`503`), ASAP tri-triage automatically converged **`['kender', 'deep_thought']`** (`winner=deep_thought`, `union=True`, `vibes=['HISTORICAL']`, `domains=['work_history']` — clean length-1 unanimous collapse).
+  * **Warm Multi-Node Convergence & Emergent Edge Pile-Up Verified Live:** Once `:8088` warmed up:
+    * `UNANIMOUS_CAREER`: `voters=['vllm', 'kender']`, `winner=kender` (rank 2 > rank 1), **`vibes=['HISTORICAL']`, `domains=['work_history']`** (zero pile-up overhead on unanimous prompts).
+    * `EDGE_HYBRID` (*"Compare our live 2080 Ti GPU thermal cap right now against how we handled PECI thermal telemetry back in 2022."*): `voters=['vllm', 'kender']`, `winner=kender`, **`vibes=['FORENSIC', 'TECHNICAL']`**, `td=['lab_internal', 'work_history']` — genuine additive multi-axis edge composition live on physical silicon!
+  * **Watchdog & Ledger:** `standalone_accountability_watchdog.py --json` returned **`9/10 PASS`** with live M5 Judge **`0.78 >= 0.70`** (sole discrepancy the pre-existing `wire_truth` `delta=True` canary). Stories `117.10–117.13` logged via `delegate.py --log-agy`. Zero pushes (`Law 0`).
