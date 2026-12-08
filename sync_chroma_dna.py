@@ -35,6 +35,9 @@ WISDOM_DATA_PATH = os.path.expanduser("~/Dev_Lab/Portfolio_Dev/dna/wisdom_data.j
 RDNA_QUESTIONS_PATH = os.path.expanduser(
     "~/Dev_Lab/Portfolio_Dev/dna/rdna_questions.json"
 )
+RDNA_FLYWHEEL_CACHE_PATH = os.path.expanduser(
+    "~/Dev_Lab/Portfolio_Dev/field_notes/data/rdna_flywheel_cache.json"
+)
 VIBE_DATA_PATH = os.path.expanduser("~/Dev_Lab/Portfolio_Dev/dna/vibe_data.json")
 
 FOYER_FEEDBACK_LEDGER_PATH = os.path.expanduser(
@@ -131,6 +134,7 @@ SYNC_SOURCES = [
     (COLLECTION_INSPIRATION, "inspiration_data.json", INSPIRATION_DATA_PATH),
     (COLLECTION_WISDOM, "wisdom_data.json", WISDOM_DATA_PATH),
     (COLLECTION_RDNA, "rdna_questions.json", RDNA_QUESTIONS_PATH),
+    (COLLECTION_RDNA, "rdna_flywheel_cache.json", RDNA_FLYWHEEL_CACHE_PATH),
     (COLLECTION_VIBE, "vibe_data.json", VIBE_DATA_PATH),
     (COLLECTION_LOOP, "foyer_feedback_ledger.jsonl", FOYER_FEEDBACK_LEDGER_PATH),
     (COLLECTION_SCRIPT, "DIAGNOSTIC_SCRIPT_MAP.md", DIAGNOSTIC_SCRIPT_MAP_PATH),
@@ -446,15 +450,22 @@ def parse_wisdom(filepath):
     return wisdom_items
 
 
-def parse_rdna(filepath):
-    """Parses rdna_questions.json for Reverse DNA (RDNA) questions and variants."""
+def parse_rdna(filepath, source_label="rdna_questions.json"):
+    """Parses Reverse DNA (RDNA) questions and variants from either curated list or flywheel cache dict."""
     if not os.path.exists(filepath):
-        logging.warning(f"rdna_questions.json not found at {filepath}")
+        logging.warning(f"{source_label} not found at {filepath}")
         return []
     import json
 
     with open(filepath, "r", encoding="utf-8") as f:
-        questions = json.load(f)
+        raw = json.load(f)
+
+    if isinstance(raw, dict):
+        questions = raw.get("active_cards", [])
+    elif isinstance(raw, list):
+        questions = raw
+    else:
+        return []
 
     rdna_items = []
     for q in questions:
@@ -490,7 +501,7 @@ def parse_rdna(filepath):
                     "target_dna_title": target_title,
                     "confidence_floor": float(confidence_floor),
                     "tags": ",".join(tags),
-                    "source": "rdna_questions.json",
+                    "source": source_label,
                     "type": "RDNA",
                 },
             }
@@ -520,7 +531,7 @@ def parse_rdna(filepath):
                         "target_dna_title": target_title,
                         "confidence_floor": float(confidence_floor),
                         "tags": ",".join(tags),
-                        "source": "rdna_questions.json",
+                        "source": source_label,
                         "type": "RDNA",
                     },
                 }
@@ -903,6 +914,35 @@ def sync(force: bool = False, dry_run: bool = False):
             collection_rdna.add(ids=ids, documents=documents, metadatas=metadatas)
             checksums[RDNA_QUESTIONS_PATH] = _sha256_file(RDNA_QUESTIONS_PATH)
             logging.info("rdna collection sync complete.")
+
+    # 5b. Sync rdna flywheel cache from rdna_flywheel_cache.json [LOOP-003]
+    if not to_sync.get(RDNA_FLYWHEEL_CACHE_PATH):
+        logging.info(
+            "[IDEMPOTENCY] Skipping rdna flywheel: rdna_flywheel_cache.json checksum unchanged."
+        )
+    elif not os.path.exists(RDNA_FLYWHEEL_CACHE_PATH):
+        logging.info("[LOOP-003] rdna_flywheel_cache.json not present yet; skipping.")
+    else:
+        logging.info("Parsing rdna_flywheel_cache.json...")
+        fw_items = parse_rdna(
+            RDNA_FLYWHEEL_CACHE_PATH, source_label="rdna_flywheel_cache.json"
+        )
+        collection_rdna = get_safe_collection(client, COLLECTION_RDNA, ef)
+        logging.info("Clearing existing rdna_flywheel_cache.json entries from rdna...")
+        try:
+            collection_rdna.delete(where={"source": "rdna_flywheel_cache.json"})
+        except Exception as e:
+            logging.warning(f"Could not clear rdna flywheel entries: {e}")
+        if fw_items:
+            ids = [r["id"] for r in fw_items]
+            documents = [r["document"] for r in fw_items]
+            metadatas = [r["metadata"] for r in fw_items]
+            logging.info(
+                f"Uploading {len(ids)} RDNA flywheel entries to rdna..."
+            )
+            collection_rdna.add(ids=ids, documents=documents, metadatas=metadatas)
+        checksums[RDNA_FLYWHEEL_CACHE_PATH] = _sha256_file(RDNA_FLYWHEEL_CACHE_PATH)
+        logging.info("rdna flywheel sync complete.")
 
     # 6. Sync vibe_dna from vibe_data.json
     if not to_sync[VIBE_DATA_PATH]:
