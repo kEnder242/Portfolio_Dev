@@ -1,12 +1,14 @@
 #!/usr/bin/env python3
 # Copyright 2025-2026 Jason Allred
 # SPDX-License-Identifier: Apache-2.0
-# research_build.py [v4.0]
-# [FEAT-095] Public Research Ledger (Static Airlock) + [SPR-116.22] Option C Hybrid RSI Section
-# Purpose: Generate research.html directly to www_deploy from standard-schema RESEARCH_SYNTHESIS.md.
-# Mandate: High-Fidelity ArXiv ID-ONLY links. Include clickable Git Links. Class-1 Airlock sanitization.
-# Schema: | Anchor | ArXiv ID | Theoretical Logic | Lab Implementation [FEAT] | Git Link | Status |
+# research_build.py [v5.0]
+# [FEAT-095] Public Research Ledger (Static Airlock) + [SPR-116.22] Continuous-Flow RSI & Research Ledger
+# Purpose: Generate www_deploy/research.html directly from RESEARCH_SYNTHESIS.md + LOOP_LEDGER.md.
+# Mandate: Continuous vertical flow (stories.html sidebar + smooth anchors; no hiding tabs),
+#          ledger-aligned RSI Loops table (Loop ID | Name | Overview | Status), Class-1 Airlock sanitization.
+# Schema: | Research Anchor | ArXiv ID | Theoretical Logic | Lab Implementation [FEAT] | Git Link | Status |
 
+import html
 import os
 import re
 import sys
@@ -17,11 +19,36 @@ SOURCE_MD = os.path.abspath(
 )
 if not os.path.exists(SOURCE_MD):
     SOURCE_MD = "/home/jallred/Dev_Lab/HomeLabAI/docs/plans/RESEARCH_SYNTHESIS.md"
-LOOP_LEDGER_MD = os.path.abspath(
-    os.path.join(BASE_DIR, "../../www_deploy/data/LOOP_LEDGER.md")
-)
+
+LOOP_LEDGER_MD = os.path.abspath(os.path.join(BASE_DIR, "data/LOOP_LEDGER.md"))
+if not os.path.exists(LOOP_LEDGER_MD):
+    LOOP_LEDGER_MD = os.path.abspath(
+        os.path.join(BASE_DIR, "../../www_deploy/data/LOOP_LEDGER.md")
+    )
+
 OUTPUT_HTML = "/home/jallred/Dev_Lab/www_deploy/research.html"
-REL_SOURCE_MD = "HomeLabAI/docs/plans/RESEARCH_SYNTHESIS.md"
+REL_SOURCE_MD = "HomeLabAI/docs/plans/RESEARCH_SYNTHESIS.md + Portfolio_Dev/field_notes/data/LOOP_LEDGER.md"
+
+
+def slugify(text, prefix=""):
+    """Create a deterministic, HTML-safe anchor slug."""
+    slug = re.sub(r"[^a-z0-9]+", "-", text.lower()).strip("-")
+    return f"{prefix}{slug}" if prefix else slug
+
+
+def clean_inline_markdown(text):
+    """Convert light inline markdown/LaTeX from DNA docs into clean sanitized HTML."""
+    if not text:
+        return ""
+    text = sanitize_content(text)
+    # Clean known LaTeX expressions from LOOP_LEDGER.md before HTML-escaping
+    text = text.replace(r"$\sim 1.5\text{s}$", "~1.5s")
+    text = text.replace(r"$<10\text{ms}$", "<10ms")
+    text = re.sub(r"\$([^$]+)\$", lambda m: m.group(1).replace(r"\rightarrow", "→").replace(r"\to", "→"), text)
+    escaped = html.escape(text, quote=False)
+    # Render inline `code` spans cleanly
+    escaped = re.sub(r"`([^`]+)`", r"<code>\1</code>", escaped)
+    return escaped
 
 
 def format_git_link(git_link_md):
@@ -33,26 +60,24 @@ def format_git_link(git_link_md):
     if match:
         text = match.group(1)
         url = match.group(2)
-        # Update any references to mass_scan.py to nibble_v2.py in both text and URL
         text = text.replace("mass_scan.py", "nibble_v2.py")
         url = url.replace("mass_scan.py", "nibble_v2.py")
-        # Class-1 Airlock sanitization: reject only truly private internal URLs
         if re.search(r"192\.168\.\d+\.\d+", url) or "/home/jallred" in url:
-            # Skip rendering private/internal links - return text only without link
-            return text
-        return f'<a href="{url}" style="color:var(--accent-color); text-decoration:none;">{text}</a>'
-    return git_link_md
+            return html.escape(text)
+        return (
+            f'<a href="{html.escape(url, quote=True)}" '
+            f'style="color:var(--accent-color); text-decoration:none;">'
+            f"{html.escape(text)}</a>"
+        )
+    return html.escape(sanitize_content(git_link_md))
 
 
 def sanitize_content(text):
-    """Class-1 Airlock sanitization: remove IPs, private paths, field_notes URLs, secrets."""
+    """Class-1 Airlock sanitization: remove IPs, private paths, internal script paths."""
     if not text:
         return text
-    # Remove 192.168.* IPs
     text = re.sub(r"192\.168\.\d+\.\d+", "[REDACTED_IP]", text)
-    # Remove /home/jallred paths
     text = re.sub(r"/home/jallred/\S*", "[REDACTED_PATH]", text)
-    # Remove field_notes/ URLs
     text = re.sub(r"field_notes/\S*\.py", "[REDACTED_INTERNAL]", text)
     return text
 
@@ -67,6 +92,7 @@ def parse_standard_table(content):
     )
 
     all_data = []
+    used_slugs = set()
     for match in table_regex.finditer(content):
         rows = match.group(1).strip().split("\n")
         for row in rows:
@@ -74,14 +100,23 @@ def parse_standard_table(content):
             if len(cells) >= 6:
                 name = cells[0].replace("**", "").strip()
                 arxiv_id = cells[1] if cells[1].lower() != "n/a" else None
-                logic = sanitize_content(cells[2])
+                logic = clean_inline_markdown(cells[2])
                 impl = re.sub(r"\[FEAT-.*?\]", "", cells[3]).strip()
-                impl = sanitize_content(impl.replace("**", ""))
+                impl = clean_inline_markdown(impl.replace("**", ""))
                 git_link = format_git_link(cells[4])
-                status = sanitize_content(cells[5].replace("**", ""))
+                status = html.escape(sanitize_content(cells[5].replace("**", "")))
+
+                base_slug = slugify(name, prefix="anchor-")
+                anchor_id = base_slug
+                suffix = 2
+                while anchor_id in used_slugs:
+                    anchor_id = f"{base_slug}-{suffix}"
+                    suffix += 1
+                used_slugs.add(anchor_id)
 
                 all_data.append(
                     {
+                        "id": anchor_id,
                         "name": name,
                         "arxiv": arxiv_id,
                         "logic": logic,
@@ -94,21 +129,46 @@ def parse_standard_table(content):
 
 
 def parse_loop_ledger(ledger_path):
-    """Parse LOOP_LEDGER.md for loop statuses."""
+    """Parse LOOP_LEDGER.md for canonical Loop ID, Name, Overview, and Lifecycle State."""
     if not os.path.exists(ledger_path):
-        return {}
+        return []
     with open(ledger_path, "r") as f:
         content = f.read()
 
-    loop_status = {}
-    # Match loop entries like ### `[LOOP-001]` ... **Lifecycle State:** `ACTIVE`
-    loop_pattern = r"###\s*\[(LOOP-\d+)\].*?\*\*Lifecycle State:\*\*\s*`([^`]+)`"
-    matches = re.findall(loop_pattern, content, re.DOTALL)
-    for loop_id, state in matches:
-        # Normalize state for badge display
-        state = state.strip()
-        loop_status[loop_id] = state
-    return loop_status
+    # Split on ### `[LOOP-xxx]` or ### [LOOP-xxx] headings
+    entry_pattern = re.compile(
+        r"^###\s+`?\[(LOOP-\d+)\]`?\s+(.+?)\s*$(.*?)(?=^###\s+`?\[LOOP-\d+\]`?|^---\s*$|\Z)",
+        re.MULTILINE | re.DOTALL,
+    )
+
+    loops = []
+    for match in entry_pattern.finditer(content):
+        loop_id = match.group(1).strip()
+        name = match.group(2).strip()
+        body = match.group(3)
+
+        state_match = re.search(r"\*\*Lifecycle State:\*\*\s*`([^`]+)`", body)
+        status = state_match.group(1).strip() if state_match else "UNKNOWN"
+
+        desc_match = re.search(r"\*\*Description:\*\*\s*(.+)", body)
+        overview = desc_match.group(1).strip() if desc_match else ""
+
+        # Concise sidebar label (strip trailing " Loop" and secondary clause after "&" if long)
+        short_name = re.sub(r"\s+Loop$", "", name)
+        if len(short_name) > 30 and " & " in short_name:
+            short_name = short_name.split(" & ", 1)[0].strip()
+
+        loops.append(
+            {
+                "id": loop_id.lower(),
+                "loop_id": loop_id,
+                "name": name,
+                "short_name": short_name,
+                "overview": clean_inline_markdown(overview),
+                "status": status,
+            }
+        )
+    return loops
 
 
 def get_loop_badge_class(state):
@@ -116,19 +176,62 @@ def get_loop_badge_class(state):
     state_lower = state.lower()
     if "active" in state_lower:
         return "impact-live"
-    elif "staged" in state_lower:
+    if "staged" in state_lower:
         return "impact-design"
-    elif "stalled" in state_lower:
-        return "impact-stable"
+    if "stalled" in state_lower:
+        return "impact-stalled"
     return "impact-stable"
+
+
+def generate_rsi_section(loops):
+    """Generate the RSI Feedback Loops section as a ledger-aligned 4-column table."""
+    rows = ""
+    for loop in loops:
+        badge_class = get_loop_badge_class(loop["status"])
+        rows += f"""                    <tr id="{loop['id']}">
+                        <td><code>{html.escape(loop['loop_id'])}</code></td>
+                        <td><strong>{html.escape(loop['name'])}</strong></td>
+                        <td>{loop['overview']}</td>
+                        <td><span class="impact-badge {badge_class}">{html.escape(loop['status'])}</span></td>
+                    </tr>\n"""
+
+    return f"""        <section id="rsi" class="research-section">
+            <h2 class="section-title">RSI Feedback Loops</h2>
+            <p class="lead">Recursive Self-Improvement closed loops tracked in the Lab Loop Ledger (<code>BKM-069</code> / <code>VIBE-009</code>).</p>
+
+            <table class="ledger-table rsi-loop-table">
+                <thead>
+                    <tr>
+                        <th style="width: 12%;">Loop ID</th>
+                        <th style="width: 24%;">Name</th>
+                        <th style="width: 52%;">Overview</th>
+                        <th style="width: 12%;">Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+{rows}                </tbody>
+            </table>
+        </section>"""
 
 
 def generate_html_rows(research_data):
     html_rows = ""
     for item in research_data:
-        anchor_display = item["name"]
+        anchor_display = f"<strong>{html.escape(item['name'])}</strong>"
         if item["arxiv"]:
-            anchor_display += f' <a href="https://arxiv.org/abs/{item["arxiv"]}" target="_blank" class="anchor-link" style="font-size: 0.75rem; border-bottom: none; font-weight: normal;">({item["arxiv"]})</a>'
+            arxiv_val = item["arxiv"].strip()
+            if re.match(r"^\d{4}\.\d{4,5}(?:v\d+)?$", arxiv_val):
+                anchor_display += (
+                    f' <a href="https://arxiv.org/abs/{html.escape(arxiv_val, quote=True)}" '
+                    f'target="_blank" rel="noopener noreferrer" class="anchor-link" '
+                    f'style="font-size: 0.75rem; border-bottom: none; font-weight: normal;">'
+                    f"({html.escape(arxiv_val)})</a>"
+                )
+            else:
+                anchor_display += (
+                    f' <span style="font-size: 0.75rem; color: var(--sub-color);">'
+                    f"({html.escape(arxiv_val)})</span>"
+                )
 
         status_class = "impact-stable"
         if any(x in item["status"] for x in ["Live", "100%", "Active"]):
@@ -136,7 +239,7 @@ def generate_html_rows(research_data):
         elif any(x in item["status"] for x in ["Design", "Sprint", "Planned"]):
             status_class = "impact-design"
 
-        row = f"""                    <tr>
+        row = f"""                    <tr id="{item['id']}">
                         <td>{anchor_display}</td>
                         <td>{item['logic']}</td>
                         <td>{item['implementation']}</td>
@@ -147,104 +250,11 @@ def generate_html_rows(research_data):
     return html_rows
 
 
-def generate_rsi_section(loop_status):
-    """Generate the RSI Loops & Architecture section with loop status badges."""
-    loop_order = ["LOOP-001", "LOOP-002", "LOOP-003", "LOOP-004", "LOOP-005", "LOOP-006"]
-    # Canonical statuses per requirements
-    canonical_status = {
-        "LOOP-001": "ACTIVE",
-        "LOOP-002": "ACTIVE",
-        "LOOP-003": "STALLED",
-        "LOOP-004": "ACTIVE/UNBLOCKED",
-        "LOOP-005": "STAGED",
-        "LOOP-006": "ACTIVE",
-    }
-
-    rows = ""
-    for loop_id in loop_order:
-        state = canonical_status.get(loop_id, loop_status.get(loop_id, "UNKNOWN"))
-        badge_class = get_loop_badge_class(state)
-        rows += f"""                    <tr>
-                        <td><code>{loop_id}</code></td>
-                        <td><span class="impact-badge {badge_class}">{state}</span></td>
-                    </tr>\n"""
-
-    return f"""        <section id="rsi" class="tab-panel" aria-labelledby="tab-rsi">
-            <h2>RSI Loops &amp; Architecture</h2>
-            <p class="lead">Recursive Self-Improvement feedback loops governing the Federated Lab's cognitive metabolism.</p>
-
-            <table class="ledger-table rsi-loop-table">
-                <thead>
-                    <tr>
-                        <th style="width: 20%;">Loop ID</th>
-                        <th style="width: 80%;">Lifecycle Status</th>
-                    </tr>
-                </thead>
-                <tbody>
-{rows}                </tbody>
-            </table>
-
-            <div class="roadmap">
-                <h3>Architecture Overview</h3>
-                <div class="roadmap-item">
-                    <div class="roadmap-title">LOOP-001: Subagent Handover Reflection &amp; Tri-Loop Diagnostic</div>
-                    <div class="roadmap-desc">Extracts cognitive feedback from subagents regarding prompt ambiguity, missing context, or harness mismatches. Persists into ICM and informs orchestrator remediation before retry dispatches.</div>
-                </div>
-                <div class="roadmap-item">
-                    <div class="roadmap-title">LOOP-002: Cognitive Safety &amp; Greenfield In-Memory Contract</div>
-                    <div class="roadmap-desc">Cures model exploratory anxiety on greenfield tasks by synthesizing complete typed skeletons in-memory within dispatch payloads, guaranteeing psychological safety.</div>
-                </div>
-                <div class="roadmap-item">
-                    <div class="roadmap-title">LOOP-003: Pinky HyDE Flywheel &amp; Self-Learning RDNA Exemplar Cache</div>
-                    <div class="roadmap-desc">Transforms novel vocal generation turns into permanently indexed RDNA exemplars, converting ~1.5s dynamic generation into &lt;10ms Tier-1 vector lookups.</div>
-                </div>
-                <div class="roadmap-item">
-                    <div class="roadmap-title">LOOP-004: Multi-Pass Epistemic Refinement &amp; Rotational Connection</div>
-                    <div class="roadmap-desc">Decomposes consolidation into iterative, focused connection passes. Unrefined gems remain on rotation across nightly cycles; gates promotion into Level 3 quiescent saturation.</div>
-                </div>
-                <div class="roadmap-item">
-                    <div class="roadmap-title">LOOP-005: Post-Turn Scorecard &amp; Step-Trace Telemetry</div>
-                    <div class="roadmap-desc">Deep Thought evaluates turn quality via Chain-of-Evaluation, isolates stage failure origins, and auto-populates negative exemplars to prevent recurrent hallucinations.</div>
-                </div>
-                <div class="roadmap-item">
-                    <div class="roadmap-title">LOOP-006: Nibbler Prompt Sanitization Tripwire &amp; Self-Hardening</div>
-                    <div class="roadmap-desc">Converts silent regex sanitization into active tripwire that logs forensic leak traces, flags unearned passes, and auto-generates contrastive few-shot negative demonstrations.</div>
-                </div>
-            </div>
-        </section>"""
-
-
-def generate_telemetry_section():
-    """Generate the Live Loop Telemetry section (placeholder for future live data)."""
-    return """        <section id="telemetry" class="tab-panel" aria-labelledby="tab-telemetry">
-            <h2>Live Loop Telemetry</h2>
-            <p class="lead">Real-time convergence metrics and epoch progression for active feedback loops.</p>
-            <div class="telemetry-placeholder">
-                <p style="color: var(--muted-color); font-style: italic;">Live telemetry integration pending (SPR-117+). See <a href="https://github.com/kEnder242/HomeLabAI/blob/main/src/infra/sprint_telemetry.py" style="color:var(--accent-color);">sprint_telemetry.py</a> for data source.</p>
-                <table class="ledger-table">
-                    <thead>
-                        <tr>
-                            <th>Metric</th>
-                            <th>Current Value</th>
-                            <th>Trend</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        <tr><td>Active Loops</td><td>4/6</td><td>→</td></tr>
-                        <tr><td>Epoch Convergence</td><td>CONVERGING</td><td>↑</td></tr>
-                        <tr><td>Gem Rotation Depth</td><td>24</td><td>↓</td></tr>
-                        <tr><td>Orphan Purge Rate</td><td>0/epoch</td><td>→</td></tr>
-                    </tbody>
-                </table>
-            </div>
-        </section>"""
-
-
 def generate_ledger_section(research_data):
-    """Generate The Researcher's Ledger section (original content)."""
+    """Generate The Researcher's Ledger section."""
     rows = generate_html_rows(research_data)
-    return f"""        <section id="ledger" class="tab-panel" aria-labelledby="tab-ledger">
-            <h2>The Researcher's Ledger</h2>
+    return f"""        <section id="ledger" class="research-section">
+            <h2 class="section-title">The Researcher's Ledger</h2>
             <p class="lead">Canonical mapping of theoretical anchors to lab implementations with fidelity tracking.</p>
 
             <table class="ledger-table">
@@ -263,14 +273,35 @@ def generate_ledger_section(research_data):
         </section>"""
 
 
-def generate_full_html(research_data, loop_status):
-    """Generate the complete self-contained HTML with tabs, sidebar, and no-JS fallback."""
+def generate_sidebar_loop_links(loops):
+    items = ""
+    for loop in loops:
+        items += (
+            f'                    <li><a href="#{loop["id"]}" '
+            f'title="{html.escape(loop["name"], quote=True)}">'
+            f'{html.escape(loop["loop_id"])}: {html.escape(loop["short_name"])}</a></li>\n'
+        )
+    return items
 
-    rsi_section = generate_rsi_section(loop_status)
+
+def generate_sidebar_anchor_links(research_data):
+    items = ""
+    for item in research_data:
+        label = item["name"]
+        if item["arxiv"]:
+            label += f" ({item['arxiv']})"
+        items += f'                <li><a href="#{item["id"]}">{html.escape(label)}</a></li>\n'
+    return items
+
+
+def generate_full_html(research_data, loops):
+    """Generate the complete self-contained continuous-scroll HTML with sidebar navigation."""
+    rsi_section = generate_rsi_section(loops)
     ledger_section = generate_ledger_section(research_data)
-    telemetry_section = generate_telemetry_section()
+    loop_links = generate_sidebar_loop_links(loops)
+    anchor_links = generate_sidebar_anchor_links(research_data)
 
-    html = f"""<!DOCTYPE html>
+    html_doc = f"""<!DOCTYPE html>
 <!-- Copyright 2025-2026 Jason Allred | SPDX-License-Identifier: Apache-2.0 -->
 <!-- [SOURCE_OF_TRUTH] Compiled from: {REL_SOURCE_MD}. Do NOT edit research.html directly! -->
 <html lang="en">
@@ -280,13 +311,34 @@ def generate_full_html(research_data, loop_status):
     <title>Research Pipeline | Jason Allred</title>
     <link rel="stylesheet" href="style.css?v=eee4fd93">
     <style>
+        main {{
+            scroll-behavior: smooth;
+        }}
+
+        /* Section Flow (Continuous vertical scroll modeled on stories.html) */
+        .research-section {{
+            scroll-margin-top: 24px;
+            margin-bottom: 48px;
+        }}
+        .research-section + .research-section {{
+            padding-top: 32px;
+            border-top: 1px solid var(--border-color);
+        }}
+        .section-title {{
+            color: var(--heading-color);
+            font-size: 1.35rem;
+            margin: 0 0 8px 0;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--border-color);
+        }}
+
         /* High-Density Table Styling */
         .ledger-table {{
             width: 100%;
             border-collapse: collapse;
             font-family: var(--font-stack);
             font-size: 0.85rem;
-            margin-top: 20px;
+            margin-top: 16px;
             background: transparent;
         }}
         .ledger-table th {{
@@ -301,9 +353,17 @@ def generate_full_html(research_data, loop_status):
             padding: 12px 15px;
             border-bottom: 1px solid var(--border-color);
             vertical-align: top;
-            line-height: 1.4;
+            line-height: 1.45;
         }}
-        .ledger-table tr:hover {{ background: rgba(255, 255, 255, 0.02); }}
+        .ledger-table tbody tr {{
+            scroll-margin-top: 24px;
+            transition: background-color 0.2s ease;
+        }}
+        .ledger-table tr:hover {{ background: rgba(255, 255, 255, 0.025); }}
+        .ledger-table tbody tr:target {{
+            background: rgba(77, 170, 252, 0.10);
+            outline: 1px solid rgba(77, 170, 252, 0.45);
+        }}
 
         .anchor-link {{ color: #fff; text-decoration: none; font-weight: bold; border-bottom: 1px dashed #444; }}
         .anchor-link:hover {{ color: var(--accent-color); border-bottom-color: var(--accent-color); }}
@@ -315,72 +375,25 @@ def generate_full_html(research_data, loop_status):
             font-size: 0.7rem;
             font-weight: bold;
             text-transform: uppercase;
+            white-space: nowrap;
         }}
         .impact-live {{ background: #238636; color: #fff; }}
         .impact-design {{ background: #1f6feb; color: #fff; }}
+        .impact-stalled {{ background: #9e6a03; color: #fff; }}
         .impact-stable {{ background: #6e7681; color: #fff; }}
 
-        .roadmap-item {{
-            border-left: 2px solid #444;
-            padding-left: 15px;
-            margin-bottom: 15px;
-        }}
-        .roadmap-title {{ color: var(--accent-color); font-weight: bold; font-size: 0.9rem; }}
-        .roadmap-desc {{ color: #888; font-size: 0.85rem; }}
-
-        /* Tab Navigation */
-        .tab-nav {{
-            display: flex;
-            gap: 4px;
-            margin-bottom: 24px;
-            border-bottom: 1px solid var(--border-color);
-            padding-bottom: 8px;
-        }}
-        .tab-btn {{
-            background: transparent;
-            border: 1px solid transparent;
-            border-bottom: none;
-            color: #8b949e;
-            padding: 8px 16px;
-            border-radius: 6px 6px 0 0;
-            cursor: pointer;
-            font-size: 0.85rem;
-            font-weight: 500;
-            transition: all 0.15s ease;
-        }}
-        .tab-btn:hover {{ color: var(--accent-color); background: rgba(255,255,255,0.03); }}
-        .tab-btn.active {{
-            color: var(--accent-color);
-            border-color: var(--border-color);
-            background: var(--sidebar-bg, #11161d);
-        }}
-
-        /* Tab Panels */
-        .tab-panel {{
-            display: none;
-        }}
-        .tab-panel.active {{
-            display: block;
-            animation: fadeIn 0.15s ease;
-        }}
-        @keyframes fadeIn {{ from {{ opacity: 0; }} to {{ opacity: 1; }} }}
-
-        /* No-JS Fallback: All panels visible when JS disabled */
-        .no-js .tab-panel {{ display: block; }}
-        .no-js .tab-nav {{ display: none; }}
-
-        /* Sidebar Navigation Anchors */
+        /* Sidebar Navigation Anchors (Preserved clean styling) */
         #sidebar .loop-anchors {{
-            margin-top: 24px;
-            padding-top: 16px;
+            margin-top: 20px;
+            padding-top: 14px;
             border-top: 1px solid var(--border-color);
         }}
-        #sidebar .loop-anchors h3 {{
+        #sidebar .loop-anchors h2 {{
             font-size: 0.7rem;
             text-transform: uppercase;
             letter-spacing: 1px;
-            color: var(--muted-color);
-            margin: 0 0 12px 0;
+            color: var(--sub-color);
+            margin: 0 0 10px 0;
         }}
         #sidebar .loop-anchors ul {{
             list-style: none;
@@ -401,32 +414,23 @@ def generate_full_html(research_data, loop_status):
         }}
         #sidebar .loop-anchors a:hover {{
             color: var(--accent-color);
-            background: rgba(255,255,255,0.05);
+            background: rgba(255, 255, 255, 0.05);
         }}
 
         .lead {{
             color: #8b949e;
             font-size: 0.9rem;
-            margin-bottom: 20px;
-        }}
-
-        .telemetry-placeholder {{
-            margin-top: 16px;
+            margin: 6px 0 18px 0;
         }}
 
         .rsi-loop-table td:first-child {{
-            font-family: var(--mono-stack);
+            font-family: var(--font-stack);
             font-size: 0.8rem;
-        }}
-
-        /* Mobile responsive */
-        @media (max-width: 768px) {{
-            .tab-nav {{ flex-wrap: wrap; }}
-            .tab-btn {{ flex: 1; text-align: center; min-width: 100px; }}
+            white-space: nowrap;
         }}
     </style>
 </head>
-<body class="no-js">
+<body>
     <button id="menu-toggle">☰ MENU</button>
 
     <nav id="sidebar">
@@ -437,123 +441,43 @@ def generate_full_html(research_data, loop_status):
         <div id="searchable-content">
             <h2>Research Sections</h2>
             <ul>
-                <li><a href="#rsi">RSI Loops &amp; Architecture</a></li>
                 <li><a href="#ledger">The Researcher's Ledger</a></li>
-                <li><a href="#telemetry">Live Loop Telemetry</a></li>
+                <li><a href="#rsi">RSI Feedback Loops</a></li>
             </ul>
 
             <div class="loop-anchors">
-                <h3>Feedback Loops</h3>
+                <h2>Feedback Loops</h2>
                 <ul>
-                    <li><a href="#rsi" data-loop="LOOP-001">LOOP-001: Handover Reflection</a></li>
-                    <li><a href="#rsi" data-loop="LOOP-002">LOOP-002: Cognitive Safety</a></li>
-                    <li><a href="#rsi" data-loop="LOOP-003">LOOP-003: Pinky HyDE Flywheel</a></li>
-                    <li><a href="#rsi" data-loop="LOOP-004">LOOP-004: Multi-Pass Refinement</a></li>
-                    <li><a href="#rsi" data-loop="LOOP-005">LOOP-005: Post-Turn Scorecard</a></li>
-                    <li><a href="#rsi" data-loop="LOOP-006">LOOP-006: Nibbler Tripwire</a></li>
-                </ul>
+{loop_links}                </ul>
             </div>
 
             <h2>Research Anchors</h2>
             <ul>
-                <li><a href="#ledger">FS-Researcher (2602.01566)</a></li>
-                <li><a href="#ledger">Agentic-R (2601.11888)</a></li>
-                <li><a href="#ledger">TTCS (2601.22628)</a></li>
-                <li><a href="#ledger">Apple CLaRa (2511.18659)</a></li>
-                <li><a href="#ledger">Liger Kernel (2410.10989)</a></li>
-                <li><a href="#ledger">RLM (2512.24601)</a></li>
-                <li><a href="#ledger">Swarm Delegation (2402.05120)</a></li>
-                <li><a href="#ledger">Tri-Node Routing (2405.07437)</a></li>
-                <li><a href="#ledger">Dreaming (2603.04257)</a></li>
-                <li><a href="#ledger">Internal Debate (2603.00142)</a></li>
-                <li><a href="#ledger">Agentic FS (2602.20478)</a></li>
-                <li><a href="#ledger">13-Param Reason (2602.04118)</a></li>
-                <li><a href="#ledger">VibeThinker-3B (2606.16140)</a></li>
-                <li><a href="#ledger">CodeTracer (2604.11641)</a></li>
-                <li><a href="#ledger">PersonaVLM (2604.13074)</a></li>
-                <li><a href="#ledger">...and more</a></li>
-            </ul>
-        </nav>
+{anchor_links}            </ul>
+        </div>
+    </nav>
 
     <main>
         <div class="console-header">
             <h1 class="console-title">Research Pipeline</h1>
-            <p class="console-subtitle">Canonical theoretical-to-implementation mapping with RSI loop telemetry</p>
+            <p class="console-subtitle">Canonical theoretical-to-implementation ledger and closed-loop RSI architecture</p>
         </div>
-
-        <nav class="tab-nav" role="tablist" aria-label="Research sections">
-            <button id="tab-rsi" class="tab-btn active" role="tab" aria-selected="true" aria-controls="rsi" data-target="rsi">RSI Loops &amp; Architecture</button>
-            <button id="tab-ledger" class="tab-btn" role="tab" aria-selected="false" aria-controls="ledger" data-target="ledger">The Researcher's Ledger</button>
-            <button id="tab-telemetry" class="tab-btn" role="tab" aria-selected="false" aria-controls="telemetry" data-target="telemetry">Live Loop Telemetry</button>
-        </nav>
-
-{rsi_section}
 
 {ledger_section}
 
-{telemetry_section}
+{rsi_section}
 
         <footer class="apache-copyright-footer" style="text-align:center; padding:20px 16px; margin-top:28px; border-top:1px solid rgba(255,255,255,0.12); color:#8b949e; font-size:0.78rem; font-family:monospace;">
             Copyright 2025&ndash;2026 Jason Allred
         </footer>
     </main>
 
-    <script>
-        // Tab switching with URL hash sync
-        (function() {{
-            // Remove no-js class to enable JS-driven tab hiding
-            document.body.classList.remove('no-js');
-
-            const tabs = document.querySelectorAll('.tab-btn');
-            const panels = document.querySelectorAll('.tab-panel');
-
-            function activateTab(targetId) {{
-                tabs.forEach(tab => {{
-                    const isActive = tab.dataset.target === targetId;
-                    tab.classList.toggle('active', isActive);
-                    tab.setAttribute('aria-selected', isActive);
-                }});
-                panels.forEach(panel => {{
-                    panel.classList.toggle('active', panel.id === targetId);
-                }});
-                // Update URL hash without scroll
-                history.replaceState(null, '', '#' + targetId);
-            }}
-
-            tabs.forEach(tab => {{
-                tab.addEventListener('click', () => activateTab(tab.dataset.target));
-            }});
-
-            // Sidebar anchor clicks -> activate owning tab
-            document.querySelectorAll('#sidebar a[data-loop]').forEach(link => {{
-                link.addEventListener('click', (e) => {{
-                    e.preventDefault();
-                    const targetTab = link.getAttribute('href').replace('#', '');
-                    activateTab(targetTab);
-                    // Scroll to the loop row if needed
-                    const loopId = link.dataset.loop;
-                    const row = document.querySelector('#rsi td code');
-                    if (row && row.textContent === loopId) {{
-                        row.scrollIntoView({{ behavior: 'smooth', block: 'center' }});
-                    }}
-                }});
-            }});
-
-            // Initial activation from URL hash
-            const hash = window.location.hash.slice(1);
-            const validTabs = ['rsi', 'ledger', 'telemetry'];
-            if (hash && validTabs.includes(hash)) {{
-                activateTab(hash);
-            }} else {{
-                activateTab('rsi'); // Default to RSI tab
-            }}
-        }})();
-    </script>
     <script src="mission-control.js?v=e5b66a86"></script>
     <script src="script.js?v=8652d164"></script>
 </body>
-</html>"""
-    return html
+</html>
+"""
+    return html_doc
 
 
 def main():
@@ -568,15 +492,20 @@ def main():
         print("Error: No data parsed from standard tables.", file=sys.stderr)
         return 1
 
-    loop_status = parse_loop_ledger(LOOP_LEDGER_MD)
+    loops = parse_loop_ledger(LOOP_LEDGER_MD)
+    if not loops:
+        print(f"Error: No feedback loops parsed from {LOOP_LEDGER_MD}.", file=sys.stderr)
+        return 1
 
-    html_content = generate_full_html(research_data, loop_status)
+    html_content = generate_full_html(research_data, loops)
 
     os.makedirs(os.path.dirname(OUTPUT_HTML), exist_ok=True)
     with open(OUTPUT_HTML, "w") as f:
         f.write(html_content)
 
-    print(f"✅ Successfully generated {OUTPUT_HTML} from {SOURCE_MD}")
+    print(
+        f"✅ Successfully generated {OUTPUT_HTML} ({len(loops)} RSI loops, {len(research_data)} research anchors)"
+    )
     return 0
 
 
