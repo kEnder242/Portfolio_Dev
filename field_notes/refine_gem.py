@@ -995,6 +995,27 @@ class RotationalRefinementEngine:
                 if q.get("gem_id") != item.get("gem_id")
             ]
 
+            # [LOOP-003 / SPR-117.8] Promote mastery_convergence (>=3 edges) gems into RDNA flywheel
+            if saturation_reason == "mastery_convergence":
+                try:
+                    _hl_src = os.path.abspath(
+                        os.path.join(os.path.dirname(__file__), "../../HomeLabAI/src")
+                    )
+                    if _hl_src not in sys.path:
+                        sys.path.insert(0, _hl_src)
+                    from logic.rdna_flywheel import promote_graduated_gem_to_rdna
+
+                    fw_res = promote_graduated_gem_to_rdna(
+                        gem=gem,
+                        saturation_reason=saturation_reason,
+                        graph_data=self.graph_data,
+                    )
+                    logging.info(
+                        f"[LOOP-003] Gem {gem.get('id') or item.get('gem_id')} RDNA hook -> {fw_res.get('action')}"
+                    )
+                except Exception as _fw_err:
+                    logging.debug(f"[LOOP-003] Gem RDNA promotion skipped: {_fw_err}")
+
         file_data[idx] = gem
         try:
             with open(target_path, "w") as f:
