@@ -551,3 +551,52 @@ During the post-Phase-2 QQ review (`2026-12-06 20:52–21:07 PST`), auditing Sta
     * `UNANIMOUS_CAREER`: `voters=['vllm', 'kender']`, `winner=kender` (rank 2 > rank 1), **`vibes=['HISTORICAL']`, `domains=['work_history']`** (zero pile-up overhead on unanimous prompts).
     * `EDGE_HYBRID` (*"Compare our live 2080 Ti GPU thermal cap right now against how we handled PECI thermal telemetry back in 2022."*): `voters=['vllm', 'kender']`, `winner=kender`, **`vibes=['FORENSIC', 'TECHNICAL']`**, `td=['lab_internal', 'work_history']` — genuine additive multi-axis edge composition live on physical silicon!
   * **Watchdog & Ledger:** `standalone_accountability_watchdog.py --json` returned **`9/10 PASS`** with live M5 Judge **`0.78 >= 0.70`** (sole discrepancy the pre-existing `wire_truth` `delta=True` canary). Stories `117.10–117.13` logged via `delegate.py --log-agy`. Zero pushes (`Law 0`).
+
+---
+
+## Phase 4: `LOOP-003` Self-Learning RDNA Flywheel Revival & Fallback AGY Telemetry Regression Recovery (`2026-12-08`)
+
+> **Context (`BKM-081` Phased Sprint Architecture):** Following Phase 3 Tri-Triage certification, two operator-directed investigations uncovered (1) why `LOOP-003` (`Reverse-DNA Bypass`) had stalled at `27` static vectors in `rdna` despite active gem refinement and live round tables, and (2) why the purple **Fallback AGY** series had vanished or flatlined on `benchmarks.html` and Grafana Panel 9 since right after Sprint `102`.
+
+#### Story 117.14: `LOOP-003` Pure-LLM RDNA Flywheel Core & Two-Tier ChromaDB Sync
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-08`, `HomeLabAI` `e7d13b8`, `Portfolio_Dev` `06e65a47`, `7/7` pytest pass)
+* **DNA / Feature Tag:** `[LOOP-003]` / `[BKM-015]` / `[FEAT-640]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Author `HomeLabAI/src/logic/rdna_flywheel.py` (`synthesize_rdna_card` using pure-LLM synthesis via local vLLM `:8088` with zero hardcoded string templates per `BKM-015`, persisting cards to `Portfolio_Dev/field_notes/data/rdna_flywheel_cache.json` and upserting immediately into live ChromaDB `:8001` `rdna`, plus `--seed-top N` CLI bootstrap). Add `HomeLabAI/src/tests/test_rdna_flywheel.py` (`7/7` pass). Upgrade `Portfolio_Dev/sync_chroma_dna.py` with two-tier `rdna` sync so `rdna_flywheel_cache.json` survives full DNA resyncs alongside static `rdna_questions.json`.
+
+#### Story 117.15: Non-Blocking Live Audit & Feedback (`👍`/`👎`) Flywheel Bridges
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-08`, `HomeLabAI` `0bed7d8`, `14/14` pytest pass)
+* **DNA / Feature Tag:** `[LOOP-003]` / `[FEAT-525]` / `[BKM-015]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Wire non-blocking post-audit RDNA promotion in `HomeLabAI/src/logic/cognitive_hub.py` (when Critic `score >= 0.85` on live turns) and persistent `👍` promotion / `👎` tombstone eviction in `HomeLabAI/src/nodes/archive_node.py` so `LOOP-003` self-feeds from live round-table turns and operator feedback without depending solely on manual votes.
+
+#### Story 117.16: Gem Mastery Convergence (`>= 3` Edges) RDNA Graduation Hook
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-08`, `Portfolio_Dev` `eb6df4c9`, `7/7` pytest pass)
+* **DNA / Feature Tag:** `[LOOP-003]` / `[BKM-049]`
+* **Assigned Owner:** `[SWARM:LOCAL]` (`my-windows-4090/Qwen3.8-27B-GGUF`, logged under `SPR-117.8` in delegation ledger)
+* **Contract:** Wire a fail-safe `mastery_convergence` (`>= 3` edges) graduation hook inside `Portfolio_Dev/field_notes/refine_gem.py` calling `promote_graduated_gem_to_rdna()` so high-quality refined gems automatically graduate into live RDNA bypass cards during nightly refinement.
+
+#### Story 117.17: `LOOP-003` Live Top-10 Seeding, Distinct-Card Bypass Margin Fix & `ACTIVE` Promotion
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-08`, `HomeLabAI` `5490e50`, `Portfolio_Dev` `29e2cb7e`, `29/29` pytest pass, `10/10` live Watchdog Critic `0.90`, `lab-attendant.service` `OPERATIONAL` on `5490e50`)
+* **DNA / Feature Tag:** `[LOOP-003]` / `[BKM-024]` / `[FEAT-531]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Run live `--seed-top 10` (`RDNA-FW-001`–`010`, growing live ChromaDB `:8001` `rdna` `27 → 67` vectors), diagnose and fix same-card sibling self-cancellation in `HomeLabAI/src/logic/speculative_triage.py:_probe_rdna_top2` (so margin compares top distinct `rdna_id` cards rather than two synonym variants of the same card, raising live Tier-1 bypass hits `2/5 → 10/10` with `dist 0.069–0.158`, `margin 0.53–0.75`), promote `LOOP-003` to `ACTIVE` in `Portfolio_Dev/field_notes/data/LOOP_LEDGER.md`, bounce `lab-attendant.service`, and rebuild `www_deploy/research.html`.
+
+#### Story 117.18: Fallback AGY Telemetry Regression Investigation, Automated Harvester & `SPR 103–117` Recovery
+* **Status:** ✅ DONE (`[x]` — Completed `2026-12-08`, `HomeLabAI` `6110997`, `Portfolio_Dev` `bb9540ec`, `5/5` pytest pass, live `:9001` & `:8011/metrics` certified)
+* **DNA / Feature Tag:** `[BKM-049]` / `[BKM-081]` / `[BKM-024]` / `[FEAT-552]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Execute phased forensic investigation (**Data → Sprint Docs → Git**) on why **Fallback AGY** vanished/flatlined on `benchmarks.html` and Grafana Panel 9 after Sprint `102` (`2026-10-13`). Harden `HomeLabAI/src/infra/backfill_agy_telemetry.py` (fix missing dedupe guard, isolated multi-format story-block owner parser for `Assigned Owner`/`Owner`/`Worker`/`Delegation Tier`/`Execution Mode`, chronological transcript token attribution with 30m idle-gap and 60-step carry caps, `< 0.2s` fast-path no-op), fix CWD path anchor & append-only AGY superseding (`BKM-081`) in `HomeLabAI/src/infra/sprint_telemetry.py`, wire automatic active-transcript token mining + `sys.path` export bootstrap in `HomeLabAI/src/tests/delegate.py --log-agy`, hook idempotent AGY sync into `Portfolio_Dev/field_notes/build_site.py`, add `HomeLabAI/src/tests/test_agy_telemetry_backfill.py` (`5/5` pass), backfill Sprints `103`–`117` (`145` calibrated records), and certify live parity across `www_deploy/data/delegation_runs.json`, `:9001`, and Prometheus `:8011/metrics`.
+
+---
+
+### §12. Sprint Log: Phase 4 Narrative Ledger (`BKM-081` / `BKM-024` / `INS-019`)
+
+* **`2026-12-08 00:35–01:30 PST` — `LOOP-003` Revival & Live Bypass Discovery (`e7d13b8` → `5490e50` / `29e2cb7e`):**
+  * **Why it stalled:** Auditing `LOOP_LEDGER.md` revealed `LOOP-003` (`Reverse-DNA Bypass`) had flatlined at `27` static vectors in ChromaDB `rdna` because no producer was synthesizing new Reverse-DNA question exemplars during gem refinement or live round-table audits.
+  * **Implementation:** Built pure-LLM (`BKM-015`, zero templates) `rdna_flywheel.py` (`e7d13b8`) + two-tier `sync_chroma_dna.py` (`06e65a47`), wired live audit (`>= 0.85`) and `👍`/`👎` flywheel bridges (`0bed7d8`), and delegated the `refine_gem.py` `mastery_convergence` (`>= 3` edges) graduation hook to `[SWARM:LOCAL]` (`eb6df4c9`, `7/7` pass).
+  * **Live silicon catch (`BKM-024`):** Running live `--seed-top 10` populated `RDNA-FW-001`–`010` (`27 → 67` vectors), **therefore** immediately exposing a subtle live bug in `speculative_triage.py:_probe_rdna_top2`: because each RDNA card indexes multiple synonym variants, `top-2` nearest neighbors belonged to the *same* `rdna_id` card (`dist1 ≈ dist2`), collapsing the margin below threshold (`2/5` hits). Fixing `_probe_rdna_top2` to measure margin against the closest *distinct* `rdna_id` (`5490e50`) jumped live Tier-1 bypass hits to **`10/10`** (`dist 0.069–0.158`, `margin 0.53–0.75`). Passed `29/29` pytest + `10/10` live Watchdog (`Critic 0.90`), promoted `LOOP-003` to `ACTIVE` (`29e2cb7e`), bounced `lab-attendant.service` onto `5490e50` (`OPERATIONAL`), and rebuilt `www_deploy/research.html`.
+* **`2026-12-08 07:45–08:25 PST` — Fallback AGY Telemetry Regression Forensics & Recovery (`6110997` / `bb9540ec`):**
+  * **Forensic root causes (Data → Sprint Docs → Git):** Frontend (`benchmarks.js`, commit `9ba2615f`) and Prometheus exporter (`:8011`) were healthy; the cliff immediately after Sprint `102` (`2026-10-13T23:16:55`) occurred because (1) `backfill_agy_telemetry.py` (`5d04295`) was executed once and never automated, (2) `delegate.py --log-agy` defaulted `--tokens` to `0` and failed `from infra.sprint_telemetry import export_web_telemetry` whenever `PYTHONPATH` omitted `HomeLabAI/src` (leaving `8` sprints at `0` AGY rows and `11/17` rows in `SPR 116–117` at literal `0`), (3) `sprint_telemetry.py` wrote `delegation_runs.json` via CWD-relative `../Portfolio_Dev/...`, and (4) `backfill_agy_telemetry.py` had a missing dedupe `if` guard (`L147`) and a greedy regex that missed newer `**Owner:**` / `**Worker:**` / `[AGY:TAKEOVER]` formats.
+  * **Fix & calibration:** Hardened `backfill_agy_telemetry.py` with isolated per-story block parsing, chronological step-level transcript token attribution (30m idle-gap + 60-step carry cap to prevent multi-week session smearing), strict idempotency (`0.164s` no-op on 2nd pass), and `mine_recent_agy_tokens()` for live `--log-agy`; added CWD-independent paths and append-only (`BKM-081`) AGY superseding in `sprint_telemetry.py`; wired automatic sync into `Portfolio_Dev/field_notes/build_site.py`.
+  * **Live verification:** `5/5` unit tests pass (`test_agy_telemetry_backfill.py`). Live backfill appended `145` calibrated AGY records across Sprints `103`–`117` (`793` append-only ledger lines intact from Story `78.4`; `0` zero-token AGY runs remaining for `SPR >= 100`). Verified `568` runs synced across `field_notes/data/delegation_runs.json`, `www_deploy/data/delegation_runs.json`, live `:9001` (`SPR-117` AGY = `1,244,685`), and live `:8011/metrics` (`moe_swarm_sprint_tokens_total` exact token parity across `SPR 100–117`). Zero remote pushes (`Law 0`).
