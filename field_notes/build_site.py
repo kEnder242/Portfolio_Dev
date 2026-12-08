@@ -100,20 +100,40 @@ def deploy_to_airlock(snapshots=False):
         www_dir = "/home/jallred/Dev_Lab/www_deploy"
 
     if os.path.exists(www_dir):
-        # [FEAT-552] Auto-Sync Swarm Delegation Web Feed before airlock deployment
+        # [FEAT-552 / BKM-049] Auto-Sync AGY Conductor Telemetry & Swarm Delegation Web Feed
         try:
+            py_bin = sys.executable
+            agy_sync_script = os.path.join(
+                repo_root, "HomeLabAI", "src", "infra", "backfill_agy_telemetry.py"
+            )
+            if os.path.exists(agy_sync_script):
+                agy_res = subprocess.run(
+                    [py_bin, agy_sync_script, "--no-export", "--quiet-noop"],
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                    timeout=30,
+                )
+                if agy_res.stdout and agy_res.stdout.strip():
+                    print(agy_res.stdout.strip())
+                elif agy_res.returncode != 0 and agy_res.stderr:
+                    print(f"⚠️ Warning: AGY telemetry sync exited {agy_res.returncode}: {agy_res.stderr.strip()}")
+
             telemetry_script = os.path.join(
                 repo_root, "HomeLabAI", "src", "infra", "sprint_telemetry.py"
             )
             if os.path.exists(telemetry_script):
-                py_bin = sys.executable
-                subprocess.run(
+                tel_res = subprocess.run(
                     [py_bin, telemetry_script, "--export-web"],
                     capture_output=True,
+                    text=True,
                     check=False,
-                    timeout=10,
+                    timeout=15,
                 )
-                print("✅ Exported live delegation web feed (delegation_runs.json)")
+                if tel_res.returncode == 0:
+                    print("✅ Exported live delegation web feed (delegation_runs.json)")
+                else:
+                    print(f"⚠️ Warning: sprint_telemetry export exited {tel_res.returncode}: {tel_res.stderr.strip()}")
         except Exception as e:
             print(f"⚠️ Warning: Could not export delegation web feed: {e}")
 
