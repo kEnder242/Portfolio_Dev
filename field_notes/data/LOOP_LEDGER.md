@@ -26,12 +26,13 @@ This ledger dynamically tracks, categorizes, and audits active, emerging, and re
 
 ### `[LOOP-003]` Pinky HyDE Flywheel & Self-Learning RDNA Exemplar Cache Loop
 * **Vibe Driver:** `VIBE-009` (Feedback Loops as Complexity Engines) / `PHL-008` (Self-Learning Memory Accumulation)
-* **Governing Protocols:** `BKM-069`, `BKM-060`, `BKM-015`, `FEAT-630`, `FEAT-554`, `FEAT-437`
-* **Signal Emitter (Source):** Pinky analytical first conversational turn (`cli_voice_v1` LoRA) on novel / low-confidence query misses.
-* **Signal Consumer (Actuator / Gate):** RDNA Bank (`Portfolio_Dev/dna/rdna_questions.json`) & ChromaDB `:8001` `rdna` collection via async flywheel caching.
-* **Operational Horizon:** Inter-turn execution boundary (Turn $N \rightarrow N+1$).
-* **Lifecycle State:** `STALLED` *(Last RDNA update 2026-09-22; flagged honestly in Sprint 116 Phase 2 rather than reviving out-of-scope.)*
-* **Description:** Transforms novel vocal generation turns into permanently indexed RDNA exemplars, converting future $\sim 1.5\text{s}$ dynamic generation turns into $<10\text{ms}$ Tier-1 vector lookups.
+* **Governing Protocols:** `BKM-069`, `BKM-060`, `BKM-015`, `FEAT-630`, `FEAT-554`, `FEAT-437`, `FEAT-633`, `FEAT-634`
+* **Signal Emitter (Source):** Quality-gated Round Table turns (`cognitive_hub.py:step_entailment_audit`, Critic `>= 0.80` + clean `wire_truth` + 2x cluster recurrence), nightly `refine_gem.py` `mastery_convergence` graduations (`>= 3` graph edges), and manual `👍`/`👎` overrides (`archive_node.py`).
+* **Signal Consumer (Actuator / Gate):** Pure-LLM RDNA Synthesizer (`HomeLabAI/src/logic/rdna_flywheel.py`, local `:8088`/`:8002`, zero templates per `BKM-015`) persisting into two-tier `Portfolio_Dev/field_notes/data/rdna_flywheel_cache.json` + ChromaDB `:8001` `rdna` (`sync_chroma_dna.py` two-tier sync; curated `dna/rdna_questions.json` kept clean in git).
+* **Operational Horizon:** Async post-turn execution boundary & nightly `03:00–05:00 AM` refinement rotation.
+* **Lifecycle State:** `ACTIVE`
+* **Description:** Transforms recurring high-scoring Round Table turns and high-connectivity mastered gems into LLM-synthesized reverse-question RDNA exemplars, converting future ~1.5s dynamic generation turns into fast Tier-1 vector bypass lookups (`speculative_triage.py`, distinct-card runner-up margin guard).
+* **Revival & Live Certification (Sprint 117.6–117.9 / Dec 8, 2026):** Closed the Sprint 95→96 Tier-3 write gap with `rdna_flywheel.py`, two-tier Chroma sync, non-blocking `cognitive_hub.py` + `refine_gem.py` hooks, persistent `👍`/`👎` override/purge, and distinct-`rdna_id` runner-up margin fix in `speculative_triage.py:_probe_rdna_top2`. Live `--seed-top 10` backfill synthesized 10 cards (`RDNA-FW-001`–`010`, `27 → 67` live ChromaDB vectors) certified at **10/10** live Tier-1 RDNA bypass hits.
 
 ### `[LOOP-004]` Multi-Pass Epistemic Refinement & Rotational Connection Loop
 * **Vibe Driver:** `VIBE-009` (Feedback Loops as Complexity Engines) / `VIBE-008` (Living Metabolism & Continuous Pruning)
