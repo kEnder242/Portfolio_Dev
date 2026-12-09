@@ -863,3 +863,82 @@ Cross-checking OpenCode's SQLite DB (`~/.local/share/opencode/opencode.db`), `Ho
   * **Post-Phase-5 `www_deploy` Force-Push & Upstream Tracking Friction (`6d0ea2c`):** Following Story `117.23`, the operator force-pushed the `git-filter-repo` purged `www_deploy` (`6d0ea2c`) to `origin` (`kEnder242.github.io`) and `bitbucket`. VS Code still displayed `"Publish Branch?"` because `git-filter-repo` strips `branch.main.remote` / `branch.main.merge` tracking config; resolved via `git branch --set-upstream-to=origin/main main` (operational lesson: always restore upstream tracking alongside remote URLs after any future `git-filter-repo` rewrite).
   * **Early Session `research.html` Layout Adjustment (`Portfolio_Dev` `6f987c2b`):** Reordered `research.html` for continuous scroll flow with the RSI Loops table placed at the bottom (below the research ledger) and verified live delivery into `www_deploy/research.html`.
   * **Dropped Thread `A` Baseline Assessment (`M5 Air` Residual Multi-File L3 Hangs):** Timestamp audit confirmed that Sprint 116 Phase 2 fixes (`1e4dd81` Tess-4.5 `reasoningEffort: "minimal"`, `f1842f8` `"compress": false` on `my-m5-mlx/default` in `opencode.json:118-127`, and `1a69dbb` `BKM-051` global MCP denies) eliminated the `BLUEPRINT_CORRUPTED` and `24,574` reasoning-token blowouts (`116.24/26/27` and `117.2/5/8/20` passed cleanly). However, **2 of 6** local Sprint 117 runs (`117.1` on Dec 6 and `117.7` on Dec 8 — both larger 2–4 file staged payloads) still stalled inside `task(Sisyphus-Junior on my-m5-mlx)`. Left as a low-urgency watch item on Dropped Thread `A` now that `c8e8b85`'s real-progress child watchdog caps any future hang at ~5 min and aborts the orphaned child session cleanly.
+
+---
+
+## Phase 7: Eliminate All `no = last` Stale-Status Escapes ("Zero Green Lies" — AFK Paved Sprint) (`2026-12-09`)
+
+> **Phase Status:** `🔄 IN PROGRESS` *(AFK Paved Sprint under `BKM-086`, `BKM-082`, `BKM-061`, `BKM-049`, and `BKM-024`. Triggered after overnight `02:00–06:03 AM` babysitting confirmed `10/10 PASS` + `2` live `LOOP-003` RDNA graduations, followed by operator audit: *"Repeating old status is also a lie. Do we have any risk that no status = last status rather than no status = error no status? Good catches! Let's fix those things. Use AFK sprint protocols, including checklist and delegation. I'm curious what oracles say about the situation."*)*
+
+### §21. Phase 7 Pre-Flight Checklist & Silicon Reachability Table (`BKM-082` / `BKM-086 §1.1`)
+
+| Endpoint | Probe Target | Live Status (`2026-12-09 07:16 PST`) | Role |
+| :--- | :--- | :---: | :--- |
+| Kender 4090 Ollama | `192.168.1.26:11434/api/tags` | ✅ `200 OK` | `[SWARM:LOCAL]` L2 Conductor (`Atlas`) |
+| Kender LiteLLM Proxy | `127.0.0.1:11435` | ✅ `TCP OPEN` | Local fast proxy |
+| M5 Air Headroom | `192.168.1.46:8002/v1/models` | ✅ `200 OK` (`default`) | `[SWARM:LOCAL]` L3 Surgical Worker (`Sisyphus-Junior`) |
+| OpenCode REST | `127.0.0.1:4097/mcp` | ✅ `200 OK` (`clara_dna` connected) | Delegation harness transport |
+| Foyer Attendant | `127.0.0.1:8765` | ✅ `TCP OPEN` (`OPERATIONAL`) | Live runtime (`BKM-024`) |
+| Local Hybrid Engine | `127.0.0.1:8088` | ✅ `TCP OPEN` (`MiniCPM5-15B-A2.5B`) | Live LLM backend |
+| ChromaDB DNA | `127.0.0.1:8001` | ✅ `TCP OPEN` | Grounding store |
+
+- [x] **1. 5-Sprint Lookback (`SPR-88`, `SPR-105`, `SPR-106`, `SPR-116`, `SPR-117`):** Audited `SPRINT_LOG_SPR_88.md` (emergency failure digest preventing stale digest reads), `SPRINT_PLAN_SPR_106_0.md` (`age_hours < 26.0` forge check & `30h` gem freshness), `SPRINT_PLAN_SPR_116_0.md` (one-way `engine_up: true` Green Lie fix, `watchdog_status.json` retirement, `LAB-120` zero-green-lie ReBAR check), and `SPR-117` Phases 1–6.
+- [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`):**
+  1. **Fixing only the top `[HEALTH: AUDIT_STALE]` badge while leaving the Nightly Forge card green (`status.html:1112-1125`):** Lines `1080–1092` already detect `ageHours >= 26.0`, yet `1112–1125` blindly paint `led-online` from `forgeCheck.passed` and show frozen `forgeCheck.age_hours` ("3.3h ago" forever). Fix: gate the Nightly Forge card LED/status/age explicitly on digest freshness (`ageHours < 26.0`), and render explicit `ERROR: NO STATUS` / `STALE` states on fetch failure or stale data.
+  2. **Relying on `status.json`'s HH:MM:SS `"timestamp"` field (no date!) to judge daemon liveness (`status.html:975-1045`):** `status.json` currently has `"timestamp": "07:16:22"` with no date or Unix epoch; comparing time-of-day strings wraps every 24h! Fix: inspect the HTTP `Last-Modified` header (and/or live `${attendantBase}/status?timeout=1` / `updated_at` epoch if Oracle recommends it), and on fetch error (`L1137`) or staleness (`> 180s`), immediately flip `scanner-status`, `engine-mode`, `intercom-status`, and `scanner-message` to explicit **`NO STATUS / ERROR`** (`led-offline`) instead of leaving the last green DOM state frozen on screen.
+  3. **Checking `latest_synthesis_gems.json` mtime with a `30h` window for Nightly Dreaming (`standalone_accountability_watchdog.py:382-411`):** Daytime `field-notes-nibbler.service` (`nibble_v2.py`) also updates `latest_synthesis_gems.json` at `01:31 AM` (`4.5h` before `06:00 AM`), and `30h` allows yesterday's `02:40 AM` run (`27.3h` old at `06:00 AM`) to pass even if tonight's `dream_cycle.py` never ran! Fix: anchor `check_subconscious_dreaming()` on `nightly_dialogue.json` (written exclusively by `dream_cycle.py` Stage 5) with a strict `< 25.0h` (or `< 24.5h` / post-02:00-today) freshness window alongside `latest_synthesis_gems.json` non-empty check — while updating `test_subconscious_dreaming_freshness` in `test_standalone_accountability_watchdog.py` so existing hermetic tests stay green.
+  4. **Leaving `check_lora_training()` with zero timestamp check (`standalone_accountability_watchdog.py:366`):** If `lora_training_enabled` is ever toggled back to `true`, `status in ("COMPLETED", "SUCCESS")` without checking `age_hours < 25.0` would pass forever on stale `nightly_lora_state.json`.
+- [ ] **3. Oracle Review (`BKM-007` / `BKM-061`):** Pending Pre-Flight Adversarial Cloud Oracle audit (`Story 117.30`, `delegate.py --mode oracle --dir Portfolio_Dev` → `ORACLE_REVIEW_SPRINT_117_PH7.md`).
+- [x] **4. Delegation Gate (`BKM-049` / `BKM-086 §Pillar 3`):** Zero waiver bleed from Phase 6 (`BKM-086 §1.2`). `Story 117.30` → `[SWARM:ORACLE]`; `Story 117.31` (watchdog fixes + tests) → `[SWARM:LOCAL]`; `Story 117.32` (`status.html` no-status/stale UI fixes) → `[SWARM:LOCAL]`; `Story 117.33` (live `BKM-024` certification, Post-Sprint Oracle Sweep & closeout) → `[AGY:PRIMARY]`.
+- [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4`):** Non-homogeneous distribution verified (`1` `[SWARM:ORACLE]`, `2` `[SWARM:LOCAL]`, `1` `[AGY:PRIMARY]` certification).
+- [x] **5. Risk Assessment:** Watchdog check (`Story 117.31`) touches 2 files in `HomeLabAI` (`standalone_accountability_watchdog.py` + `test_standalone_accountability_watchdog.py`); UI fix (`Story 117.32`) touches 1 file in `Portfolio_Dev` (`status.html`). Both fit cleanly inside `[SWARM:LOCAL]` scope boundaries (`BKM-049 §3.5`).
+- [x] **6. BKM Invariant & Anti-Bypass Audit:** Enforcing `Law 0` (no `git push`), `BKM-049` (3 local feedback rounds before Cloud, atomic per-story commits), `BKM-061` (Pre-Flight + Post-Sprint Oracle), `BKM-081` (append-only log), and `BKM-024` (live silicon + live watchdog + live `build_site.py` verification).
+
+---
+
+### §22. Phase 7 Story Contracts (`117.30`–`117.33`)
+
+#### Story 117.30: Pre-Flight Adversarial Cloud Oracle Audit (`no = last` Escapes & Hidden Green Lies)
+* **Status:** 🔄 IN PROGRESS
+* **DNA / Feature Tag:** `[BKM-061]` / `[BKM-086]` / `[FEAT-607]` / `[FEAT-619]`
+* **Assigned Owner:** `[SWARM:ORACLE]` (`delegate.py --mode oracle --dir Portfolio_Dev`)
+* **Anchor 1 (Target Scope):** `HomeLabAI/src/infra/standalone_accountability_watchdog.py`, `Portfolio_Dev/field_notes/status.html`, `HomeLabAI/src/v5/ignition/manager.py`, `HomeLabAI/src/infra/benchmark_prometheus_exporter.py`
+* **Anchor 2 (Verification Command):** Save Oracle review to `Portfolio_Dev/docs/sprints/active/ORACLE_REVIEW_SPRINT_117_PH7.md` and incorporate all Glaring Issues into Stories `117.31`–`117.32` before code dispatch.
+* **Anchor 3 (Adversarial Mandate):** Assume there are MORE `no = last` / stale-status escapes beyond the 4 identified. Audit freshness windows (`26h` vs `24h` vs `30h` vs calendar-day), `status.json` vs `/attendant/status`, `nightly_dialogue.json` vs `latest_synthesis_gems.json`, `check_lora_training()`, `nightly_forge_state.json`, and Prometheus gauges. Categorize findings into **Glaring Issues** vs **Latent/Backlog**.
+* **Anchor 4 (DNA Links):** `[BKM-061]`, `[BKM-086]`, `[BKM-092]`, `[FEAT-265]`, `[FEAT-619]`.
+
+#### Story 117.31: Harden Watchdog Freshness & `no = last` Guards (`standalone_accountability_watchdog.py`)
+* **Status:** ⏳ PENDING ORACLE REVIEW
+* **DNA / Feature Tag:** `[FEAT-619]` / `[BKM-049]` / `[BKM-024]`
+* **Assigned Owner:** `[SWARM:LOCAL]`
+* **Anchor 1 (Target Files & Lines):**
+  * `HomeLabAI/src/infra/standalone_accountability_watchdog.py` (`check_nightly_forge_liveness` `L285–333`, `check_lora_training` `L336–379`, `check_subconscious_dreaming` `L382–419`)
+  * `HomeLabAI/src/tests/test_standalone_accountability_watchdog.py` (`L79–219` + new unit tests)
+* **Anchor 2 (Verification Command):** `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_standalone_accountability_watchdog.py`
+* **Anchor 3 (Verbatim Code Specs — subject to Story 117.30 Oracle refinements):**
+  1. `check_subconscious_dreaming()`: verify `nightly_dialogue.json` (written exclusively by `dream_cycle.py` Stage 5) exists, parses cleanly, is fresh (`age < 24.5h`, preventing yesterday's `02:40 AM` run or daytime `nibble_v2.py` touches on `latest_synthesis_gems.json` from masking a skipped dream cycle), AND verify `latest_synthesis_gems.json` is non-empty. Emit explicit `MISSING` / `STALE` failure details on absence/staleness.
+  2. `check_lora_training()`: when `lora_training_enabled` is `True` and `status != "MOTHBALLED"`, require a fresh completion timestamp (`last_completed_timestamp` or file mtime `< 25.0h`); missing/stale timestamps fail explicitly with `STALE` detail.
+  3. `check_nightly_forge_liveness()`: tighten or preserve freshness guard per Oracle audit so a skipped `02:00 AM` run never passes on stale prior state.
+  4. Update `test_subconscious_dreaming_freshness` and add unit tests covering missing/stale `nightly_dialogue.json`, daytime-only `latest_synthesis_gems.json` with stale `nightly_dialogue.json` (MUST fail!), and stale enabled `nightly_lora_state.json` (MUST fail!).
+* **Anchor 4 (DNA Links):** `[FEAT-619]`, `[BKM-049]`, `[BKM-091]`.
+
+#### Story 117.32: Eliminate `no = last` UI Lies in `status.html` (`status.json` Staleness, Forge Card Gate & Fetch-Failure State)
+* **Status:** ⏳ PENDING ORACLE REVIEW
+* **DNA / Feature Tag:** `[FEAT-607]` / `[FEAT-641]` / `[LAB-120]` / `[BKM-049]`
+* **Assigned Owner:** `[SWARM:LOCAL]`
+* **Anchor 1 (Target Files & Lines):** `Portfolio_Dev/field_notes/status.html` (`pollStatus()` `L975–1138`)
+* **Anchor 2 (Verification Command):** `node --check` on extracted inline script from `Portfolio_Dev/field_notes/status.html` + `HomeLabAI/.venv/bin/python3 Portfolio_Dev/field_notes/build_site.py` (JS lint pass)
+* **Anchor 3 (Verbatim Code Specs — subject to Story 117.30 Oracle refinements):**
+  1. Add a helper `renderNoStatusError(reason)` that explicitly flips `scanner-status`, `engine-mode`, `intercom-status`, `scanner-message`, and `#discrepancy-sentry-banner` to **`NO STATUS / ERROR`** (`led-offline`, red error styling) instead of preserving stale DOM values on fetch failure (`L1137`) or HTTP non-OK responses.
+  2. Check `status.json` freshness via HTTP `Last-Modified` header (and/or `updated_at` epoch if present): if `status.json` is older than `180s` (3 minutes), call `renderNoStatusError("status.json stale — daemon may be down")` instead of painting green `ONLINE`.
+  3. Gate the Nightly Forge card (`L1112–1125`) on digest freshness (`ageHours < 26.0` and `digest` non-null): when stale or fetch fails (`L1135`), set `forge-status-val` to red **`NO STATUS / STALE`** (`led-offline`), compute live age from `digest.timestamp` rather than displaying frozen `forgeCheck.age_hours`, and never leave green `COMPLETED` on a stale or missing digest.
+* **Anchor 4 (DNA Links):** `[FEAT-607]`, `[FEAT-641]`, `[LAB-120]`, `[BKM-049]`.
+
+#### Story 117.33: Live `BKM-024` Certification, Post-Sprint Oracle Sweep (`BKM-061`), Telemetry & Phase 7 Sprint Log
+* **Status:** ⏳ PENDING
+* **DNA / Feature Tag:** `[BKM-024]` / `[BKM-061]` / `[BKM-081]` / `[BKM-007]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Anchor 1 (Target Scope):** Live `standalone_accountability_watchdog.py --json`, `build_site.py`, live `http://127.0.0.1:9001/status.html`, `lab-attendant.service` (if backend updated), `SPRINT_PLAN_SPR_117_0.md`
+* **Anchor 2 (Verification Command):** `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src HomeLabAI/.venv/bin/python3 HomeLabAI/src/infra/standalone_accountability_watchdog.py --json` + full pytest pass + Post-Sprint Oracle Sweep via `delegate.py --mode oracle`
+* **Anchor 3 (Contract):** Verify all hermetic tests pass, run live watchdog (`10/10 PASS`), run `build_site.py` (JS lint + `494/494` links + `www_deploy/data` absent), execute Post-Sprint Adversarial Oracle Sweep across the Phase 7 Git diff, log AGY telemetry (`delegate.py --log-agy`), sync `sprint_dna`, append `§23. Sprint Log: Phase 7 Narrative Ledger`, commit locally (**Law 0: ZERO `git push`**), and present `BKM-007` Heads-Up Report.
+* **Anchor 4 (DNA Links):** `[BKM-024]`, `[BKM-061]`, `[BKM-081]`, `[BKM-007]`.
