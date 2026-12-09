@@ -1144,12 +1144,15 @@
                             const forgeThroughputEl = document.getElementById('forge-throughput');
                             const forgeLoraEl = document.getElementById('forge-lora');
 
-                            if (forgeCheck && forgeAgeEl) {
-                                const age = forgeCheck.age_hours !== undefined ? `${forgeCheck.age_hours.toFixed(1)}h ago` : (ageHours < 900 ? `${ageHours.toFixed(1)}h ago` : 'Active');
-                                forgeAgeEl.textContent = `Completed: ${age}`;
+                            if (!isFresh || !forgeCheck) {
+                                if (forgeStatusEl) forgeStatusEl.innerHTML = '<span class="status-led led-offline"></span>STALE / NO STATUS';
+                                if (forgeAgeEl) forgeAgeEl.textContent = 'Completed: STALE (' + (Number.isFinite(ageHours) ? ageHours.toFixed(1) + 'h ago' : 'UNKNOWN') + ')';
+                            } else {
+                                const liveForgeAge = ageHours + (typeof forgeCheck.age_hours === 'number' ? forgeCheck.age_hours : 0);
+                                if (forgeAgeEl) forgeAgeEl.textContent = 'Completed: ' + liveForgeAge.toFixed(1) + 'h ago';
                                 if (forgeStatusEl) {
                                     const led = forgeCheck.passed ? 'led-online' : 'led-busy';
-                                    forgeStatusEl.innerHTML = `<span class="status-led ${led}"></span>${forgeCheck.status || digest.overall_status}`;
+                                    forgeStatusEl.innerHTML = '<span class="status-led ' + led + '"></span>' + (forgeCheck.status || digest.overall_status);
                                 }
                             }
                             if (forgeThroughputEl) {
@@ -1167,9 +1170,19 @@
                                         forgeQueueEl.textContent = `Rotation Queue: ${Array.isArray(q) ? q.length : Object.keys(q).length} gems`;
                                     }
                                 }).catch(e => {});
-                        }).catch(e => {});
+                        }).catch(e => {
+                            const errBadgeHtml = '<span style="background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;" title="Daily Accountability Digest Fetch Error">[HEALTH: AUDIT_STALE]</span>';
+                            ['scanner-health-badge', 'engine-health-badge', 'model-health-badge', 'intercom-health-badge', 'job-health-badge', 'forge-health-badge'].forEach(id => {
+                                const el = document.getElementById(id);
+                                if (el) el.innerHTML = errBadgeHtml;
+                            });
+                            const errForgeStatusEl = document.getElementById('forge-status-val');
+                            const errForgeAgeEl = document.getElementById('forge-age');
+                            if (errForgeStatusEl) errForgeStatusEl.innerHTML = '<span class="status-led led-offline"></span>NO STATUS (FETCH ERR)';
+                            if (errForgeAgeEl) errForgeAgeEl.textContent = 'Completed: FETCH ERROR';
+                        });
                 })
-                .catch(err => console.error("Status poll failed", err));
+                .catch(err => { consecutiveStatusFailures++; console.error("Status poll failed", err); if (consecutiveStatusFailures >= 2) renderNoStatusError("status.json unreachable: " + (err && err.message ? err.message : String(err))); });
         }
 
         async function pollPager() {
