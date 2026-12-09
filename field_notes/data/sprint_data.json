@@ -1,5 +1,28 @@
 [
   {
+    "id": "SPR-117.0",
+    "title": "SPRINT 117.0: Triage Two-Axis Unification, Evidence-Gated RAG Soft Floor & Configurable Multi-Node Triage Union",
+    "origin": {
+      "text": "**Sprint ID:** `SPR-117.0` **Date Opened:** December 5, 2026 (`23:42 PST`) **Status:** \u2705 COMPLETED (`2026-12-06 01:46 PST` \u2014 Live `BKM-024` Certified on `HomeLabAI` `30bf6e3`, `10/10` Watchdog PASS, Post-Sprint Oracle `6/6` Invariants PASS) **Sprint Lead:** `[AGY:PRIMARY]` (L1 Orchestrator \u2014 strict `BKM-049` local delegation enforcement) **Tracking",
+      "source": "SPRINT_PLAN_SPR_117_0.md"
+    },
+    "synthesis": {
+      "narrative_context": "**Sprint ID:** `SPR-117.0` **Date Opened:** December 5, 2026 (`23:42 PST`) **Status:** \u2705 COMPLETED (`2026-12-06 01:46 PST` \u2014 Live `BKM-024` Certified on `HomeLabAI` `30bf6e3`, `10/10` Watchdog PASS, Post-Sprint Oracle `6/6` Invariants PASS) **Sprint Lead:** `[AGY:PRIMARY]` (L1 Orchestrator \u2014 strict `BKM-049` local delegation enforcement) **Tracking Mode:** Single-File In-Tree Append-Only Ledger (`",
+      "lab_anchors": [
+        "Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_117_0.md"
+      ],
+      "review_notes": "Active sprint in execution."
+    },
+    "metadata": {
+      "tags": [
+        "sprint-117",
+        "sprint-plan"
+      ],
+      "status": "ACTIVE",
+      "bucket_id": "bucket_5_infra"
+    }
+  },
+  {
     "id": "SPR-116.0",
     "title": "SPRINT 116.0: Morning Accountability Truth, Dual-GPU Crash Resilience, Dirty-Lab Reconciliation & Air-First Ignition",
     "origin": {

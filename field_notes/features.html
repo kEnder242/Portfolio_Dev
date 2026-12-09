@@ -2026,7 +2026,7 @@
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Mechanism</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Cloudflare Access Policy updates for <code>notes.jason-lab.dev</code> and <code>acme.jason-lab.dev</code>.</p>
+                    <p>Cloudflare Access Policy updates for <code>notes.jason-lab.dev</code> and <code>monitor.jason-lab.dev</code> (with all Foyer traffic riding same-origin <code>notes.jason-lab.dev/attendant/</code>).</p>
                 </div>
             </div>     </div>
                             </details>
@@ -10159,19 +10159,19 @@
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Routes Remote Control actions in <code>status.html</code> through same-origin relative endpoints (<code>${window.location.origin}/attendant/${action}</code>) when accessed via Zero Trust (<code>notes.jason-lab.dev</code>), and <code>http://127.0.0.1:8765/${action}</code> when local. Maps <code>path: /attendant/</code> -&gt; <code>http://localhost:8765</code> in <code>/etc/cloudflared/config.yml</code> and registers native <code>/attendant/</code> route handlers in <code>router.py</code>. Logs explicit <code>[ERROR DIAGNOSTIC]</code> origin/target/key telemetry on fetch exceptions.</p>
+                    <p>Routes all Foyer WebSocket (<code>/attendant/ws</code>, <code>/attendant/hub</code>), Remote Control (<code>/attendant/{wake,sleep,lock,shutdown,reload_residents}</code>), telemetry/log (<code>/attendant/{status,version,health,logs,sys_metrics,telemetry_kpi,benchmarks_kpi}</code>), and feedback (<code>/attendant/feedback</code>) endpoints through same-origin relative URLs (<code>${window.location.origin}/attendant/...</code> and <code>wss://${window.location.host}/attendant/ws</code>) when accessed via Zero Trust (<code>notes.jason-lab.dev</code>), and <code>http://127.0.0.1:8765/...</code> when local. Maps <code>path: /attendant/</code> -&gt; <code>http://localhost:8765</code> in <code>/etc/cloudflared/config.yml</code> and registers native <code>/attendant/</code> route handlers in <code>router.py</code>. Logs explicit <code>[ERROR DIAGNOSTIC]</code> origin/target/key telemetry on fetch exceptions.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Rationale</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Same-origin requests ride the active Cloudflare Access session cookie and bypass cross-domain CORS preflight checks (<code>OPTIONS</code>) and browser Mixed-Content security blocks, eliminating 100% of browser <code>NetworkError</code> and HTTP 502/302 redirects.</p>
+                    <p>Same-origin requests ride the active Cloudflare Access session cookie and bypass cross-domain CORS preflight checks (<code>OPTIONS</code>) and browser Mixed-Content security blocks, eliminating 100% of browser <code>NetworkError</code> and HTTP 502/302 redirects while enabling retirement of legacy unauthenticated <code>acme.jason-lab.dev</code> and <code>pager.jason-lab.dev</code> subdomains.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Mechanism</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p><code>triggerLabAction()</code> in <code>Portfolio_Dev/field_notes/status.html</code>, <code>setup_routes()</code> in <code>HomeLabAI/src/v5/foyer/router.py</code>, and <code>/etc/cloudflared/config.yml</code>.</p>
+                    <p><code>Portfolio_Dev/field_notes/status.html</code>, <code>Portfolio_Dev/field_notes/intercom_v2.js</code>, <code>setup_routes()</code> in <code>HomeLabAI/src/v5/foyer/router.py</code>, and <code>/etc/cloudflared/config.yml</code>.</p>
                 </div>
             </div>     </div>
                             </details>
@@ -15904,7 +15904,7 @@ Foyer Router also pre-checks <code>X-Client-Commit</code> header (rejects with H
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Automatically records every swarm delegation attempt into machine-readable JSONL ledgers (<code>delegation_ledger.jsonl</code>). To guarantee zero-delay dashboard freshness, <code>delegate.py</code> immediately triggers <code>export_web_telemetry()</code> upon run completion, regenerating <code>delegation_runs.json</code> in real time. Simultaneously, <code>build_site.py</code> executes the export hook prior to copying data to the public airlock (<code>www_deploy/data/</code>), establishing a dual live-and-deploy publishing pipeline with zero dependency on nightly batch windows.</p>
+                    <p>Automatically records every swarm delegation attempt into machine-readable JSONL ledgers (<code>delegation_ledger.jsonl</code>). To guarantee zero-delay dashboard freshness, <code>delegate.py</code> immediately triggers <code>export_web_telemetry()</code> upon run completion, regenerating canonical single-home <code>Portfolio_Dev/field_notes/data/delegation_runs.json</code> (<code>FEAT-637</code>) in real time. Simultaneously, <code>build_site.py</code> runs idempotent <code>backfill_agy_telemetry.py</code> and <code>sprint_telemetry.py --export-web</code> to keep <code>notes.jason-lab.dev/benchmarks.html</code> and Prometheus <code>:8011/metrics</code> continuously synchronized with zero dependency on nightly batch windows.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -17315,7 +17315,7 @@ Foyer Router also pre-checks <code>X-Client-Commit</code> header (rejects with H
   5. LoRA Fine-Tuning Multi-Adapter Pass Verification.
   6. Subconscious Dreaming Gems Audit.
   7. Synthetic Morning Round Table Accountability Probe.
-Emits authoritative <code>daily_accountability_digest.json</code> using atomic temporary writes to both <code>Portfolio_Dev/field_notes/data/</code> and <code>www_deploy/data/</code>, with Neural Pager escalation on failure.</p>
+Emits authoritative <code>daily_accountability_digest.json</code> using atomic temporary writes to canonical single-home <code>Portfolio_Dev/field_notes/data/</code> (<code>FEAT-637</code>), with Neural Pager escalation on failure.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -18247,7 +18247,7 @@ Emits authoritative <code>daily_accountability_digest.json</code> using atomic t
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Formalizes the cross-node silicon API topology, port assignments, TurboQuant 4-bit KV cache compression bounds, and reasoning/thinking control mechanisms for Node KENDER (<code>192.168.1.26:11434</code> / Ollama / RTX 4090 via port <code>11435</code> proxy) and Apple M5 Air (<code>192.168.1.46:8002</code> / oMLX Headroom Proxy). Enforces hardware/proxy-level reasoning suppression on both local silicon endpoints (<code>'reasoning': 0</code>), eliminating prompt-level adversarial instructions.</p>
+                    <p>Formalizes the cross-node silicon API topology, port assignments, KV cache compression bounds, and reasoning/thinking control mechanisms for Node KENDER (<code>192.168.1.26:11434</code> / Ollama / RTX 4090 via port <code>11435</code> LiteLLM proxy with <code>think: false</code>) and Apple M5 Air (<code>192.168.1.46:8002</code> / oMLX Headroom Proxy running <code>Tess-4.5-26B-A3B-oQ3e</code> + active <code>dflash2</code> drafter in <code>12.68 GB</code> RAM, normalizing legacy suppression aliases and structured <code>response_format</code> to <code>reasoning_effort: "minimal"</code> via <code>normalize_chat_payload()</code>). Eliminates prompt-level adversarial instructions and reasoning token starvation.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -19903,8 +19903,8 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <p>Standardizes Node Brain (Apple Silicon M5 Air 32GB) serving topology and port <code>8002</code> Headroom gateway routing (<code>http://192.168.1.46:8002/v1</code>):
-1. <strong>Current Serving Baseline (Sprint 116.0+):</strong> Runs <code>Tess-4.5-26B-A3B-oQ3e</code> (<code>migtissera/Tess-4.5-26B-A3B</code> text-only MoE 3B-active + bundled DSpark MTP / optional <code>Inkling-2-Mini-DFlash2</code> drafter; <code>12.2 GB</code> on disk / <code>13.10 GB</code> resident RAM) with <strong><code>affine8</code> 8-bit KV cache</strong> (<code>~2.3 GB</code> at 128k), leaving <code>~11.5 GB</code> headroom under the <code>24.6 GB</code> oMLX soft guard (<code>--memory-guard-gb 28</code>). Tuned on <code>omlx 0.8.5</code> with <code>--initial-cache-blocks 2048</code>, <code>--hot-cache-max-size 2GB</code>, and 32GB NVMe SSD L2 prefix cache spillover (<code>~/.cache/dflash/prefix_l2</code>).
-2. <strong>Headroom Routing &amp; Selective Compression Bypass (<code>control_api.py</code>):</strong> All internal orchestrators and judge nodes route via port <code>8002</code>. <code>headroom.compress()</code> compresses long conversational/RAG prompts, while <code>_should_skip_headroom_compress()</code> (live on M5 Air via <code>M5-Local-oMLX</code> <code>bc43d8a</code>) plus client <code>"options": {"compress": false}</code> (<code>opencode.json</code>) automatically bypass compression on OpenCode/agentic tool-calling payloads (<code>tools</code> present, <code>compress: false</code>, or <code>X-Headroom-Compress: off</code>) so verbatim code blueprints are never mangled. Client-side context clipping remains strictly barred; full 128k–131,072 context is natively supported.
+1. <strong>Current Serving Baseline (Sprint 116.0–117.0, <code>M5-Local-oMLX</code> <code>0ff4cd0</code>):</strong> Runs <code>Tess-4.5-26B-A3B-oQ3e</code> (<code>migtissera/Tess-4.5-26B-A3B</code> text-only MoE 3B-active + active <strong><code>incoai/Inkling-2-Mini-DFlash2</code> (<code>drafter: "dflash2"</code>)</strong> winner; <code>12.2 GB</code> on disk / <strong><code>12.68 GB</code> resident RAM</strong>, <code>0.24–0.25s</code> warm TTFT, <code>33–44 tok/s</code>, bundled DSpark MTP retained as instant toggle) with <strong><code>affine8</code> 8-bit KV cache</strong> (<code>~2.3 GB</code> at 128k), leaving <code>~11.9 GB</code> headroom under the <code>24.6 GB</code> oMLX soft guard (<code>--memory-guard-gb 28</code>). Uses <code>reasoning_effort: "minimal"</code> as the verified per-request lever for triage, Judge, and L3 workers (<code>oMLX v0.8.5</code> ignores <code>"none"</code>/<code>think: false</code>), with <code>--initial-cache-blocks 2048</code>, <code>--hot-cache-max-size 2GB</code>, and 32GB NVMe SSD L2 prefix cache spillover (<code>~/.cache/dflash/prefix_l2</code>).
+2. <strong>Headroom Routing, Selective Bypass &amp; Telemetry (<code>control_api.py</code> <code>0ff4cd0</code>):</strong> All internal orchestrators and judge nodes route via port <code>8002</code>, which exposes <code>GET /metrics</code> + <code>last_telemetry</code> and <code>normalize_chat_payload()</code>. <code>headroom.compress()</code> compresses long conversational/RAG prompts, while <code>should_skip_headroom_compress()</code> plus client <code>"options": {"compress": false}</code> automatically bypass compression on tool-calling payloads, string &amp; list-structured OpenAI code blueprints, and structured <code>response_format</code> JSON requests. Client-side context clipping remains strictly barred; full 128k–131,072 context is natively supported.
 3. <strong>Historical Origin (Sprint 108.0):</strong> Originally established on <code>TokenAI-zer--Ternary-Bonsai-2-27B-MLX-oQ2-mtp</code> (<code>PQ2_0</code> 2-bit ternary packing, ~<code>7.21 GB</code> RAM), which remains available as a <code>&lt;10s</code> <code>bonsai2</code> rollback alias.</p>
                 </div>
             </div>
@@ -20499,13 +20499,13 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Sprint</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Sprint 116.0 (Phase 2) | <strong>Status:</strong> ACTIVE | <strong>Code:</strong> <code>HomeLabAI/src/logic/cognitive_hub.py</code> (<code>check_format_bleed_and_reverse_delta</code>, per-call <code>stream_id</code> buffer isolation; commit <code>f9e95f8</code>) &amp; <code>HomeLabAI/src/infra/probe_round_table_accountability.py</code></p>
+                    <p>Sprint 117.0 (Phases 1–3) | <strong>Status:</strong> ACTIVE | <strong>Code:</strong> <code>HomeLabAI/src/logic/speculative_triage.py</code>, <code>HomeLabAI/src/logic/cognitive_hub.py</code>, <code>HomeLabAI/src/logic/traversal_dispatcher.py</code>, <code>HomeLabAI/config/infrastructure.json</code></p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Tags</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p><code>[FEAT-608](#FEAT-608)</code>, <code>[FEAT-619](#FEAT-619)</code>, <code>[FEAT-667](#FEAT-667)</code>, <code>[BKM-024]</code>, <code>[BKM-066]</code>, <code>[INS-047]</code></p>
+                    <p><code>[FEAT-586](#FEAT-586)</code>, <code>[FEAT-584](#FEAT-584)</code>, <code>[VIBE-020]</code>, <code>[BKM-103]</code>, <code>[BKM-015]</code>, <code>[BKM-068]</code></p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -20523,17 +20523,18 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Rationale</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Prevents "Green-Lie Wire Corruption" under parallel inference (<code>--parallel &gt;= 2</code>) by combining two structural defenses: (1) generic per-call <code>stream_id</code> session buffer isolation across every waterfall/Round Table stage (eliminating cross-stage token interleaving when two concurrent calls target the same persona/node), and (2) an asynchronous, zero-latency-impact <strong>Post-Delivery Reverse-Delta Check &amp; Format-Bleed Canary</strong> that compares the exact text evaluated by the Sovereign Judge against the final delivered/persisted wire text (<code>journal_ledger.jsonl</code> / WebSocket <code>chat_response</code>) and flags structural leakage (embedded JSON critic payloads, raw XML/tool tags, or Judge-vs-wire text divergence) as a hard accountability failure rather than a silent <code>0.95 PASS</code>.</p>
+                    <p>Stage 2 triage shapes every downstream retrieval, telemetry hook, and persona cue, yet single-node racing discards complementary perspectives on boundary prompts and stalls if it waits for cold silicon. <code>[FEAT-692](#FEAT-692)</code> dispatches all reachable triage seats (<code>LOCAL :8088</code>, <code>KENDER :11435</code>, <code>M5_AIR :8002</code>) simultaneously at <code>t = 0</code> with zero artificial launch-delay skew, opens a single configurable <code>grace_window_ms</code> after the first valid vote, and merges all arrivals via <code>merge_triage_candidates()</code> (<code>deep_thought &gt; kender &gt; vllm</code> tie-break authority). Unanimous votes collapse cleanly to single-element <code>vibes</code>/<code>domains</code> with zero overhead, while genuine boundary/edge primers compose deduplicated <code>vibes</code>, <code>domains</code>, and <code>target_domains</code> so hybrid turns (e.g., live GPU telemetry + historical archive comparison) trigger all relevant downstream grounding hooks for Brain's Stage 1 Gatekeeper. Controlled by a declarative chicken bit (<code>triage_additive_union.enabled</code> + <code>tri_triage</code> + <code>grace_window_ms</code>) while leaving Stage 5 Deep Thought synthesis strictly pinned to sovereign <code>M5_AIR</code> → <code>KENDER</code> → <code>localhost</code> precedence (<code>BKM-103 §4</code>).</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Pointers</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <ul>
-<li><strong>Active Sprint Plan:</strong> <a href="file:///home/jallred/Dev_Lab/Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_116_0.md"><code>Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_116_0.md</code></a></li>
-<li><strong>Cognitive Hub Buffers &amp; Canary:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/cognitive_hub.py"><code>HomeLabAI/src/logic/cognitive_hub.py</code></a></li>
-<li><strong>Morning Accountability Probe:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/infra/probe_round_table_accountability.py"><code>HomeLabAI/src/infra/probe_round_table_accountability.py</code></a></li>
-<li><strong>Unit Tests:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/tests/test_format_bleed_canary.py"><code>HomeLabAI/src/tests/test_format_bleed_canary.py</code></a></li>
+<li><strong>Active Sprint Plan:</strong> <a href="file:///home/jallred/Dev_Lab/Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_117_0.md"><code>Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_117_0.md</code></a></li>
+<li><strong>Tri-Triage Relay &amp; Merger:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/speculative_triage.py"><code>HomeLabAI/src/logic/speculative_triage.py</code></a></li>
+<li><strong>Downstream Multi-Axis Consumers:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/cognitive_hub.py"><code>HomeLabAI/src/logic/cognitive_hub.py</code></a>, <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/logic/traversal_dispatcher.py"><code>HomeLabAI/src/logic/traversal_dispatcher.py</code></a></li>
+<li><strong>Declarative Config (<code>chicken bit</code>):</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/config/infrastructure.json"><code>HomeLabAI/config/infrastructure.json</code></a></li>
+<li><strong>Unit Tests:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/src/tests/test_triage_additive_union.py"><code>HomeLabAI/src/tests/test_triage_additive_union.py</code></a></li>
 </ul>
                 </div>
             </div>     </div>

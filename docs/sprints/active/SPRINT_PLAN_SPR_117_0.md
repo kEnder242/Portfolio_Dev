@@ -768,3 +768,93 @@ The **only** files in `www_deploy/` that fetched `data/*` were **internal `notes
 * **`2026-12-09 00:16–00:18 PST` — Same-Origin `/grafana/` Cutover (Firefox `X-Frame-Options: DENY` Fix):**
   * **Root cause:** Adding a separate Cloudflare Access App on `monitor.jason-lab.dev` caused cross-hostname iframe requests from `notes.jason-lab.dev` to hit `jason-lab.cloudflareaccess.com` (`X-Frame-Options: DENY`, `CSP: frame-ancestors 'none'`), triggering `"Firefox Can’t Open This Page"`.
   * **Fix:** Enabled `GF_SERVER_ROOT_URL=%(protocol)s://%(domain)s/grafana/` + `GF_SERVER_SERVE_FROM_SUB_PATH=true` in `Portfolio_Dev/monitor/docker-compose.yml` (`field_grafana` recreated), added `notes.jason-lab.dev` `path: /grafana/` → `http://localhost:3000` in `/etc/cloudflared/config.yml` (validated `OK`, `cloudflared` restarted), repointed `benchmarks.html`, `status.html`, and `grafana.html` to same-origin `/grafana/...`, and documented in `LAB-020`. Verified live `HTTP 200` on `http://127.0.0.1:3000/grafana/d-solo/...` and same-origin `notes.jason-lab.dev` Zero Trust protection on `https://notes.jason-lab.dev/grafana/api/health`.
+
+---
+
+## Phase 6: Delegation Harness Watchdog, Oracle Routing, `ask_oracle` Clean-Kill & `BKM-049` Feedback-Round Hardening (`2026-12-09`)
+
+> **Phase Status:** `✅ COMPLETED & LIVE SMOKE CERTIFIED (BKM-024 / BKM-091 / BKM-081 — 2026-12-09 00:48 PST)` *(Operator Directive: *"Let's use option B, please try to capture the issues you identified and put them in a new phase as a sprint narrative. Please do NOT use delegation to fix delegation. Smoke tests to ensure live code doesn't crash is good. Keep `delegation-runs-table` simple: escalated means 3 tries (initial dispatch + 2 oracle/diagnostic feedback rounds) did not work. Defer Option A (M5 Air L3 hang root-cause) to Dropped Thread A."*)*
+
+### §17. Pre-Flight Forensic Narrative (Delegation Leak, Retries Waffle & Watchdog Blindness Audit)
+
+#### 1. Where `--attempts` / Retries Was Removed — and Where We Waffled
+* **Exact Removal (`Sprint 94`, `2026-09-28`, `HomeLabAI` `210164f`):** Commit `210164f` (`fix(delegate): scrub internal retry loops and failover ladders per BKM-049 single-shot mandate`, `-795 / +276` lines) removed the internal `for attempt in range(1, max_retries + 1):` loop from `HomeLabAI/src/tests/delegate.py`. Empirical ledger proof (`delegation_ledger.jsonl`): the very last record ever with `attempts > 1` was **Sprint 93 Story `93.5`** (`2026-09-28 01:46:09`); all `523` subsequent runs through Sprint 117 have been single-shot (`attempts=1`).
+* **Waffle #1 (`Sprint 94`, `210164f`):** Removed the loop, but left zombie plumbing in `delegate.py`: `--retries` (marked `[DEPRECATED]`), unused `max_retries=3` on `delegate()` (`L1450`) with a stale `"503 self-healing retry logic"` docstring (`L1460`), and `attempt: int` in `_run_bkm049_diagnostics()` (`L1184`).
+* **Waffle #2 (`Sprint 102/103`, `2026-10-13`, `HomeLabAI` `12895d2`):** Rather than deleting `--retries` and retiring "Attempt" terminology, `12895d2` only hid `--retries` with `help=argparse.SUPPRESS` (`L2637–2641`) and preserved the literal labels **`Attempt 1a`, `Attempt 1b`, `Attempt 1c`** in `Protocols.md` (`BKM-049 §1.1`, `§3.2`) and `LOOP_LEDGER.md` (`LOOP-001`) even while declaring them *"Contracted Feedback Loops, NOT blind re-prompts"*. That linguistic drift repeatedly caused agents to misinterpret `BKM-049` as "3 blind retries" instead of "initial dispatch + up to 2 `ask_oracle` / diagnostic feedback rounds."
+
+#### 2. Did L2 Refuse `ask_oracle`, or Were Fallbacks Catastrophic Timeouts/Aborts?
+Cross-checking OpenCode's SQLite DB (`~/.local/share/opencode/opencode.db`), `HomeLabAI/data/delegation_ledger.jsonl`, and `/tmp/delegate_story_116-117*.log` established two critical facts:
+* **L2 (`Atlas`) DOES use `ask_oracle` cleanly (`11` verified calls since `2026-10-08` `8c627ca`):** `100.11`, `101.7`, `101.19`, `108.1`, `LIVE_M5_RETEST`, `LIVE_MCP_SELF_DOC`, `112.60` (×2), `116.23` (×2), and `116.24` (`2026-12-05`, cleanly paused with Exit Code 3 and resumed via `--feedback` to `SUCCESS`). Both `AGENTS_L2.md` and `oh-my-openagent.json` expose and instruct `clara_dna_ask_oracle` properly for Atlas.
+* **Operator UI Simplicity Decision (`delegation-runs-table`):** Clean `ask_oracle` pauses/resumes are **not** separate failure runs and must **not** clutter `delegation-runs-table` with partial intermediate rows; *"escalated"* simply means all 3 local tries (initial dispatch + up to 2 `ask_oracle` / diagnostic feedback rounds) failed. However, `116.24` exposed a real **abort race bug**: when `_sig_oracle_handler()` / polling intercept aborted the active session during `ask_oracle`, the worker thread's `POST /session/{id}/message` immediately returned `MessageAbortedError: Aborted` and raced into `L2348–2356`, falsely logging `[API_ERROR_DETECTED]` and writing a spurious `API_ERROR` row to `delegation_ledger.jsonl`.
+* **Why Sprint 116–117 Local Failures Were 100% Catastrophic Timeouts/Aborts (`65` hard failures across `168` dispatches since `2026-10-08`: `31×` `VERIFICATION_FAILED`, `17×` `API_ERROR`/`Aborted`, `14×` `DISPATCH_FAILED` incl. `13×` `1800s` socket timeouts, `2×` `BLOCKER_HALT`, `1×` `VERIFICATION_TIMEOUT`):**
+  1. Atlas (L2 on Kender 4090) finished reading and staging blueprints in ~2–3 minutes (`117.1`: `178s`; `117.7`: `145s`) and called `task(category="quick", run_in_background=False)` to dispatch L3 `Sisyphus-Junior` on M5 Air (`my-m5-mlx`).
+  2. When L3 stalled or burned out inside the child session (e.g. `116.23` `ses_dbb0f75cbffevVNQmikG2Tsvni` hit `24,574` reasoning tokens / `output: 2, finish=length`; `117.1` hung `1,622s`; `117.7` hung `699s` until `Tool execution aborted`), Atlas remained synchronously blocked inside `task()` and **never got a model turn to call `ask_oracle`**.
+  3. **Smoking-Gun Watchdog Bug (`delegate.py:2204–2223`):** Whenever ANY child session record existed with `parentID == session_id`, `delegate.py:2222` unconditionally executed `last_activity_time = time.time()` every 3 seconds — **completely blinding the 300s `DEAD_AIR_TIMEOUT` watchdog** (`L2228`) even when the child session had zero token/message progress, forcing hung runs to burn the full 30-minute (`1800.1s`) `urllib` timeout while flip-flopping `last_inspected_state` between parent and child strings (spamming 1,000+ duplicate log lines per hang).
+* **Secondary Harness Bug Caught in Phase 5 (`117.19-oracle`):** Passing `--mode oracle --cloud-only` silently downgraded `args.mode` to `"cloud"` (`delegate.py:2672–2677`, where `elif args.force_cloud:` overwrote `args.mode == "oracle"`), routing the Oracle audit to `agent: sisyphus` instead of `agent: oracle`.
+
+---
+
+### §18. Phase 6 Pre-Flight Checklist (`BKM-082` / `BKM-086 §1.1`)
+
+- [x] **1. 5-Sprint Lookback (`SPR-94`, `SPR-100`, `SPR-102`, `SPR-116`, `SPR-117`):** Audited `210164f` (Sprint 94 single-shot scrub), `8c627ca`/`e4d1955` (Sprint 100 `FEAT-656` / `BKM-080` `ask_oracle` + `--feedback`), `12895d2` (Sprint 102/103 waffle), `50eb189`/`bc26a87` (Sprint 116 MCP key & ambient fence fixes), and Sprint 117 Phases 1–5.
+- [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`):**
+  1. **Using delegation to fix `delegate.py`:** Explicitly barred by operator (*"Please do NOT use delegation to fix delegation"*); all Phase 6 code and doc changes execute directly as `[AGY:PRIMARY]` to avoid self-referential harness corruption.
+  2. **Polluting `delegation-runs-table` with intermediate `ask_oracle` rows:** Keep `delegation_ledger.jsonl` schema simple and clean; track in-flight feedback round count only in `paused_session.json` / terminal logs and suppress false `API_ERROR` abort races during clean `ask_oracle` handbacks.
+  3. **Breaking `delegation_ledger.jsonl` / `sprint_telemetry.py` schema compatibility:** Remove dead `--retries` CLI flag and `max_retries=3` parameter from `delegate()`, while keeping the `attempts=1` JSON field inside `_log_delegation_ledger()` so historical parsers and web exports stay 100% backward compatible.
+  4. **Orphaned child sessions surviving `DEAD_AIR_TIMEOUT`:** When the fixed child-aware watchdog aborts a hung run, abort **all active child sessions** (`POST /session/{child_id}/abort`) BEFORE aborting the parent session (`BKM-049 §2.3`).
+- [x] **3. Delegation Gate & Operator Waiver (`BKM-049 §3.4`):** **Explicit operator directive** prohibits delegating fixes to the delegation harness itself (`100% [AGY:PRIMARY]` authorized).
+- [x] **4. Scope Isolation:** Option A (M5 Air `oMLX` / Headroom `:8002` L3 hang root-cause investigation) is explicitly excluded from Phase 6 and tracked on the Dropped Threads Ledger (`Thread A`).
+
+---
+
+### §19. Phase 6 Story Contracts (`117.26`–`117.29`)
+
+#### Story 117.26: Real-Progress Child-Session Watchdog & Orphaned Child Abort (`delegate.py`)
+* **Status:** ✅ DONE (`[x]` — `_compute_session_activity_metric`, `_inspect_child_sessions`, and `_abort_session_tree` wired into `delegate.py`; verified `4/4` unit tests + live `:4097` probe)
+* **DNA / Feature Tag:** `[BKM-049]` / `[BKM-060]` / `[FEAT-522]`
+* **Assigned Owner:** `[AGY:PRIMARY]` *(explicit operator directive: do not use delegation to fix delegation)*
+* **Target Files:** `HomeLabAI/src/tests/delegate.py`
+* **Contract:**
+  1. Extract pure, unit-testable helpers `_compute_session_activity_metric(messages)` and `_inspect_child_sessions(port, session_id, child_activity_metrics, last_child_state)` in `delegate.py`.
+  2. Query `GET /session/{child_id}/message` for active child sessions (`parentID == session_id`) and advance `last_activity_time` **ONLY** when a child session is newly discovered OR its actual `(msg_count, part_count, text_chars, reasoning_chars)` metric changes — eliminating the unconditional `L2222` watchdog reset.
+  3. Track `last_child_state` independently from parent `last_inspected_state` to stop 3-second parent/child log-spam flip-flopping.
+  4. When `DEAD_AIR_TIMEOUT` triggers (`L2256–2276`), abort every active child session (`POST /session/{cid}/abort`) before aborting the parent session (`BKM-049 §2.3`).
+
+#### Story 117.27: Fix `--mode oracle` Routing Precedence, `ask_oracle` Abort-Race Suppression & Zombie `--retries` Cleanup (`delegate.py`)
+* **Status:** ✅ DONE (`[x]` — `resolve_dispatch_mode`, `_is_oracle_escalation_abort`, `feedback_round` tracking, and removal of zombie `--retries`/`max_retries` complete; verified `5/5` unit tests + live CLI checks)
+* **DNA / Feature Tag:** `[BKM-049]` / `[BKM-080]` / `[FEAT-656]`
+* **Assigned Owner:** `[AGY:PRIMARY]` *(explicit operator directive)*
+* **Target Files:** `HomeLabAI/src/tests/delegate.py`
+* **Contract:**
+  1. Add pure `resolve_dispatch_mode(mode, force_oracle=False, force_cloud=False, force_local=False)` so explicit `--mode oracle` or `--oracle` is NEVER silently downgraded to `"cloud"` (`sisyphus`) when combined with `--cloud-only`, and conflicting `--local` + `--cloud`/`--oracle` flags raise a clear CLI error.
+  2. Guard `L2348–2356` with an `_ORACLE_ESCALATION_TRIGGERED` flag (plus fresh `oracle_request.json` check) so a clean `ask_oracle` session abort never races into logging a false `[API_ERROR_DETECTED]` / `API_ERROR` row in `delegation_ledger.jsonl`. Keep `delegation-runs-table` clean (no separate intermediate `ask_oracle` ledger rows; track `feedback_round` cleanly in `paused_session.json` / banner output).
+  3. Delete the suppressed zombie `--retries` CLI option (`L2636–2641`), remove unused `max_retries=3` and stale `"503 self-healing retry logic"` docstring from `delegate()` (`L1450`, `L1460`), and rename `attempt` → `feedback_round` in `_run_bkm049_diagnostics()` (`L1184`) while retaining `attempts=1` in `_log_delegation_ledger()` JSON output for schema compatibility.
+
+#### Story 117.28: Surgical DNA Alignment (`BKM-049` Feedback Rounds & `LOOP-001`) + ChromaDB Sync
+* **Status:** ✅ DONE (`[x]` — `Protocols.md` `BKM-049 §1.1/§2.3/§3.1–3.2` and `LOOP_LEDGER.md` `LOOP-001` aligned; `sync_chroma_dna.py` synced `88` BKM entries to live `:8001`)
+* **DNA / Feature Tag:** `[BKM-049]` / `[BKM-080]` / `[LOOP-001]` / `[BKM-017]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Target Files:** `HomeLabAI/docs/Protocols.md`, `Portfolio_Dev/field_notes/data/LOOP_LEDGER.md`
+* **Contract:** Surgically replace the legacy `Attempt 1a / 1b / 1c` labels in `Protocols.md` (`BKM-049 §1.1`, `§3.2`) and `LOOP_LEDGER.md` (`LOOP-001`) with **Feedback Round 1 (Initial Dispatch) / Feedback Round 2 (1st `ask_oracle` or Diagnostic Remediation) / Feedback Round 3 (2nd `ask_oracle` or Diagnostic Remediation)**, codifying that *"escalated"* means all 3 local rounds (initial try + 2 oracle/diagnostic rounds) failed. Run `sync_chroma_dna.py` and `sync_sprint_dna.py`.
+
+#### Story 117.29: Hermetic Unit Suite, Live `delegate.py` Smoke Tests & Phase 6 Certification
+* **Status:** ✅ DONE (`[x]` — `17/17` pytest pass in `0.34s`, `6/6` live smoke tests pass against live OpenCode `:4097`, `delegate.py --log-agy` + `build_site.py` + `sync_sprint_dna.py` certified locally)
+* **DNA / Feature Tag:** `[BKM-024]` / `[BKM-091]` / `[BKM-081]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Target Files:** `HomeLabAI/src/tests/test_delegate_watchdog_and_routing.py`, `Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_117_0.md`
+* **Contract:**
+  1. Author `HomeLabAI/src/tests/test_delegate_watchdog_and_routing.py` verifying: (a) stalled child session does NOT reset `last_activity_time`, (b) progressing child session DOES reset `last_activity_time` without parent/child state flip-flop, (c) `DEAD_AIR_TIMEOUT` aborts child session(s) + parent session, (d) `--mode oracle --cloud-only` resolves to `("oracle", False, True)` and conflicting `--local --cloud` fails fast, (e) clean `ask_oracle` abort suppresses false `API_ERROR`, and (f) `--retries` is rejected by CLI parser.
+  2. Run existing delegate tests (`test_delegate_ambient_fence.py`, `test_delegate_canary.py`, `test_agy_telemetry_backfill.py`) + new test suite (`0 failed`).
+  3. Run live non-destructive smoke tests on `delegate.py` (`py_compile`, `--help`, `--show-ledger`, live OpenCode `:4096` MCP preflight + child-inspection smoke check, and CLI rejection of `--retries` and `--local --cloud`).
+  4. Record AGY telemetry via `delegate.py --log-agy`, rebuild `build_site.py` (confirming `www_deploy/data` remains absent), append `§20. Sprint Log: Phase 6 Narrative Ledger`, and commit locally (**Law 0: ZERO `git push`**).
+
+---
+
+### §20. Sprint Log: Phase 6 Narrative Ledger (`BKM-081` / `BKM-024` / `BKM-091`)
+
+* **`2026-12-09 00:43–00:48 PST` — Delegation Harness Fixes, DNA Alignment & Live Smoke Certification (`[AGY:PRIMARY]` — Zero Delegation per Operator Directive):**
+  * **Real-progress child watchdog (`Story 117.26`):** Replaced the unconditional `last_activity_time = time.time()` reset at `delegate.py:2222` with `_compute_session_activity_metric()` + `_inspect_child_sessions()`, polling `GET /session/{child_id}/message` and advancing the dead-air timer ONLY on initial child discovery or real message/part/text/tool progress. Separated `last_child_state` from parent `last_inspected_state` to stop 3-second log spam, and added `_abort_session_tree()` so `DEAD_AIR_TIMEOUT` aborts all active child sessions before the parent session (`BKM-049 §2.3`).
+  * **Routing precedence, `ask_oracle` abort-race guard & zombie `--retries` removal (`Story 117.27`):** Added `resolve_dispatch_mode()` so `--mode oracle --cloud-only` always resolves to `("oracle", False, True)` and conflicting `--local` + `--cloud`/`--oracle` flags fail fast; added `_ORACLE_ESCALATION_TRIGGERED` + `_is_oracle_escalation_abort()` to suppress false `API_ERROR` ledger writes during clean `ask_oracle` Exit Code 3 handbacks while keeping `delegation-runs-table` simple (no intermediate escalation rows; `feedback_round` tracked in `paused_session.json` / terminal banners); deleted the suppressed `--retries` CLI option and dead `max_retries=3` parameter from `delegate()` (keeping `attempts=1` in `_log_delegation_ledger()` JSON output for schema compatibility).
+  * **Surgical DNA alignment (`Story 117.28`):** Updated `HomeLabAI/docs/Protocols.md` (`BKM-049 §1.1`, `§2.3`, `§3.1–3.2`) and `Portfolio_Dev/field_notes/data/LOOP_LEDGER.md` (`LOOP-001`) replacing legacy `Attempt 1a/1b/1c` terminology with **Feedback Rounds 1/2/3** (initial dispatch + up to 2 `ask_oracle` / diagnostic remediation rounds) and synced `88` BKM entries to live ChromaDB `:8001` via `sync_chroma_dna.py`.
+  * **Verification (`Story 117.29`):** Authored `HomeLabAI/src/tests/test_delegate_watchdog_and_routing.py` (`9/9` pass; `17/17` combined pass across `test_delegate_watchdog_and_routing.py`, `test_delegate_ambient_fence.py`, and `test_agy_telemetry_backfill.py` in `0.34s`). Passed all `6/6` live non-destructive smoke tests (`py_compile`, `--help` zero `--retries`, `--show-ledger --retries 3` rejection, `--local --cloud` conflict rejection, `--show-ledger` live read, and live OpenCode `:4097` `_inspect_child_sessions()` + `/mcp` `clara_dna` probe).
+  * **Deferred:** Option A (M5 Air `my-m5-mlx` / `oMLX` / Headroom `:8002` L3 `Sisyphus-Junior` hang & `finish=length` investigation) held on Dropped Thread `A` per operator directive. Zero remote pushes (`Law 0`).

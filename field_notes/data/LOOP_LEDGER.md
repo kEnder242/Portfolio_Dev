@@ -11,9 +11,9 @@ This ledger dynamically tracks, categorizes, and audits active, emerging, and re
 * **Governing Protocols:** `BKM-049`, `BKM-069`, `FEAT-522`
 * **Signal Emitter (Source):** Subagent `[HANDOVER REFLECTION]` markdown block streamed via `delegate.py`.
 * **Signal Consumer (Actuator / Gate):** Primary Orchestrator (AGY) Outer Diagnostic Loop & persistent ICM (`topic: delegation_feedback`).
-* **Operational Horizon:** Inter-attempt dispatch boundary (Attempt 1a → 1b → 1c).
+* **Operational Horizon:** Inter-round feedback boundary (Feedback Round 1 → 2 → 3: initial dispatch + up to 2 `ask_oracle` / diagnostic remediation rounds).
 * **Lifecycle State:** `ACTIVE`
-* **Description:** Extracts cognitive feedback from subagents regarding prompt ambiguity, missing context, or harness mismatches, persisting into ICM and informing orchestrator remediation before subsequent retry dispatches.
+* **Description:** Extracts cognitive feedback from subagents regarding prompt ambiguity, missing context, or harness mismatches, persisting into ICM and informing orchestrator remediation before subsequent contracted feedback dispatches.
 
 ### `[LOOP-002]` Cognitive Safety & Greenfield In-Memory Contract Loop
 * **Vibe Driver:** `VIBE-009` (Feedback Loops as Complexity Engines) / `INS-040` (The Psychological Safety Invariant)
