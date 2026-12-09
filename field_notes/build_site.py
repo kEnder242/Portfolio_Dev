@@ -137,54 +137,14 @@ def deploy_to_airlock(snapshots=False):
         except Exception as e:
             print(f"⚠️ Warning: Could not export delegation web feed: {e}")
 
-        # Sync json data files to public airlock data directory
-        src_data = os.path.join(BASE_DIR, "data")
-        dst_data = os.path.join(www_dir, "data")
-        if os.path.exists(src_data):
-            os.makedirs(dst_data, exist_ok=True)
-            import shutil
-
-            AIRLOCK_DATA_EXCLUDE = {"queue.json", "refinement_rotation_queue.json"}
-            for item in os.listdir(src_data):
-                if item in AIRLOCK_DATA_EXCLUDE or item.endswith(".tmp"):
-                    continue
-                s = os.path.join(src_data, item)
-                d = os.path.join(dst_data, item)
-                if os.path.isfile(s):
-                    # Only copy if destination is missing or source is newer
-                    if not os.path.exists(d) or os.path.getmtime(s) > os.path.getmtime(
-                        d
-                    ):
-                        shutil.copy2(s, d)
-
+        # [FEAT-637 / Story 117.21] data/ copy loop removed — runtime data stays single-home under Portfolio_Dev/field_notes/data
         env = os.environ.copy()
         if snapshots:
             env["ENABLE_SNAPSHOTS"] = "1"
 
-        # Sync static CSS and JS bundles to public airlock
-        for sub_dir in ["css", "js"]:
-            src_sub = os.path.join(BASE_DIR, sub_dir)
-            dst_sub = os.path.join(www_dir, sub_dir)
-            if os.path.exists(src_sub):
-                os.makedirs(dst_sub, exist_ok=True)
-                for item in os.listdir(src_sub):
-                    s = os.path.join(src_sub, item)
-                    d = os.path.join(dst_sub, item)
-                    if os.path.isfile(s) and (
-                        not os.path.exists(d)
-                        or os.path.getmtime(s) > os.path.getmtime(d)
-                    ):
-                        shutil.copy2(s, d)
+        # [FEAT-637 / Story 117.21] css/js bundle copy loop removed (internal bundles not public airlock)
 
-        # Sync standalone compiled HTML pages to public airlock
-        for html_name in ["dna_forge.html"]:
-            s_html = os.path.join(BASE_DIR, html_name)
-            d_html = os.path.join(www_dir, html_name)
-            if os.path.exists(s_html) and (
-                not os.path.exists(d_html)
-                or os.path.getmtime(s_html) > os.path.getmtime(d_html)
-            ):
-                shutil.copy2(s_html, d_html)
+        # [FEAT-637 / Story 117.21] dna_forge.html copy loop removed (internal page not public airlock)
 
         # [FEAT-064] Sync shared source files and strictly PUBLIC airlock HTML pages
         AIRLOCK_SOURCE_FILES = [
@@ -206,16 +166,7 @@ def deploy_to_airlock(snapshots=False):
                     shutil.copy2(s_asset, d_asset)
                     print(f"✅ Airlock synced root asset: {root_asset}")
 
-        # Assert intercom_v2.js and intercom.html parity between field_notes and www_deploy
-        s_icm = os.path.join(BASE_DIR, "intercom_v2.js")
-        d_icm = os.path.join(www_dir, "intercom_v2.js")
-        d_asset_icm = os.path.join(www_dir, "assets", "intercom_v2.js")
-        for asset_name, dst_path in [("intercom_v2.js", d_icm), ("assets/intercom_v2.js", d_asset_icm), ("intercom.html", os.path.join(www_dir, "intercom.html"))]:
-            src_path = os.path.join(BASE_DIR, os.path.basename(dst_path))
-            if os.path.exists(src_path) and os.path.exists(dst_path):
-                if get_hash(src_path) != get_hash(dst_path):
-                    shutil.copy2(src_path, dst_path)
-                    print(f"🔄 Corrected hash mismatch for {asset_name} in www_deploy")
+        # [FEAT-637 / Story 117.21] intercom_v2.js/intercom.html parity copy loop removed (internal assets not public airlock)
 
         # [FEAT-461] Intelligent Sync: Run sync scripts only when internal source is newer than airlock target
         sync_map = {

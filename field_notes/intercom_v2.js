@@ -4,7 +4,7 @@
 const CONFIG = {
     // [SECURITY] Enforce loopback binding for local development
     LOCAL_URL: "ws://127.0.0.1:8765",
-    REMOTE_URL: "wss://acme.jason-lab.dev",
+    REMOTE_URL: "wss://notes.jason-lab.dev/attendant/ws",
     // [FEAT-284] Engine-Aware Foyer Gate
     VERSION: "5.0.0-foyer",
     // [FEAT-249.5] Sovereign Fallback (Double-Tap Shadow)
@@ -658,7 +658,7 @@ function stopMic() {
 // WS headers, so the key rides the handshake frame as `lab_key` instead.
 async function getLabKey(target) {
     try {
-        const statusUrl = target.replace(/^ws/, 'http') + '/status?timeout=60';
+        const statusUrl = target.replace(/^ws/, "http").replace(/\/(?:ws|hub)\/?$/, "") + "/status?timeout=60";
         const resp = await fetch(statusUrl, { cache: 'no-store' });
         if (resp.ok) {
             const data = await resp.json();
@@ -711,7 +711,7 @@ async function getGitAnchor() {
 
 async function connect() {
     const targetUrl = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1' 
-        ? CONFIG.LOCAL_URL : CONFIG.REMOTE_URL;
+        ? CONFIG.LOCAL_URL : (window.location.protocol === "https:" ? "wss://" : "ws://") + window.location.host + "/attendant/ws";
 
     appendMsg(`Connecting to ${targetUrl}...`, 'system-msg');
     try {
@@ -1306,7 +1306,7 @@ window.submitResponseFeedback = function(btn) {
     const msg = btn.closest('.message'); if (!msg || btn.disabled) return;
     const rating = btn.getAttribute('data-fb');
     const base = (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1')
-        ? 'http://127.0.0.1:8765' : 'https://acme.jason-lab.dev';
+        ? 'http://127.0.0.1:8765' : window.location.origin + '/attendant';
     const interestVal = msg.getAttribute('data-interest');
     const payload = {
         rating: rating,

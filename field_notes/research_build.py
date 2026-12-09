@@ -21,10 +21,6 @@ if not os.path.exists(SOURCE_MD):
     SOURCE_MD = "/home/jallred/Dev_Lab/HomeLabAI/docs/plans/RESEARCH_SYNTHESIS.md"
 
 LOOP_LEDGER_MD = os.path.abspath(os.path.join(BASE_DIR, "data/LOOP_LEDGER.md"))
-if not os.path.exists(LOOP_LEDGER_MD):
-    LOOP_LEDGER_MD = os.path.abspath(
-        os.path.join(BASE_DIR, "../../www_deploy/data/LOOP_LEDGER.md")
-    )
 
 OUTPUT_HTML = "/home/jallred/Dev_Lab/www_deploy/research.html"
 REL_SOURCE_MD = "HomeLabAI/docs/plans/RESEARCH_SYNTHESIS.md + Portfolio_Dev/field_notes/data/LOOP_LEDGER.md"

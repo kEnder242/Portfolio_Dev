@@ -600,3 +600,168 @@ During the post-Phase-2 QQ review (`2026-12-06 20:52–21:07 PST`), auditing Sta
   * **Forensic root causes (Data → Sprint Docs → Git):** Frontend (`benchmarks.js`, commit `9ba2615f`) and Prometheus exporter (`:8011`) were healthy; the cliff immediately after Sprint `102` (`2026-10-13T23:16:55`) occurred because (1) `backfill_agy_telemetry.py` (`5d04295`) was executed once and never automated, (2) `delegate.py --log-agy` defaulted `--tokens` to `0` and failed `from infra.sprint_telemetry import export_web_telemetry` whenever `PYTHONPATH` omitted `HomeLabAI/src` (leaving `8` sprints at `0` AGY rows and `11/17` rows in `SPR 116–117` at literal `0`), (3) `sprint_telemetry.py` wrote `delegation_runs.json` via CWD-relative `../Portfolio_Dev/...`, and (4) `backfill_agy_telemetry.py` had a missing dedupe `if` guard (`L147`) and a greedy regex that missed newer `**Owner:**` / `**Worker:**` / `[AGY:TAKEOVER]` formats.
   * **Fix & calibration:** Hardened `backfill_agy_telemetry.py` with isolated per-story block parsing, chronological step-level transcript token attribution (30m idle-gap + 60-step carry cap to prevent multi-week session smearing), strict idempotency (`0.164s` no-op on 2nd pass), and `mine_recent_agy_tokens()` for live `--log-agy`; added CWD-independent paths and append-only (`BKM-081`) AGY superseding in `sprint_telemetry.py`; wired automatic sync into `Portfolio_Dev/field_notes/build_site.py`.
   * **Live verification:** `5/5` unit tests pass (`test_agy_telemetry_backfill.py`). Live backfill appended `145` calibrated AGY records across Sprints `103`–`117` (`793` append-only ledger lines intact from Story `78.4`; `0` zero-token AGY runs remaining for `SPR >= 100`). Verified `568` runs synced across `field_notes/data/delegation_runs.json`, `www_deploy/data/delegation_runs.json`, live `:9001` (`SPR-117` AGY = `1,244,685`), and live `:8011/metrics` (`moe_swarm_sprint_tokens_total` exact token parity across `SPR 100–117`). Zero remote pushes (`Law 0`).
+
+---
+
+## Phase 5: Zero Trust Subdomain Hardening (`monitor`, retire `acme`/`pager`) & `www_deploy` Class-1 Airlock Purge (`2026-12-08`)
+
+> **Phase Status:** `✅ COMPLETED & LIVE CERTIFIED (BKM-024 / BKM-007 / BKM-081 — 2026-12-09 00:12 PST)` *(All Phase 5 stories `117.19`–`117.25` completed across `[SWARM:LOCAL]`, `[SWARM:CLOUD]` / `ORACLE`, and `[AGY:PRIMARY]`; live Foyer `OPERATIONAL` on `HomeLabAI` `8e2c73f`, `10/10 PASS` Watchdog Critic `0.90`, `monitor.jason-lab.dev` Zero Trust `302`, `acme`/`pager` `NXDOMAIN`, `www_deploy` purged `37M → 203K` via `git-filter-repo`. Zero remote pushes per Law 0 — manual push instructions delivered to operator.)*
+
+### §13. Pre-Flight Forensic Narrative (Verbatim Report — Lanes 1 & 3)
+
+#### 1. Subdomain Lock-Down (`acme`, `monitor`, `pager`) — Root Cause & Action Plan
+
+**Why `'No WebSocket UPGRADE hdr: None Can "Upgrade" only to "WebSocket".'` occurred:**
+- Both `acme.jason-lab.dev` and `pager.jason-lab.dev` are mapped in `/etc/cloudflared/config.yml` directly to `http://localhost:8765` (Foyer) with **no Cloudflare Access App** protecting them.
+- In `HomeLabAI/src/v5/foyer/router.py:980`, port `8765` mounts `web.get("/", self.handle_websocket)`. A plain browser `GET /` hits that WebSocket handler without an `Upgrade: websocket` header, so `aiohttp` responds with HTTP `400` (`No WebSocket UPGRADE hdr`). Worse, Foyer's HTTP routes (`/status`, `/version`, `/logs`, `/telemetry_kpi`, `/sys_metrics`, etc.) are reachable through those two hostnames without Zero Trust right now.
+
+**Live Dependency Audit (What `notes.jason-lab.dev` actually uses today):**
+- **`pager.jason-lab.dev`:** **Unused everywhere** in active HTML/JS. Safe to retire immediately.
+- **`acme.jason-lab.dev`:** **Still referenced** in two files despite `FEAT-463` introducing same-origin `/attendant/`:
+  - `Portfolio_Dev/field_notes/intercom_v2.js`: `REMOTE_URL: "wss://acme.jason-lab.dev"` (`L7`) and `'https://acme.jason-lab.dev'` (`L1309`).
+  - `Portfolio_Dev/field_notes/status.html`: `attendantBase = 'https://acme.jason-lab.dev'` (`L381`, `L586`, `L802`, `L886`, `L1012`, `L1877`, `L1888`) for `/telemetry_kpi`, `/sys_metrics`, `/version`, and `/logs`.
+- **`monitor.jason-lab.dev` (`localhost:3000` Grafana):** Actively embedded via `<iframe>` and links in `status.html` (`L282`), `benchmarks.html` (`L618`), and `grafana.html` (`L82`).
+
+**Action Plan:**
+1. **1.1 Lock Down `monitor.jason-lab.dev` & Kill `pager.jason-lab.dev` (Immediate):**
+   - Create a Cloudflare Access App on `monitor.jason-lab.dev` reusing the exact same P1 (`Lobby Access`) + P2 (`Access Request Knock`) policies as `notes.jason-lab.dev`. Because both apps share the Cloudflare team domain global cookie, authenticated `notes.jason-lab.dev` sessions carry over cleanly to Grafana.
+   - Remove `pager.jason-lab.dev` from `/etc/cloudflared/config.yml` and delete its Cloudflare DNS `CNAME` record.
+2. **1.2 Complete Same-Origin `/attendant/` Cutover (`FEAT-463`):**
+   - Add `/attendant/` / `/attendant/ws` / `/attendant/hub` (WebSocket), `/attendant/telemetry_kpi`, `/attendant/sys_metrics`, and `/attendant/logs` route aliases to `HomeLabAI/src/v5/foyer/router.py`.
+   - Repoint the remaining `acme.jason-lab.dev` URLs in `Portfolio_Dev/field_notes/intercom_v2.js` (`wss://${window.location.host}/attendant/ws` and `${window.location.origin}/attendant`) and `Portfolio_Dev/field_notes/status.html` (`${window.location.origin}/attendant`) so all Foyer traffic rides `notes.jason-lab.dev`'s Zero Trust session.
+3. **1.3 Retire `acme.jason-lab.dev`:**
+   - Remove `acme.jason-lab.dev` from `/etc/cloudflared/config.yml`, restart `cloudflared.service`, and delete its Cloudflare DNS `CNAME` so both `acme` and `pager` return `NXDOMAIN` (zero response).
+4. **1.4 Live `BKM-024` Certification:**
+   - Verify `acme` and `pager` do not resolve, `monitor.jason-lab.dev` enforces Cloudflare Access when logged out, and `notes.jason-lab.dev` Intercom WS, Status KPIs/logs, and Grafana panels all work over Zero Trust.
+
+#### 3. `www_deploy/data` — History, Waffle Story, Public Audit & Purge Plan
+
+**3.1 The Timeline & Waffle Points (Git + Sprint Docs):**
+`www_deploy` pushes directly to **public GitHub Pages** (`origin` = `github.com/kEnder242/kEnder242.github.io.git`, plus `bitbucket`). How `data/` ended up there and why we waffled three times:
+
+1. **Jul 20–21, 2026 (`Portfolio_Dev` `6d80db72`, `135212d5` — Origin of the Copy):** While updating `status.html`, `135212d5` added a blanket `shutil.copy2` loop in `Portfolio_Dev/field_notes/build_site.py` copying *almost everything* from `field_notes/data/*` into `www_deploy/data/` (excluding only `queue.json` and `refinement_rotation_queue.json`).
+2. **Jul 29, 2026 (`www_deploy` `7efb7e0`, `7359237` — Waffle #1: Whack-a-Mole `.gitignore`):** Dynamic server logs (`foyer_queue.jsonl`, `pager_activity.json`, `pinky_v2.log`, `recruiter_report.json`, `status.json`, `career_compass.json`) were caught leaking into `www_deploy` and added to `www_deploy/.gitignore`, **but `build_site.py`'s blanket copy stayed enabled**, so all other `data/` files kept copying over.
+3. **Sep 11 – Oct 19, 2026 (`SPR-75`–`107`, `www_deploy` `b74434e`, `4247526`, `dadb020`, `2732e67` — Internal Pages Mirrored into Public Repo):** Internal Zero Trust pages (`benchmarks.html`, `status.html`, `career_notes.html`, `dna_forge.html`, `files.html`, `intercom.html`) were also deployed into `www_deploy/`, which led Sprints `101`, `102`, `107`, and `PLAN_DECOUPLED_ACCOUNTABILITY.md` to treat `www_deploy/data/` as a required telemetry mirror.
+4. **Nov 16, 2026 (`SPRINT_PLAN_SPR_112_1.md` / `LAB-125`, `www_deploy` `599163f` — Waffle #2: `filter-repo` Purge Followed by Immediate Restore!):** `git-filter-repo` was run on `www_deploy` to scrub private coaching/PII from history — and then commit `599163f` (`chore(deploy): restore sanitized data/ snapshot after filter-repo purge`) immediately re-committed the entire `data/` snapshot (`2004–2024.json`, `DTTC_Review.pdf`, `journal_ledger.jsonl`, `validation_ledger.jsonl`, etc.) back into the public repo.
+5. **Nov 23 – Dec 8, 2026 (`SPR-115`–`116`, `fa97348`, `e05fce9` — Waffle #3: Ongoing Whack-a-Mole):** Sprint 116 added two more files (`focal_draft_mapping.json`, `p5_escape_report.json`) to `.gitignore` (`fa97348`), while `build_site.py:140-158` still mirrored **`9.6 MB` on disk (`37 MB` `.git`)** into `www_deploy/data/` — including `21 MB` `public_benchmarks.json`, `2004–2024.json` career year JSONs, `DTTC_Review.pdf`, `journal_ledger.jsonl`, `pending_review.json`, `pinky.log`, and `delegation_ledger.jsonl`.
+
+**3.2 What Public Pages (`www.jason-lab.dev`) Actually Need From `www_deploy/data/`:**
+**ZERO public pages fetch anything from `www_deploy/data/`:**
+
+| Public Airlock Page (`www.jason-lab.dev`) | Fetches from `data/`? | Actual Data Source |
+| :--- | :---: | :--- |
+| `www_deploy/index.html` | **None** | Self-contained static HTML |
+| `www_deploy/stories.html` | **None** | Self-contained compiled HTML |
+| `www_deploy/protocols.html` | **None** | Self-contained compiled HTML |
+| `www_deploy/research.html` | **None** | Self-contained compiled HTML (`Story 116.22`) |
+| `www_deploy/timeline.html` | **None** | All JSON inlined at build time (`SPR-115.0`) |
+| `www_deploy/public_benchmarks.html` | **None** | Static HTML + optional root `benchmarks_cache.json` (`3.2 KB`, already gitignored — never fetches `data/public_benchmarks.json`) |
+
+The **only** files in `www_deploy/` that fetched `data/*` were **internal `notes.jason-lab.dev` pages** (`career_notes.html`, `files.html`, `status.html`, `benchmarks.html`/`benchmarks.js`, `intercom.html`/`intercom_v2.js`) — and `notes.jason-lab.dev` serves directly from `Portfolio_Dev/field_notes` (`:9001`), **not** from `www_deploy/`. Furthermore, internal pages (`dna_forge.html` `8 MB`, `features.html` `1.5 MB`, `writer.html` `1.1 MB`, `career_notes.html`, `files.html`, `status.html`, `benchmarks.html`, `intercom.html`, `papers.html`) were publicly accessible via GitHub Pages bypassing Zero Trust.
+
+**3.3 Clean Remediation Plan (Approved Operator Scope):**
+1. Stop copying `data/` and internal-only HTML/JS/CSS into `www_deploy` (`build_site.py`, `sync_public_benchmarks.sh`, `research_build.py`).
+2. Add layered `data/` ignore to `www_deploy/.gitignore`.
+3. Backup `www_deploy` via `git clone --mirror`, purge `data/` and all internal-only HTML/JS/CSS files (`benchmarks.html`, `benchmarks.js`, `career_notes.html`, `dna_forge.html`, `features.html`, `files.html`, `intercom.html`, `intercom_v2.js`, `assets/intercom_v2.js`, `papers.html`, `status.html`, `writer.html`, `css/dna_forge.css`, `js/dna_forge.js`, `js/synapse_graph.js`) via `git-filter-repo`, restore `origin` + `bitbucket` remotes, sync `Dev_Lab` submodule pointer, and hold ALL remote pushes for the operator (**Law 0**).
+
+---
+
+### §14. Phase 5 Pre-Flight Checklist (`BKM-082` / `BKM-086 §1.1`)
+
+- [x] **1. 5-Sprint Lookback (`SPR-112`–`SPR-117`):** Reviewed `SPR-112.1` (`LAB-125` focal scrub & Nov 16 `filter-repo` restore), `SPR-115.0` (`timeline.html` zero-backend inlining & IP freeze), `SPR-116.0` (`Story 116.22` Class-1 `research.html` airlock cutover & `fa97348` `.gitignore`), `SPR-117.0` Phases 1–4, plus `ORACLE_REVIEW_SPRINT_110.md` (submodule sync after `www_deploy` history rewrite) and `FEAT-637` (Single-Home Runtime Data).
+- [x] **2. Mistakes-Avoided Ledger (`BKM-082 §2.4`):**
+  1. **Breaking `intercom_v2.js:661` `statusUrl` + `cloudflared` `path: /attendant/` trailing-slash mismatch:** Naively setting `REMOTE_URL = "wss://notes.jason-lab.dev/attendant"` would fail `cloudflared`'s `path: /attendant/` rule (which requires a trailing slash), while setting `wss://notes.jason-lab.dev/attendant/ws` without normalizing `statusUrl` in `getLabKey()` would fetch `/attendant/ws/status` (404). Fix: use `wss://${window.location.host}/attendant/ws`, strip `/ws` in `getLabKey()`, AND register `/attendant/`, `/attendant/ws`, `/attendant/hub` on `router.py`.
+  2. **Retiring `acme.jason-lab.dev` before cutting over `intercom_v2.js:1309` (`/feedback`) and `status.html` (`7` endpoints):** `FEAT-463` only cut over `triggerLabAction()`, leaving `telemetry_kpi`, `sys_metrics`, `version`, `logs`, and `feedback` pointing at `acme.jason-lab.dev`. Cutting `acme` first would break live `status.html` and Intercom thumbs up/down on `notes.jason-lab.dev`.
+  3. **Leaving `www_deploy` remote URLs missing or `Dev_Lab` parent submodule diverged after `git-filter-repo`:** `git-filter-repo` strips `origin` by design and rewrites every commit hash (`ORACLE_REVIEW_SPRINT_110.md` Pitfall #5). Mitigation: record both remotes beforehand, restore `origin` + `bitbucket` immediately post-filter, and commit the updated `www_deploy` submodule pointer in `Dev_Lab`.
+  4. **Leaving stale `www_deploy/data/` references in DNA (`LAB-020`, `FEAT-089`, `FEAT-552`, `FEAT-632`, `BKM-066 §2.4`):** Without surgically aligning those DNA entries to `FEAT-637` and the retired `acme`/`pager` topology, future agents grounded via `clara-dna` would re-create `www_deploy/data/` copies or stale `acme.jason-lab.dev` URLs.
+- [x] **3. Oracle Review (`BKM-007` / `BKM-061`):** Pre-flight Cloud Oracle audit (`ses_da63ffdafffevFwMKPCFNup2T3`, Story `117.19-oracle`) completed — audited Phase 5 edge cases and executed surgical edits to `router.py` (`+8` `/attendant/` route aliases) and `build_site.py` (`-4` internal copy loops), both verified `py_compile` clean.
+- [x] **4. Delegation Gate (`BKM-049` / `BKM-086 §Pillar 3`):** Stories `117.20` (`intercom_v2.js` + `status.html` same-origin cutover) and `117.21` (`build_site.py` + `research_build.py` + `sync_public_benchmarks.sh` + `.gitignore` airlock cleanup) assigned to **`[SWARM:LOCAL]`**; pre-flight audit to **`[ORACLE]`**; core Foyer router (`router.py`), Cloudflare REST/sudo tunnel cutover, `git-filter-repo` destructive rewrite, DNA maintenance (`BKM-017`), and live `BKM-024` certification assigned to **`[AGY:PRIMARY]`**.
+- [x] **4.1 Sole-Owner & Zero-Delegation Tripwire (`BKM-049 §3.4`):** Verified non-homogeneous ownership (`2` `[SWARM:LOCAL]` + `1` `[ORACLE]` + `5` `[AGY:PRIMARY]` infrastructure/DNA/cert stories).
+- [x] **5. Risk Assessment:** `git-filter-repo` and Cloudflare DNS/Access mutations carry high irreversible blast radius — protected by full mirror backup (`/tmp/www_deploy_pre_purge_20261208.git`), staging `/attendant/` cutover BEFORE retiring `acme`, and **Law 0** (zero remote push).
+- [x] **6. BKM Invariant & Anti-Bypass Audit:** Honoring `Law 0` (no `git push`), `BKM-017` (AGY-only DNA edits), `BKM-024` (live silicon/endpoint verification), `BKM-081` (append-only sprint log), and `FEAT-637` (single-home runtime data).
+
+---
+
+### §15. Phase 5 Story Contracts (`117.19`–`117.25`)
+
+#### Story 117.19: Foyer `/attendant/` WebSocket & Telemetry Route Aliases (`FEAT-463`)
+* **Status:** ✅ DONE (`[x]` — `HomeLabAI` `4ead730`, `1/1` pytest pass in `test_foyer_attendant_routes.py`, live `/attendant/*` WS & REST certified)
+* **DNA / Feature Tag:** `[FEAT-463]` / `[LAB-020]`
+* **Assigned Owner:** `[AGY:PRIMARY]` (route edit co-authored by Cloud `ses_da63ffdafffevFwMKPCFNup2T3`, unit test & certification by `[AGY:PRIMARY]`)
+* **Target Files:** `HomeLabAI/src/v5/foyer/router.py`, `HomeLabAI/src/tests/test_foyer_attendant_routes.py`
+* **Contract:** Add `/attendant/`, `/attendant/ws`, `/attendant/hub` (bound to `self.handle_websocket`), `/attendant/health`, `/attendant/logs`, `/attendant/sys_metrics`, `/attendant/telemetry_kpi`, and `/attendant/benchmarks_kpi` in `FoyerRouter.setup_routes()` (note `/attendant/status`, `/attendant/version`, `/attendant/feedback`, and `/attendant/{wake,sleep,lock,shutdown,reload_residents}` already exist). Verify with focused unit test `test_foyer_attendant_routes.py`.
+
+#### Story 117.20: Same-Origin `/attendant/` Cutover in `intercom_v2.js` & `status.html`
+* **Status:** ✅ DONE (`[x]` — `[SWARM:LOCAL]` `ses_da631f74cffe94HIApauhZVOZT`, `0` remaining `acme.jason-lab.dev` refs, `status.html:1005` `credentials:'include'` hardened by AGY review, `build_site.py` JS lint clean)
+* **DNA / Feature Tag:** `[FEAT-463]` / `[FEAT-089]`
+* **Assigned Owner:** `[SWARM:LOCAL]`
+* **Target Files:** `Portfolio_Dev/field_notes/intercom_v2.js`, `Portfolio_Dev/field_notes/status.html`
+* **Contract:**
+  1. In `Portfolio_Dev/field_notes/intercom_v2.js`:
+     - Replace `REMOTE_URL: "wss://acme.jason-lab.dev"` (`L7`) with dynamic same-origin `REMOTE_URL: "wss://notes.jason-lab.dev/attendant/ws"` (and in `connect()` use `(window.location.protocol === 'https:' ? 'wss://' : 'ws://') + window.location.host + '/attendant/ws'` for remote origins).
+     - In `getLabKey(target)` (`L661`), normalize `const statusBase = target.replace(/^ws/, 'http').replace(/\/(?:ws|hub)\/?$/, '');` so `statusUrl = statusBase + '/status?timeout=60'` resolves cleanly to `https://notes.jason-lab.dev/attendant/status?timeout=60` (and `http://127.0.0.1:8765/status?timeout=60` locally).
+     - In `submitResponseFeedback` (`L1308-1309`), replace `'https://acme.jason-lab.dev'` with `${window.location.origin}/attendant` (so `fetch(base + '/feedback', ...)` hits `${window.location.origin}/attendant/feedback`).
+  2. In `Portfolio_Dev/field_notes/status.html`:
+     - Replace all remote `'https://acme.jason-lab.dev'` references (`L381`, `L586`, `L802`, `L1012`, `L1877`, `L1888`) with `${window.location.origin}/attendant` and remove the dead `acme.jason-lab.dev` fallback at `L886`.
+     - Verify `0` occurrences of `acme.jason-lab.dev` remain in `intercom_v2.js` and `status.html`, and `node` JS syntax check passes cleanly.
+
+#### Story 117.21: Pure Class-1 Public Airlock Cleanup (`build_site.py`, `research_build.py`, `sync_public_benchmarks.sh`, `www_deploy/.gitignore`)
+* **Status:** ✅ DONE (`[x]` — `build_site.py` cleaned by Cloud `ses_da63ffdafffevFwMKPCFNup2T3`; `research_build.py`, `sync_public_benchmarks.sh`, and `www_deploy/.gitignore` hardened; verified `www_deploy/data` absent after `build_site.py`)
+* **DNA / Feature Tag:** `[FEAT-637]` / `[FEAT-064]` / `[LAB-125]`
+* **Assigned Owner:** `[SWARM:LOCAL]`
+* **Target Files:** `Portfolio_Dev/field_notes/build_site.py`, `Portfolio_Dev/field_notes/research_build.py`, `www_deploy/sync_public_benchmarks.sh`, `www_deploy/.gitignore`
+* **Contract:**
+  1. In `Portfolio_Dev/field_notes/build_site.py`:
+     - Keep `backfill_agy_telemetry.py` and `sprint_telemetry.py --export-web` (which update canonical `Portfolio_Dev/field_notes/data/delegation_runs.json` for `notes.jason-lab.dev`).
+     - Remove the blanket `src_data -> www_dir/data` copy loop (`L140-158`), remove the `css/` & `js/` internal bundle copy loop (`L164-177`, which copied `dna_forge.css`/`dna_forge.js`/`synapse_graph.js` into `www_deploy`), remove the `dna_forge.html` copy loop (`L179-187`), and remove the `intercom_v2.js`/`assets/intercom_v2.js`/`intercom.html` parity copy loop (`L209-219`).
+     - Keep strictly `AIRLOCK_SOURCE_FILES = ["style.css", "script.js", "mission-control.js"]` + `PUBLIC_AIRLOCK_HTML` (`stories.html`, `protocols.html`, `public_benchmarks.html`, `timeline.html`) + `sync_*.sh` + `research_build.py` (direct to `www_deploy/research.html`).
+  2. In `Portfolio_Dev/field_notes/research_build.py`: remove the legacy fallback pointing at `../../www_deploy/data/LOOP_LEDGER.md` (`L24-27`), keeping canonical `Portfolio_Dev/field_notes/data/LOOP_LEDGER.md`.
+  3. In `www_deploy/sync_public_benchmarks.sh`: remove copying `public_benchmarks.json` into `www_deploy/data/`.
+  4. In `www_deploy/.gitignore`: add blanket `data/` plus layered backup exclusions so runtime data can never be re-staged into public `www_deploy`.
+
+#### Story 117.22: Cloudflare Zero Trust Lock-Down (`monitor`) & Tunnel/DNS Retirement (`acme`, `pager`)
+* **Status:** ✅ DONE (`[x]` — Created Access App `55dd5cb8-bda0-488a-953c-1ff21928b78c` on `monitor.jason-lab.dev` mirroring `notes` P1+P2 with `same_site=none`; updated & validated `/etc/cloudflared/config.yml`; deleted `acme` & `pager` DNS CNAMEs; verified live `302` Access redirect + `NXDOMAIN`)
+* **DNA / Feature Tag:** `[LAB-020]` / `[FEAT-089]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:**
+  1. Create a Cloudflare Access App for `monitor.jason-lab.dev` via REST API replicating `notes.jason-lab.dev`'s exact P1 (`Lobby Access` VIP whitelist, `730h`) + P2 (`Access Request Knock` Doorbell, `24h`, `approval_required=True`, `kender242@gmail.com`) policies.
+  2. Remove `acme.jason-lab.dev` and `pager.jason-lab.dev` ingress blocks from `/etc/cloudflared/config.yml`, validate config (`cloudflared tunnel ingress validate`), and restart `cloudflared.service`.
+  3. Delete Cloudflare DNS `CNAME` records for `acme.jason-lab.dev` and `pager.jason-lab.dev`.
+
+#### Story 117.23: `www_deploy` Mirror Backup, `git-filter-repo` Airlock Purge & Submodule Sync
+* **Status:** ✅ DONE (`[x]` — Mirror backup at `/tmp/www_deploy_pre_purge_20261208.git`; `git-filter-repo` rewrote 174 commits shrinking `.git` **`37M → 203K`**; `origin` + `bitbucket` restored; `Dev_Lab` submodule pointer synced locally; Law 0 zero pushes)
+* **DNA / Feature Tag:** `[FEAT-637]` / `[LAB-125]` / `[Law 0]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:**
+  1. Back up `/home/jallred/Dev_Lab/www_deploy` via `git clone --mirror /home/jallred/Dev_Lab/www_deploy /tmp/www_deploy_pre_purge_20261208.git`.
+  2. Record `origin` (`https://github.com/kEnder242/kEnder242.github.io.git`) and `bitbucket` (`https://kender242@bitbucket.org/jason-lab_dev/www_deploy.git`), commit the Story `117.21` `www_deploy/.gitignore` + `sync_public_benchmarks.sh` updates, then run `git filter-repo --force --invert-paths` purging `data/` and all internal-only HTML/JS/CSS (`benchmarks.html`, `benchmarks.js`, `career_notes.html`, `dna_forge.html`, `features.html`, `files.html`, `intercom.html`, `intercom_v2.js`, `assets/intercom_v2.js`, `papers.html`, `status.html`, `writer.html`, `css/dna_forge.css`, `js/dna_forge.js`, `js/synapse_graph.js`, `css`, `js`).
+  3. Restore `origin` and `bitbucket` remotes, run `build_site.py`, verify `www_deploy` contains ONLY the 6 Class-1 public pages + shared CSS/JS/assets + `CNAME`/`.nojekyll`/`README.md`/`sync_*.sh`/`.gitignore` with zero `data/` directory and zero untracked pollution, and commit the updated `www_deploy` submodule pointer locally in `/home/jallred/Dev_Lab` (**ZERO remote push — Law 0**).
+
+#### Story 117.24: Surgical DNA Alignment (`LAB-020`, `FEAT-089`, `FEAT-463`, `FEAT-552`, `FEAT-632`, `BKM-066`) & ChromaDB Sync
+* **Status:** ✅ DONE (`[x]` — `HomeLabAI` `8e2c73f` + `Portfolio_Dev` `FeatureTracker.md`; `sync_chroma_dna.py` & `sync_sprint_dna.py` `931` chunks synced to `:8001`)
+* **DNA / Feature Tag:** `[BKM-068]` / `[BKM-017]` / `[LAB-020]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Surgically update only misleading/stale pointers in `HomeLabAI/docs/LAB_INFRASTRUCTURE.md` (`LAB-020`), `Portfolio_Dev/FeatureTracker.md` (`FEAT-089`, `FEAT-463`, `FEAT-552`, `FEAT-632`), and `HomeLabAI/docs/Protocols.md` (`BKM-066 §2.4`) to reflect the retired `acme`/`pager` subdomains, new `monitor.jason-lab.dev` Access App ID, full `/attendant/` same-origin routing, and `FEAT-637` single-home `Portfolio_Dev/field_notes/data/`. Run `sync_chroma_dna.py` and `sync_sprint_dna.py`.
+
+#### Story 117.25: Live `BKM-024` Certification, Daemon Bounce & Phase 5 Sprint Log
+* **Status:** ✅ DONE (`[x]` — `lab-attendant.service` `OPERATIONAL` `vocal=True` `dirty=False` on `8e2c73f`; `10/10 PASS` Watchdog Critic `0.90`; all `/attendant/*` REST + WS + Zero Trust + NXDOMAIN probes certified)
+* **DNA / Feature Tag:** `[BKM-024]` / `[BKM-007]` / `[BKM-081]`
+* **Assigned Owner:** `[AGY:PRIMARY]`
+* **Contract:** Restart `lab-attendant.service` (`OPERATIONAL` on new `HomeLabAI` HEAD), run live HTTP/WS probes against `/attendant/status`, `/attendant/telemetry_kpi`, `/attendant/sys_metrics`, `/attendant/ws`, verify `acme.jason-lab.dev` & `pager.jason-lab.dev` return NXDOMAIN and `monitor.jason-lab.dev` enforces Cloudflare Access redirect, run `standalone_accountability_watchdog.py --json`, append `§16. Sprint Log: Phase 5 Narrative Ledger`, commit locally (**Law 0: ZERO pushes**), and present `BKM-007` Heads-Up Report + manual push instructions.
+
+---
+
+### §16. Sprint Log: Phase 5 Narrative Ledger (`BKM-081` / `BKM-024` / `BKM-007`)
+
+* **`2026-12-08 23:41–23:56 PST` — Pre-Flight Oracle Audit & Core Route/Airlock Edits (`ses_da63ffdafffevFwMKPCFNup2T3`, `HomeLabAI` `4ead730`):**
+  * Cloud Oracle audited Phase 5 edge cases and surgically added all 8 missing `/attendant/` route aliases (`/attendant/`, `/attendant/ws`, `/attendant/hub`, `/attendant/health`, `/attendant/logs`, `/attendant/sys_metrics`, `/attendant/telemetry_kpi`, `/attendant/benchmarks_kpi`) to `HomeLabAI/src/v5/foyer/router.py` plus removed all 4 internal data/CSS/JS/HTML copy loops from `Portfolio_Dev/field_notes/build_site.py`.
+  * Added `HomeLabAI/src/tests/test_foyer_attendant_routes.py` (`1/1 PASS`, `1.32s`) and committed `HomeLabAI` `4ead730`.
+* **`2026-12-08 23:56–00:07 PST` — Frontend Same-Origin Cutover (`[SWARM:LOCAL]`), Cloudflare Hardening & `www_deploy` `git-filter-repo` Purge:**
+  * `[SWARM:LOCAL]` (`atlas` / `ses_da631f74cffe94HIApauhZVOZT`) executed Story `117.20` across `intercom_v2.js` and `status.html` (`0` remaining `acme.jason-lab.dev` hits, JS syntax clean). During `BKM-029` diff review, AGY caught one subtle cookie-auth regression on `status.html:1005` (`credentials: 'omit'` on `/attendant/version`, which would strip Cloudflare's `CF_Authorization` cookie on same-origin requests) and flipped it to `credentials: 'include'`.
+  * Created Cloudflare Zero Trust Access App **`55dd5cb8-bda0-488a-953c-1ff21928b78c`** on `monitor.jason-lab.dev` (`same_site_cookie_attribute="none"` for embedded Grafana panels inside `notes.jason-lab.dev`) cloning P1 (`Lobby Access`, `e8fcf148-e3f9-4798-8c38-e43b70ee0fbd`) and P2 (`Access Request Knock`, `89ce1322-5341-48e5-83f9-c9eebec9f6a3`).
+  * Removed `acme.jason-lab.dev` and `pager.jason-lab.dev` from `/etc/cloudflared/config.yml` (backup saved at `/etc/cloudflared/config.yml.bak.20261208`), validated via `cloudflared tunnel ingress validate` (`OK`), restarted `cloudflared.service` (`active`), and deleted both Cloudflare DNS `CNAME` records (`9fa67a612fba28ebf095841ebe738b70`, `e112302ccff7dd87f9d36979b608f79d`).
+  * Backed up `www_deploy` to `/tmp/www_deploy_pre_purge_20261208.git` and executed `git-filter-repo` across `174` commits removing `data/` and all internal-only HTML/JS/CSS (`benchmarks.*`, `career_notes.html`, `dna_forge.html`, `features.html`, `files.html`, `intercom.*`, `papers.html`, `status.html`, `writer.html`, `css/`, `js/`), shrinking `.git` from **`37M → 203K`** (`99.5%` reduction) and restoring both `origin` (`kEnder242.github.io`) and `bitbucket` remotes.
+* **`2026-12-09 00:07–00:12 PST` — DNA Alignment, `build_site.py` Verification & Live `BKM-024` Certification (`HomeLabAI` `8e2c73f`):**
+  * Surgically updated `LAB-020` (`LAB_INFRASTRUCTURE.md`), `BKM-066 §2.4` (`Protocols.md`), and `FEAT-089` / `FEAT-463` / `FEAT-552` / `FEAT-632` (`FeatureTracker.md`) to reflect the locked-down tunnel topology and `FEAT-637` single-home data architecture; committed `HomeLabAI` `8e2c73f` and synced ChromaDB `:8001` (`43` infra entries, `40` RDNA flywheel entries intact, `931` `sprint_dna` chunks).
+  * `build_site.py` passed (`494/494` feature links, JS lint clean) and confirmed `www_deploy/data`, `www_deploy/dna_forge.html`, and `www_deploy/career_notes.html` remain **absent**.
+  * Restarted `lab-attendant.service` on `8e2c73f` (`OPERATIONAL`, `vocal=True`, `dirty=False`), verified live `GET /attendant/{status,version,health,sys_metrics,telemetry_kpi}` + `WS /attendant/ws`, verified external `https://monitor.jason-lab.dev` → `HTTP/2 302` Cloudflare Access, `https://notes.jason-lab.dev/attendant/health` → `HTTP/2 302` Cloudflare Access, `acme.jason-lab.dev` & `pager.jason-lab.dev` → `NXDOMAIN`, and passed `standalone_accountability_watchdog.py --json` **`10/10 PASS`** (`Critic 0.90`, `2.6ms`, `discrepancies: []`). Zero remote pushes (`Law 0`).

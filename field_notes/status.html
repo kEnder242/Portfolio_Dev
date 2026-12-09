@@ -378,7 +378,7 @@
 
             try {
                 const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-                const attendantBase = isLocal ? 'http://localhost:8765' : 'https://acme.jason-lab.dev';
+                const attendantBase = isLocal ? 'http://localhost:8765' : window.location.origin + '/attendant';
                 const r = await fetch(`${attendantBase}/telemetry_kpi?n=100&t=${Date.now()}`, { credentials: 'include' });
                 if (!r.ok) throw new Error(`Attendant returned ${r.status}. Is the Lab running?`);
                 const payload = await r.json();
@@ -583,7 +583,7 @@
 
             // Detect attendant URL (local vs tunnel)
             const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-            const attendantBase = isLocal ? 'http://localhost:8765' : 'https://acme.jason-lab.dev';
+            const attendantBase = isLocal ? 'http://localhost:8765' : window.location.origin + '/attendant';
 
             try {
                 const r = await fetch(`${attendantBase}/telemetry_kpi?n=100&t=${Date.now()}`, { credentials: 'include' });
@@ -799,7 +799,7 @@
         async function _fetchSysMetric() {
             if (!_sysActive) return;
             const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-            const attendantBase = isLocal ? 'http://localhost:8765' : 'https://acme.jason-lab.dev';
+            const attendantBase = isLocal ? 'http://localhost:8765' : window.location.origin + '/attendant';
             try {
                 const r = await fetch(`${attendantBase}/sys_metrics?t=${Date.now()}`, { credentials: 'include' });
                 if (!r.ok) return;
@@ -883,7 +883,7 @@
             // When accessed via https://notes.jason-lab.dev, use same-origin /attendant/${action} which Cloudflare Tunnel
             // proxies directly to localhost:8765. Same-origin requests bypass CORS preflights and Mixed-Content blocks.
             let primaryUrl = isLocal ? `http://${hostname}:8765/${action}` : `${window.location.origin}/attendant/${action}`;
-            let fallbackUrl = `https://acme.jason-lab.dev/${action}`;
+            
             
             // Remove confirmation for benign 'wake' action
             if (action !== 'wake' && !confirm(`Are you sure you want to trigger ${action.toUpperCase()}?`)) return;
@@ -913,18 +913,10 @@
                 let result = await sendRequest(primaryUrl);
                 logToConsole(`[ATTENDANT] ${result.message || 'Signal Acknowledged'}`, '#28a745');
                 setTimeout(pollStatus, 2000);
-            } catch (primaryErr) {
+                        } catch (primaryErr) {
                 logToConsole(`[TELEMETRY] Primary endpoint ${primaryUrl} failed: ${primaryErr.message}`, '#ffc107');
-                // Try fallback URL if primary call failed
-                try {
-                    logToConsole(`[REMOTE] Trying fallback endpoint ${fallbackUrl}...`, 'var(--accent-color)');
-                    let result = await sendRequest(fallbackUrl);
-                    logToConsole(`[ATTENDANT-TUNNEL] ${result.message || 'Signal Acknowledged'}`, '#28a745');
-                    setTimeout(pollStatus, 2000);
-                } catch (fallbackErr) {
-                    logToConsole(`[ERROR DIAGNOSTIC] Origin: ${window.location.origin} | Target: ${primaryUrl} | Key: ${key}`, '#f85149');
-                    logToConsole(`[ERROR] Remote Control failed (${action}): ${fallbackErr.message}`, '#f85149');
-                }
+                logToConsole(`[ERROR DIAGNOSTIC] Origin: ${window.location.origin} | Target: ${primaryUrl} | Key: ${key}`, '#f85149');
+                logToConsole(`[ERROR] Remote Control failed (${action}): ${primaryErr.message}`, '#f85149');
             }
         }
 
@@ -1009,8 +1001,8 @@
                     scanner.innerHTML = `<span class="status-led ${ledClass}"></span>${statusText}`;
                     
                     const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-                    const attendantBase = isLocal ? 'http://localhost:8765' : 'https://acme.jason-lab.dev';
-                    fetch(`${attendantBase}/version?t=${Date.now()}`, { credentials: 'omit' })
+                    const attendantBase = isLocal ? 'http://localhost:8765' : window.location.origin + '/attendant';
+                    fetch(`${attendantBase}/version?t=${Date.now()}`, { credentials: 'include' })
                         .then(res => res.json())
                         .then(vData => {
                             if (vData && vData.boot_commit && vData.boot_commit !== 'unknown') {
@@ -1874,7 +1866,7 @@
                     if (crashMatch) {
                         const logFile = crashMatch[0];
                         const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-                        const url = isLocal ? `http://localhost:8765/logs?file=${logFile}` : `https://acme.jason-lab.dev/logs?file=${logFile}`;
+                        const url = isLocal ? `http://localhost:8765/logs?file=${logFile}` : `${window.location.origin}/attendant/logs?file=${logFile}`;
                         
                         const r = await fetch(url, { headers: { 'X-Lab-Key': currentLabKey || "unknown" }, credentials: 'include' });
                         if (r.ok) {
@@ -1885,7 +1877,7 @@
                         }
                     } else {
                         const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
-                        const url = isLocal ? `http://localhost:8765/logs?file=trace_brain.json` : `https://acme.jason-lab.dev/logs?file=trace_brain.json`;
+                        const url = isLocal ? `http://localhost:8765/logs?file=trace_brain.json` : `${window.location.origin}/attendant/logs?file=trace_brain.json`;
                         const r = await fetch(url, { headers: { 'X-Lab-Key': currentLabKey || "unknown" }, credentials: 'include' });
                         if (r.ok) {
                             const text = await r.text();

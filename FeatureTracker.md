@@ -364,7 +364,7 @@
 **Status:** ACTIVE
 **Code:** [field_notes/intercom_v2.js](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/intercom_v2.js#L20) — Zero Trust Guest Expansion.
 **Logic:** Securely allows authorized third-party recruiters (e.g., from `intel.com`) to access the technical lobby.
-**Mechanism:** Cloudflare Access Policy updates for `notes.jason-lab.dev` and `acme.jason-lab.dev`.
+**Mechanism:** Cloudflare Access Policy updates for `notes.jason-lab.dev` and `monitor.jason-lab.dev` (with all Foyer traffic riding same-origin `notes.jason-lab.dev/attendant/`).
 
 ## [FEAT-090] Non-Blocking Parallel Dispatch
 **Status:** ACTIVE (HYBRID)
@@ -2006,9 +2006,9 @@
 ## [FEAT-463] Same-Origin Tunnel Remote Control Routing & Telemetry
 **Status:** COMPLETED (Sprint 56)
 **Code:** [src/debug/bench_moe_plus.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/debug/bench_moe_plus.py#L1) — Same-Origin Tunnel Remote Control Routing & Telemetry.
-**Logic:** Routes Remote Control actions in `status.html` through same-origin relative endpoints (`${window.location.origin}/attendant/${action}`) when accessed via Zero Trust (`notes.jason-lab.dev`), and `http://127.0.0.1:8765/${action}` when local. Maps `path: /attendant/` -> `http://localhost:8765` in `/etc/cloudflared/config.yml` and registers native `/attendant/` route handlers in `router.py`. Logs explicit `[ERROR DIAGNOSTIC]` origin/target/key telemetry on fetch exceptions.
-**Rationale:** Same-origin requests ride the active Cloudflare Access session cookie and bypass cross-domain CORS preflight checks (`OPTIONS`) and browser Mixed-Content security blocks, eliminating 100% of browser `NetworkError` and HTTP 502/302 redirects.
-**Mechanism:** `triggerLabAction()` in `Portfolio_Dev/field_notes/status.html`, `setup_routes()` in `HomeLabAI/src/v5/foyer/router.py`, and `/etc/cloudflared/config.yml`.
+**Logic:** Routes all Foyer WebSocket (`/attendant/ws`, `/attendant/hub`), Remote Control (`/attendant/{wake,sleep,lock,shutdown,reload_residents}`), telemetry/log (`/attendant/{status,version,health,logs,sys_metrics,telemetry_kpi,benchmarks_kpi}`), and feedback (`/attendant/feedback`) endpoints through same-origin relative URLs (`${window.location.origin}/attendant/...` and `wss://${window.location.host}/attendant/ws`) when accessed via Zero Trust (`notes.jason-lab.dev`), and `http://127.0.0.1:8765/...` when local. Maps `path: /attendant/` -> `http://localhost:8765` in `/etc/cloudflared/config.yml` and registers native `/attendant/` route handlers in `router.py`. Logs explicit `[ERROR DIAGNOSTIC]` origin/target/key telemetry on fetch exceptions.
+**Rationale:** Same-origin requests ride the active Cloudflare Access session cookie and bypass cross-domain CORS preflight checks (`OPTIONS`) and browser Mixed-Content security blocks, eliminating 100% of browser `NetworkError` and HTTP 502/302 redirects while enabling retirement of legacy unauthenticated `acme.jason-lab.dev` and `pager.jason-lab.dev` subdomains.
+**Mechanism:** `Portfolio_Dev/field_notes/status.html`, `Portfolio_Dev/field_notes/intercom_v2.js`, `setup_routes()` in `HomeLabAI/src/v5/foyer/router.py`, and `/etc/cloudflared/config.yml`.
 
 ## [FEAT-464] Live Vitals Telemetry Grid Modernization
 **Status:** COMPLETED (Sprint 56)
@@ -3153,7 +3153,7 @@ Foyer Router also pre-checks `X-Client-Commit` header (rejects with HTTP 409 Con
 **Sprint:** SPR-82.0 / SPR-83.0 / SPR-101.0 / SPR-102.0
 **Status:** ACTIVE
 **Code:** [HomeLabAI/src/tests/delegate.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/tests/delegate.py), [HomeLabAI/src/infra/sprint_telemetry.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/infra/sprint_telemetry.py), [Portfolio_Dev/field_notes/build_site.py](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/build_site.py)
-**Logic:** Automatically records every swarm delegation attempt into machine-readable JSONL ledgers (`delegation_ledger.jsonl`). To guarantee zero-delay dashboard freshness, `delegate.py` immediately triggers `export_web_telemetry()` upon run completion, regenerating `delegation_runs.json` in real time. Simultaneously, `build_site.py` executes the export hook prior to copying data to the public airlock (`www_deploy/data/`), establishing a dual live-and-deploy publishing pipeline with zero dependency on nightly batch windows.
+**Logic:** Automatically records every swarm delegation attempt into machine-readable JSONL ledgers (`delegation_ledger.jsonl`). To guarantee zero-delay dashboard freshness, `delegate.py` immediately triggers `export_web_telemetry()` upon run completion, regenerating canonical single-home `Portfolio_Dev/field_notes/data/delegation_runs.json` (`FEAT-637`) in real time. Simultaneously, `build_site.py` runs idempotent `backfill_agy_telemetry.py` and `sprint_telemetry.py --export-web` to keep `notes.jason-lab.dev/benchmarks.html` and Prometheus `:8011/metrics` continuously synchronized with zero dependency on nightly batch windows.
 **Rationale:** Eliminates telemetry blindness across multi-attempt delegation loops and ensures operators see up-to-the-second execution metrics on the web dashboard immediately upon story finish.
 **Mechanism:** `record_delegation()` in `delegate.py`, `export_web_telemetry()` in `sprint_telemetry.py`, and `deploy_to_airlock()` in `build_site.py`.
 
@@ -3424,7 +3424,7 @@ Foyer Router also pre-checks `X-Client-Commit` header (rejects with HTTP 409 Con
   5. LoRA Fine-Tuning Multi-Adapter Pass Verification.
   6. Subconscious Dreaming Gems Audit.
   7. Synthetic Morning Round Table Accountability Probe.
-Emits authoritative `daily_accountability_digest.json` using atomic temporary writes to both `Portfolio_Dev/field_notes/data/` and `www_deploy/data/`, with Neural Pager escalation on failure.
+Emits authoritative `daily_accountability_digest.json` using atomic temporary writes to canonical single-home `Portfolio_Dev/field_notes/data/` (`FEAT-637`), with Neural Pager escalation on failure.
 **Rationale:** Insulates observability from silent execution failures, crashes, deadlocks, and early returns (`BKM-066`).
 **Mechanism:** `standalone_accountability_watchdog.py`, `test_standalone_accountability_watchdog.py`.
 
