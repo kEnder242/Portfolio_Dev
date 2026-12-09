@@ -972,10 +972,40 @@
                 });
         }
 
+        let consecutiveStatusFailures = 0;
+        function renderNoStatusError(reason) {
+            const scanner = document.getElementById('scanner-status');
+            const engineEl = document.getElementById('engine-mode');
+            const intercom = document.getElementById('intercom-status');
+            const msg = document.getElementById('scanner-message');
+            const sentryBanner = document.getElementById('discrepancy-sentry-banner');
+            const offlineLed = '<span class="status-led led-offline"></span>';
+            if (scanner) scanner.innerHTML = offlineLed + 'NO STATUS / ERROR';
+            if (engineEl) engineEl.innerHTML = offlineLed + 'NO STATUS / ERROR';
+            if (intercom) intercom.innerHTML = offlineLed + 'NO STATUS / ERROR';
+            if (msg) msg.textContent = '> ERROR: ' + reason;
+            if (sentryBanner) {
+                sentryBanner.style.display = 'block';
+                sentryBanner.innerHTML = '🚨 <strong>NO STATUS DETECTED:</strong> ' + reason;
+            }
+        }
         function pollStatus() {
             fetch('data/status.json?t=' + new Date().getTime())
-                .then(r => r.json())
-                .then(data => {
+                .then(r => {
+                    if (!r.ok) throw new Error('HTTP ' + r.status);
+                    const lm = r.headers.get('Last-Modified');
+                    const lastModifiedAgeSec = lm ? (Date.now() - Date.parse(lm)) / 1000 : NaN;
+                    return r.json().then(data => ({ data, lastModifiedAgeSec }));
+                })
+                .then(({ data, lastModifiedAgeSec }) => {
+                    if (Number.isFinite(lastModifiedAgeSec) && lastModifiedAgeSec > 180) {
+                        consecutiveStatusFailures++;
+                        if (consecutiveStatusFailures >= 2) renderNoStatusError('status.json stale (' + Math.round(lastModifiedAgeSec) + 's > 180s)');
+                        return;
+                    } else {
+                        consecutiveStatusFailures = 0;
+                    }
+
                     const scanner = document.getElementById('scanner-status');
                     const intercom = document.getElementById('intercom-status');
                     const vram = document.getElementById('vram-status');
@@ -1054,10 +1084,14 @@
                                     sentryBanner.style.display = 'block';
                                     sentryBanner.innerHTML = `🚨 <strong>DISCREPANCY SENTRY [SILICON REGRESSION]:</strong> ${liveSiliconWarnings.join(' • ')}`;
                                 }
-                                ['scanner-health-badge', 'engine-health-badge', 'model-health-badge', 'intercom-health-badge', 'job-health-badge'].forEach(id => {
+                                ['scanner-health-badge', 'engine-health-badge', 'model-health-badge', 'intercom-health-badge', 'job-health-badge', 'forge-health-badge'].forEach(id => {
                                     const el = document.getElementById(id);
                                     if (el) el.innerHTML = `<span style="background:rgba(227,179,65,0.15);color:#e3b341;border:1px solid rgba(227,179,65,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;" title="6:00 AM Daily Sanity Check (No Audit Digest Found)">[HEALTH: AUDIT_STALE]</span>`;
                                 });
+                                const nullForgeStatusEl = document.getElementById('forge-status-val');
+                                const nullForgeAgeEl = document.getElementById('forge-age');
+                                if (nullForgeStatusEl) nullForgeStatusEl.innerHTML = '<span class="status-led led-offline"></span>NO STATUS';
+                                if (nullForgeAgeEl) nullForgeAgeEl.textContent = 'Completed: NO DIGEST';
                                 return;
                             }
                             
@@ -1077,8 +1111,9 @@
                             const auditDate = digest.timestamp ? new Date(digest.timestamp).getTime() : 0;
                             const ageHours = (now - auditDate) / (1000 * 3600);
                             const siliconDegradedLive = (data.state === 'DEGRADED' || data.silicon_health === 'DEGRADED' || liveSiliconWarnings.length > 0);
-                            const isNominal = !siliconDegradedLive && digest.overall_status === 'PASS' && ageHours < 26.0;
-                            const isDegraded = siliconDegradedLive || (digest.overall_status === 'DEGRADED' && ageHours < 26.0);
+                            const isFresh = Number.isFinite(ageHours) && ageHours >= 0 && ageHours < 26.0;
+                            const isNominal = !siliconDegradedLive && digest.overall_status === 'PASS' && isFresh;
+                            const isDegraded = siliconDegradedLive || (digest.overall_status === 'DEGRADED' && isFresh);
 
                             let badgeText = '[HEALTH: AUDIT_STALE]';
                             let badgeStyle = 'background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
