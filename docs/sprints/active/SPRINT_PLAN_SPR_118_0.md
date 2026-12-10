@@ -438,3 +438,43 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 | **118.6** | `[SWARM:LOCAL]` | `HomeLabAI` `1d5c2a3` | `Atlas` 4090 + `Sisyphus-Junior` M5 Air (`ses_d9e31c2baffekD68ogEqamPhfc`, R1 + R2 L1 edge-case polish): `11/11` pytest green (`test_step_trace_attribution.py`, `0.10s`). |
 | **118.7** | `[SWARM:LOCAL]` | `HomeLabAI` `402b7d1` | `Atlas` 4090 + `Sisyphus-Junior` M5 Air (`ses_d9e23750fffevNzhRs4MArQFkN`, Round 1 first-pass): `17/17` combined pytest green (`test_step_trace_attribution.py` + `test_foyer_feedback.py`), prod `negative_exemplars.json` mtime unchanged (`1796721078`). |
 | **118.8** | `[AGY:PRIMARY]` | `Portfolio_Dev` (closure) | Sanitized `negative_exemplars.json` (`11 → 3` genuine `UI_*` rows; purged 8 synthetic debris rows; nulled cross-turn `UI_4wxyw0` bleed on `UI_z39exc` & `UI_07v0kn`); updated `LOOP_LEDGER.md:51` (`STAGED` preserved); restarted `lab-attendant.service` → `state=OPERATIONAL`, `boot_commit=402b7d1`; live `POST /feedback` probe (`live-cert-118-ph3`, `2.29ms`) verified `step_artifacts == {}` and atomically cleaned both `negative_exemplars.json` (`1` row) and `foyer_feedback_ledger.jsonl` (`4` lines). |
+
+---
+
+## Phase 4: Telemetry, Delegation Graphs & `status.html` Consolidation (Narrative Phase — No Stories Until Roll-Up) (`2026-12-10 15:52 PST`)
+
+> **Mode:** Heads-Up Architectural Discovery & Narrative Tracking (`BKM-081` / `BKM-064`). Stories/tasks intentionally deferred until design alignment and roll-up.
+
+### §11. Sprint Narrative: Telemetry & Dashboard Archaeology + Oracle Consultation
+
+#### Lane 1 — `benchmarks.html`: Sovereign Swarm Token Trajectory (Stacked Bars + Deprecate Continuous Trend)
+* **Sprint / DNA Provenance:**
+  * `SPRINT_PLAN_SPR_113_0.md` (`Story 113.85`, Item `1.3`): Introduced the Canvas A/B toggle (`📈 Continuous Trend` vs `📊 Grouped Bars`) in `benchmarks.html:773-779` / `benchmarks.js:919-1070`.
+  * `SPRINT_PLAN_SPR_116_0.md` (`HomeLabAI` `0b17ff3`, `Portfolio_Dev` `421d7fa8` & `a247ede0`): Replaced Grafana Panel 9's broken rolling-max plateau with native Grafana v12.3.1 `barchart` (`stacking: "normal"`, `groupingToMatrix` + `sortBy` + `organize` transformation enforcing bottom→top stack order `Local Silicon` → `Opencode Cloud` → `Fallback AGY`, `xTickLabelRotation: 0`, `xTickLabelSpacing: 50`, static `📊 Categorical (All Sprints · Stacked)` badge).
+* **Current Gap:** Canvas `renderSwarmTokenChart()` still defaults to `📈 Continuous Trend` (`swarmChartMode = 'line'`), and its `📊 Grouped Bars` mode draws 3 side-by-side bars per sprint (`40 sprints × 3 tiers = 120` narrow ~8px bars) instead of matching Grafana Panel 9's single stacked bar per sprint (`40` clean stacks).
+
+#### Lane 2 — Portraying & Stacking Aborted/Failed Runs (Delegation Oracle Consultation `Story 118.9`)
+* **Oracle Session:** `ses_d9da25ec9ffe5wj3y9BnOKkNRW` (`openrouter/openrouter/free`, `126.8s`, read-only audit of `benchmarks.js`, `delegation_runs.json` [610 runs], `delegation_ledger.jsonl`, and `federated_benchmarks_dashboard.json`).
+* **Key Empirical Findings:**
+  * **`86/86` `ABORTED` runs (`DISPATCH_FAILED` / `API_ERROR` / `FAILURE`) have structurally `0` tokens**, yet burned **`1,367` wall-minutes** (more than all `356` `CERTIFIED` runs combined at `1,298` min). Tokens cannot encode aborts.
+  * **`142/168` `ESCALATED` runs (`VERIFICATION_FAILED` + `COMPLETED_UNVERIFIED`) burned `10.4M` real tokens (`17%` of lifetime total)** — currently blended indistinguishably into productive token bars.
+  * **Watch-outs:** (1) `AGY` `198/198` (`100%`) `SUCCESS` is a logging artifact (`--log-agy` only writes on completion); (2) `36/53` `DISPATCH_FAILED` durations are watchdog-censored at `1800s` (floor → tooltip-grade, not axis-grade); (3) `summary.successful_runs` (`451`) conflates `SUCCESS` (`356`) + `COMPLETED_UNVERIFIED` (`95`).
+* **Oracle Recommendation:**
+  1. Deprecate `Continuous Trend`; make **Stacked Bars (Sprint × Tier tokens)** matching Grafana Panel 9 the Canvas default.
+  2. Use **solid vs. diagonal hatch** inside each tier stack to separate `CERTIFIED` tokens from `ESCALATED` wasted tokens.
+  3. Add a **paired Outcome-Count subplot** directly below sharing the exact Sprint X-axis (`CERTIFIED` / `ESCALATED` / `ABORTED` run counts), with hover tooltips surfacing wasted wall-time minutes + raw status breakdown and a footnote noting `--log-agy` completion-only logging.
+
+#### Lane 3 — `status.html` Tab Archaeology & Consolidation (`3.1`–`3.4`)
+* **`3.1` `SYSTEM` Tab (`3e38f52d`, `2026-06-25`, `SPRINT_PLAN_SPR_34_0.md` Task `20.5` / `[FEAT-T20.5]`):**
+  * Replaced legacy hidden Grafana `LOAD` (`panelId=2`) & `THERMAL` (`panelId=4`) gauges with a client-side raw `<canvas>` polling `/sys_metrics` every `5s` (`MAX_POINTS = 60` = 5 min window), wiped on tab switch (`_stopSysGraph()`), zero hover tooltips.
+  * **7-Day Polling Math:** `7d @ 5s = 120,960` samples × 7 series = `846,720` values (far too heavy for client JSON/canvas). Meanwhile `pinky-status-01` Grafana panels (`MEMORY` `panelId=8`, `POWER / THERMAL` `panelId=6`, `NETWORK` `panelId=10`) ALREADY persist Prometheus/DCGM 7-day history with full interactive hover. A Grafana "System Overview" panel (or Prometheus `1m`/`5m` downsample = `2k–10k` pts) solves both persistence and hover cleanly.
+* **`3.2` `LEDGER` Tab (`f4f90bfa`, `2026-05-10`, `[SPR-28.0]`):**
+  * Renders a 60-row monospace table from `/telemetry_kpi?n=100` (`TIME | NODE | TTFT | TOK/S | TOKENS | POWER | J/TOK`) — exact same endpoint and columns duplicated inside `KPI`'s bottom `RECENT GENERATIONS` table.
+  * **Live Clustering Evidence (`/telemetry_kpi?n=100`):** 100 samples span `33h` across 4 nodes (`pinky: 48`, `thought: 22`, `brain: 16`, `lab: 14`) with multi-hour idle voids (top inter-sample gap = `63,567s` / `17.7h`, plus multiple `3.5h` gaps). Linear wall-clock time compresses active bursts into unreadable vertical spikes; ordinal/turn-index X-axis (`#1..#N` with timestamp in tooltip) or session-compressed axis de-clusters cleanly. Strong candidate to relocate as a multi-node per-metric line graph under `benchmarks.html` → **Live Round Table** tab.
+* **`3.3` `KPI` Tab (`211da1fc`, `2026-06-25`, `SPRINT_PLAN_SPR_34_0.md` Task `20.4` / `[FEAT-T20.4]`):**
+  * Built from `/telemetry_kpi?n=100` to fuse streaming token metrics with DCGM GPU watts (`TTFT`, `THROUGHPUT`, `GPU POWER`, `J / TOKEN`, `SYNTHETIC TCO µ$`) as 5 sparkline cards + duplicate 15-row `LEDGER` table.
+  * Complements `benchmarks.html` (which tracks per-model silicon curves) by giving a live operational **blended lab cost & efficiency pulse** on `status.html`; removing its duplicate bottom table and optionally adding a normalized multi-metric trend view keeps `status.html` clean without losing the 5 KPI cards.
+* **`3.4` `RAG EVAL` Tab (`83be0638`, `2026-07-02`, Sprint `36` Phase 2 / `[FEAT-401]` Semantic Annealing Pipeline):**
+  * Originally built to display `evaluate_rag.py` (`kender_audit` pass rate & keyword recall from `validation_ledger.jsonl`) plus "Pending Draft Insights (Rank < 4)" from `2022–2024.json`.
+  * **Live Schema Pollution Discovery:** `validation_ledger.jsonl` (`296` rows) now mixes `55` legacy `kender_audit` RAG eval rows (mostly July 2026), **`166` LoRA training rows** (`final_loss`, `adapter_dir`), **`45` Fourth-Wall feedback intercepts**, and `30` raw rows — so `status.html:494` falsely counts all `211` non-RAG rows as `FAIL/ERRORS` (inflating error count to `249/296` and crushing Pass Rate to `5.7%`!).
+  * Belongs out of `status.html` (operational uptime): strong fit for **`dna_forge.html`** (alongside Rank < 4 Draft Insights & DNA quality metrics) or **`research.html`** (alongside RSI Loops `LOOP-001`–`LOOP-006`) after filtering strictly by record type.
