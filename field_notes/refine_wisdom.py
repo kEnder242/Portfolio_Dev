@@ -11,6 +11,7 @@ import json
 import logging
 import os
 import re
+import socket
 import sys
 import time
 import urllib.request
@@ -193,6 +194,14 @@ def run_deduplication(threshold: float = 0.82) -> list:
     return flagged_pairs
 
 
+def is_m5_air_reachable(host: str = '192.168.1.46', port: int = 8000, timeout: float = 2.0) -> bool:
+    try:
+        with socket.create_connection((host, port), timeout=timeout):
+            return True
+    except OSError:
+        return False
+
+
 def call_m5_air_qwen(
     prompt: str,
     system_msg: str = "You are the Senior Federated Lab Wisdom Architect.",
@@ -331,6 +340,10 @@ def main():
     run_deduplication()
 
     if args.dedup_only:
+        return
+
+    if not is_m5_air_reachable():
+        logger.info('[MAINTENANCE/FAST-FAIL] M5 Air (192.168.1.46:8000) unreachable within 2.0s; skipping wisdom refinement pass cleanly.')
         return
 
     # Step 2: Wisdom Card Refinement
