@@ -302,33 +302,33 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 
 #### 8.3 Phase 3 AFK Operational Checklist (`BKM-086 §1.1`)
 - [x] Silicon Reachability & Dispatch Port Pre-Check (`13:09 PST` — Kender `:11434`, M5 Air `:8002`, OpenCode `:4097`, ChromaDB `:8001`, Foyer `:8765` all `HTTP 200`)
-- [ ] Story 118.5: Pre-Flight Adversarial Cloud Oracle Audit (`[ORACLE]` — `ORACLE_REVIEW_SPRINT_118_PH3.md`)
+- [x] Story 118.5: Pre-Flight Adversarial Cloud Oracle Audit (`[ORACLE]` — `ORACLE_REVIEW_SPRINT_118_PH3.md`, Verdict: `PASS_WITH_MODIFICATIONS`, all 7 findings folded into §9)
 - [ ] Story 118.6: Bounded `request_id`-Keyed Turn Artifact Cache + `NEGATIVE_EXEMPLARS_PATH` Constant (`[SWARM:LOCAL]`)
 - [ ] Story 118.7: Feedback Unit Test & Live E2E Probe Isolation (`[SWARM:LOCAL]`)
 - [ ] Story 118.8: Sanitize `negative_exemplars.json`, Sync `LOOP_LEDGER.md`, Live `BKM-024` Certification & `BKM-007` Heads-Up Report (`[AGY:PRIMARY]`)
 
 ---
 
-### §9. Phase 3 Sprint Stories (4-Anchor Specification — `BKM-043`)
+### §9. Phase 3 Sprint Stories (4-Anchor Specification — `BKM-043`, Oracle-Hardened)
 
 #### Story 118.5: Pre-Flight Adversarial Cloud Oracle Audit (`BKM-061`)
 * **Delegation Tag:** `[ORACLE]` (`python3 HomeLabAI/src/tests/delegate.py --mode oracle --dir Portfolio_Dev`)
-* **Scope:** Review Phase 3 (§8–§9) for race conditions, `OrderedDict` edge cases, test isolation leaks, and `BKM-024` live certification gaps before dispatching Stories `118.6`–`118.7`.
+* **Result:** `PASS_WITH_MODIFICATIONS` (`ses_d9e343536ffebKraPIYNvckDit`, `88.0s`, saved to `ORACLE_REVIEW_SPRINT_118_PH3.md`). All 7 findings folded into Stories `118.6`–`118.8` below.
 
 #### Story 118.6: Bounded `request_id`-Keyed Turn Artifact Cache & `NEGATIVE_EXEMPLARS_PATH` Constant
 * **Delegation Tag:** `[SWARM:LOCAL]` (`--mode local --dir HomeLabAI`)
 * **Anchor 1 (Target Files & Line Numbers):**
-  * `HomeLabAI/src/logic/cognitive_hub.py` (`L1-20` imports, `L716-760` `record_negative_exemplar`, `L1118-1135` `__init__`, `L4372-4410` `last_turn_artifacts` & `step_trace_attribution`)
+  * `HomeLabAI/src/logic/cognitive_hub.py` (`L716-760` `record_negative_exemplar`, `L1118-1135` `__init__`, `L4372-4410` `last_turn_artifacts` & `step_trace_attribution`)
   * `HomeLabAI/src/v5/foyer/router.py` (`L1720-1742` `handle_feedback` step-trace lookup, `L5472-5479` MLX judge `raw_bedrock` lookup)
   * `HomeLabAI/src/tests/test_step_trace_attribution.py` (`L1-119`, append new cache/lookup unit tests)
 * **Anchor 2 (Verification Command):**
-  * `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_step_trace_attribution.py -v`
-* **Anchor 3 (Verbatim Code Specs):**
+  * `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest HomeLabAI/src/tests/test_step_trace_attribution.py -v`
+* **Anchor 3 (Verbatim Code Specs — Oracle-Hardened):**
   1. In `HomeLabAI/src/logic/cognitive_hub.py`:
      - Add module constant immediately above `record_negative_exemplar`:
        `NEGATIVE_EXEMPLARS_PATH = os.path.expanduser("~/Dev_Lab/Portfolio_Dev/field_notes/data/negative_exemplars.json")`
        and inside `record_negative_exemplar(...)` replace hardcoded `os.path.expanduser(...)` with `target_path = output_path or NEGATIVE_EXEMPLARS_PATH`.
-     - Import `OrderedDict` (`from collections import OrderedDict`) at top of `cognitive_hub.py` (or inside class methods + `__init__`), and initialize `self._turn_artifacts_cache = OrderedDict()` and `self._turn_artifacts_max_size = 20` in `CognitiveHub.__init__` (`L1118-1135`).
+     - In `CognitiveHub.__init__` (`L1118-1135`), initialize `self._turn_artifacts_cache = OrderedDict()` (`from collections import OrderedDict, defaultdict, deque`) and `self._turn_artifacts_max_size = 20`.
      - Add two methods to `CognitiveHub` right above `step_trace_attribution`:
        ```python
        def cache_turn_artifacts(self, request_id: str, artifacts: dict) -> dict:
@@ -338,14 +338,17 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
            if cache is None:
                cache = OrderedDict()
                self._turn_artifacts_cache = cache
-           max_size = int(getattr(self, "_turn_artifacts_max_size", 20))
+           try:
+               max_size = int(getattr(self, "_turn_artifacts_max_size", 20))
+           except (TypeError, ValueError):
+               max_size = 20
            entry = dict(artifacts or {})
            req_key = str(request_id or entry.get("request_id") or "").strip()
            if req_key:
                entry["request_id"] = req_key
                cache[req_key] = entry
                cache.move_to_end(req_key)
-               while len(cache) > max_size:
+               while len(cache) > max(0, max_size):
                    cache.popitem(last=False)
            self.last_turn_artifacts = entry
            return entry
@@ -382,34 +385,45 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
                last_art = getattr(self.cognitive, "last_turn_artifacts", {}) or {}
                turn_artifacts = dict(last_art) if last_art.get("request_id") == record["request_id"] else {}
        ```
-     - At `L5473-5476`, upgrade `raw_bedrock` lookup to use `get_turn_artifacts(request_id)` if available (preserving fallback to `last_turn_artifacts` with `request_id` match).
+     - At `L5473-5476`, upgrade `raw_bedrock` lookup with exact match guard:
+       ```python
+       cog = getattr(self, "cognitive", None)
+       if cog is not None and hasattr(cog, "get_turn_artifacts"):
+           matched_artifacts = cog.get_turn_artifacts(request_id)
+       else:
+           last_art = getattr(cog, "last_turn_artifacts", {}) or {}
+           matched_artifacts = last_art if last_art.get("request_id") == request_id else {}
+       raw_bedrock = matched_artifacts.get("bedrock_payload", "") if matched_artifacts else ""
+       ```
   3. In `HomeLabAI/src/tests/test_step_trace_attribution.py`:
-     - Add tests verifying: (a) `cache_turn_artifacts` / `get_turn_artifacts` returns exact matching turn even after newer turns are cached, (b) missing/evicted `request_id` returns `{}` and never leaks another turn's artifacts, (c) bounded eviction at `max_size = 20` evicts oldest entry, (d) `step_trace_attribution({})` does NOT fall back to `self.last_turn_artifacts`.
+     - Add tests verifying: (a) `cache_turn_artifacts` / `get_turn_artifacts` returns exact matching turn even after newer turns are cached, (b) missing/evicted `request_id` returns `{}` and never leaks another turn's artifacts, (c) bounded eviction at `max_size = 20` evicts oldest entry and re-caching an existing `request_id` refreshes LRU recency via `move_to_end`, (d) discriminating assertion: set `hub.last_turn_artifacts` to Stage-3-shaped artifacts (`candidate_count=2, kept_ids=[], drop_ids=[1, 2], vibe="TECHNICAL"`), call `hub.step_trace_attribution({})`, and assert `defect_stage == "STAGE_5_VOICE_DRIFT"` with `confidence == 0.60` (NOT `STAGE_3_FALSE_DROP`).
 * **Anchor 4 (DNA Links):** `[FEAT-671]`, `[FEAT-638]`, `[LOOP-005]`, `[BKM-035]`, `[BKM-086]`
 
 #### Story 118.7: Feedback Unit Test & Live E2E Probe Isolation (`negative_exemplars.json`)
 * **Delegation Tag:** `[SWARM:LOCAL]` (`--mode local --dir HomeLabAI`)
 * **Anchor 1 (Target Files & Line Numbers):**
   * `HomeLabAI/src/tests/test_foyer_feedback.py` (`L28-65` fixtures, `L190-198` end of file)
-  * `HomeLabAI/src/debug/test_live_handover_e2e.py` (`L70-106`)
+  * `HomeLabAI/src/debug/test_live_handover_e2e.py` (`L19-106`)
 * **Anchor 2 (Verification Command):**
-  * `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest HomeLabAI/src/tests/test_foyer_feedback.py -v`
-* **Anchor 3 (Verbatim Code Specs):**
+  * `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest HomeLabAI/src/tests/test_foyer_feedback.py -v`
+* **Anchor 3 (Verbatim Code Specs — Oracle-Hardened):**
   1. In `HomeLabAI/src/tests/test_foyer_feedback.py`:
-     - Add fixture `mock_negative_exemplars_path` (temp `.json` file cleaned up on teardown) and wire it into `test_app` to patch `logic.cognitive_hub.NEGATIVE_EXEMPLARS_PATH` inside `try...finally` (mirroring `FEEDBACK_LEDGER_PATH`).
-     - Add async test `test_downvote_isolates_exemplars_and_prevents_cross_turn_artifact_leak(test_app, mock_negative_exemplars_path)` attaching a dummy `CognitiveHub` with cached turn `"UI_older"` and `"UI_newer"`, posting a `DOWN` feedback for `"UI_unmatched"` and `"UI_older"`, verifying: (a) exemplar rows are written to `mock_negative_exemplars_path` (not prod), (b) `"UI_unmatched"` records `step_artifacts == {}` (no cross-turn bleed from `"UI_newer"`), and (c) `"UI_older"` retrieves `"UI_older"`'s exact `step_artifacts`.
+     - Add fixture `mock_negative_exemplars_path` (temp `.json` file cleaned up on teardown) and wire it into `test_app` so ALL tests patch `logic.cognitive_hub.NEGATIVE_EXEMPLARS_PATH` inside `try...finally` (mirroring `FEEDBACK_LEDGER_PATH`).
+     - Add async test `test_downvote_isolates_exemplars_and_prevents_cross_turn_artifact_leak(test_app, feedback_handler, mock_negative_exemplars_path)` that instantiates `hub = CognitiveHub.__new__(CognitiveHub)`, attaches `feedback_handler.__self__.cognitive = hub`, caches `"UI_older"` and `"UI_newer"`, posts `DOWN` for `"UI_unmatched"` and `"UI_older"`, and asserts: (a) exemplar rows are written to `mock_negative_exemplars_path` (zero writes to prod), (b) `"UI_unmatched"` records `step_artifacts == {}` (no cross-turn bleed from `"UI_newer"`), and (c) `"UI_older"` records `"UI_older"`'s exact `step_artifacts`.
+     - Add offline unit test `test_cleanup_probe_exemplar_removes_only_matching_probe_row(tmp_path)` importing `cleanup_probe_exemplar` from `debug.test_live_handover_e2e` and verifying it removes strictly the target `(request_id, ts)` row atomically while preserving all other rows.
   2. In `HomeLabAI/src/debug/test_live_handover_e2e.py`:
-     - Snapshot/track the exact stamped `ts` (or filter strictly the probe entry written by this run with `request_id == "live-cert-108"` and `ts >= run_start_ts - 5`) and atomically remove it from `EXEMPLARS_PATH` in a `finally:` block after asserting `latest.get("request_id") == "live-cert-108"`, so running live E2E certification leaves zero synthetic debris in production `negative_exemplars.json`.
+     - Add pure helper `cleanup_probe_exemplar(exemplars_path: str, request_id: str, stamped_ts: float | None = None, min_ts: float | None = None) -> bool` that reads `exemplars_path`, removes at most the matching probe row (`entry.get("request_id") == request_id` and matching `stamped_ts` or `ts >= min_ts`), and atomically writes via a unique tmp filename (`f"{exemplars_path}.cleanup.{os.getpid()}.tmp"` + `fsync` + `os.replace`).
+     - In `run_live_e2e_certification()`, wrap the POST `/feedback` + assertion block in `try...finally:` that calls `cleanup_probe_exemplar(EXEMPLARS_PATH, "live-cert-108", stamped_ts=captured_ts, min_ts=run_start_ts - 5)` inside a guarded `try/except` so cleanup errors never mask original test failures.
 * **Anchor 4 (DNA Links):** `[FEAT-671]`, `[LOOP-005]`, `[BKM-024]`, `[BKM-086]`
 
 #### Story 118.8: Live Data Sanitization, `LOOP_LEDGER.md` Sync, Daemon Restart & `BKM-024` Certification
 * **Delegation Tag:** `[AGY:PRIMARY]`
 * **Anchor 1 (Target Files):**
-  * `Portfolio_Dev/field_notes/data/negative_exemplars.json` (strip 8 synthetic debris rows: `live-cert-108` ×4, `r2` ×2, `r_down` ×2; preserve 3 real `UI_*` rows)
-  * `Portfolio_Dev/field_notes/data/LOOP_LEDGER.md` (`L51`: replace retired `.round_table_evals.json` with `judge_backpressure.jsonl` / `step_entailment_audit`; keep `Lifecycle State: STAGED`)
+  * `Portfolio_Dev/field_notes/data/negative_exemplars.json` — Filter-based sanitization: remove rows where `request_id in {"live-cert-108", "r2", "r_down"}`; explicitly null `step_artifacts` to `{}` on any preserved real row whose `step_artifacts.get("request_id")` mismatches `entry["request_id"]` (cleans the confirmed `UI_4wxyw0` cross-turn contamination on `UI_z39exc` & `UI_07v0kn` while preserving real user queries/responses/timestamps), write atomically via unique tmp file, and log pre/post counts.
+  * `Portfolio_Dev/field_notes/data/LOOP_LEDGER.md` (`L51`): replace retired `.round_table_evals.json` with `judge_backpressure.jsonl` / `step_entailment_audit`; keep `Lifecycle State: STAGED`.
 * **Anchor 2 (Verification Commands):**
-  * Full offline pytest (`test_step_trace_attribution.py` + `test_foyer_feedback.py`)
-  * Restart live `lab-attendant.service` to match `HomeLabAI` Git `HEAD`
-  * Live `BKM-024` probe against `http://127.0.0.1:8765/feedback` confirming unmatched `request_id` records `step_artifacts: {}` without cross-turn leak, followed by atomic cleanup of the probe row and confirmation of clean 3-row production `negative_exemplars.json`
-  * `build_site.py` + ChromaDB `sprint_dna` sync + Sprint 118.0 Phase 3 closure
-* **Anchor 4 (DNA Links):** `[LOOP-005]`, `[FEAT-671]`, `[BKM-024]`, `[BKM-007]`, `[Law-12]`
+  * Full offline pytest (`--noconftest` on `test_step_trace_attribution.py` + `test_foyer_feedback.py`)
+  * Restart live `lab-attendant.service` and assert `boot_commit == HEAD` via `http://127.0.0.1:8765/status` (`FEAT-524`)
+  * Live `BKM-024` probe against `http://127.0.0.1:8765/feedback` confirming unmatched `request_id` records `step_artifacts: {}` without cross-turn leak, followed by atomic cleanup of both the probe row in `negative_exemplars.json` AND the probe lines appended to `validation_ledger.jsonl` (zero probe residue!)
+  * `build_site.py` + ChromaDB `sprint_dna` sync + Sprint 118.0 Phase 3 closure + `BKM-007` Heads-Up Report
+* **Anchor 4 (DNA Links):** `[LOOP-005]`, `[FEAT-671]`, `[FEAT-524]`, `[BKM-024]`, `[BKM-007]`, `[Law-12]`
