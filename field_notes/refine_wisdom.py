@@ -194,7 +194,7 @@ def run_deduplication(threshold: float = 0.82) -> list:
     return flagged_pairs
 
 
-def is_m5_air_reachable(host: str = '192.168.1.46', port: int = 8000, timeout: float = 2.0) -> bool:
+def is_m5_air_reachable(host: str = '192.168.1.46', port: int = 8002, timeout: float = 2.0) -> bool:
     try:
         with socket.create_connection((host, port), timeout=timeout):
             return True
@@ -205,14 +205,16 @@ def is_m5_air_reachable(host: str = '192.168.1.46', port: int = 8000, timeout: f
 def call_m5_air_qwen(
     prompt: str,
     system_msg: str = "You are the Senior Federated Lab Wisdom Architect.",
-    timeout: int = 35,
+    timeout: int = 45,
 ) -> str:
-    """Dispatches a low-temperature completion to local M5 Air Qwen 27B."""
-    url = "http://192.168.1.46:8000/v1/chat/completions"
+    """Dispatches a low-temperature completion to local M5 Air Headroom LAN gateway (:8002)."""
+    url = "http://192.168.1.46:8002/v1/chat/completions"
     payload = {
-        "model": "mlx-community--Qwen3.8-27B-4bit",
+        "model": "default",
         "temperature": 0.2,
-        "max_tokens": 800,
+        "max_tokens": 1200,
+        "reasoning_effort": "minimal",
+        "compress": False,
         "messages": [
             {"role": "system", "content": system_msg},
             {"role": "user", "content": prompt},
@@ -220,7 +222,12 @@ def call_m5_air_qwen(
     }
     data = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(
-        url, data=data, headers={"Content-Type": "application/json"}
+        url,
+        data=data,
+        headers={
+            "Content-Type": "application/json",
+            "Authorization": "Bearer mlx",
+        },
     )
     with urllib.request.urlopen(req, timeout=timeout) as resp:
         res_json = json.loads(resp.read().decode("utf-8"))
@@ -343,7 +350,7 @@ def main():
         return
 
     if not is_m5_air_reachable():
-        logger.info('[MAINTENANCE/FAST-FAIL] M5 Air (192.168.1.46:8000) unreachable within 2.0s; skipping wisdom refinement pass cleanly.')
+        logger.info('[MAINTENANCE/FAST-FAIL] M5 Air Headroom (192.168.1.46:8002) unreachable within 2.0s; skipping wisdom refinement pass cleanly.')
         return
 
     # Step 2: Wisdom Card Refinement
