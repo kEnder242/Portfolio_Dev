@@ -222,3 +222,46 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 - **Check state:** `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python3 /home/jallred/Dev_Lab/HomeLabAI/src/infra/standalone_accountability_watchdog.py --maintenance-status`
 - **Clear early (if returning early):** `... --maintenance-clear`
 - **Set/extend window:** `... --maintenance-set --days 5 --reason "Extended travel"` (or `--starts-at ... --ends-at ...`)
+
+
+---
+
+## Phase 2: Delegation Harness Hygiene (`B.1`/`B.3`/`B.4`/`B.5`), Port 8000 Audit (`A.2`) & M5 Air Multi-File Reasoning Forensics (`A.1`) (`2026-12-10`)
+
+> **Phase Status:** `✅ LIVE FIXES CERTIFIED & FORENSIC EXPERIMENTS COMPLETE` *(Operator Directive: document live fixes & approved tasks directly into a new phase of Sprint 118.0 per `BKM-081`; no delegation used to fix `delegate.py`.)*
+
+### §5. Live Fixes Applied & Verified
+
+| ID | Target | Change | Verification |
+| :--- | :--- | :--- | :--- |
+| **B.1** | `~/.config/rtk/config.toml` | Added `exclude_commands = ["grep", "rg", "egrep", "fgrep"]` under `[hooks]` so `rtk` keeps token compression for `git`/`pytest`/`ls` without stripping `grep`/`rg` line text to `636:0:`. | `rtk rewrite "grep -rn foo bar.py"` → `RC=1` (unchanged); `rtk rewrite "rg foo bar.py"` → `RC=1` (unchanged); `rtk rewrite "git status"` → `rtk git status` (`RC=3`). |
+| **B.3** | `HomeLabAI/src/tests/delegate.py` | Added `_WATCHDOG_ABORT_TRIGGERED` guard checked **ahead of** `if post_result is not None:` (and blocking `_is_oracle_escalation_abort`), preventing partial HTTP 200 OpenCode abort responses from running post-verification or exiting `0`; logs explicit `"DEAD_AIR_TIMEOUT"` ledger status and exits `1`. | `test_b3_watchdog_abort_blocks_oracle_false_positive_and_exists_in_delegate` (`12/12` pytest PASS in `0.26s`). |
+| **B.4** | `HomeLabAI/src/tests/delegate.py` | Replaced naive `<120s` file check with `_should_trigger_oracle_file_fallback(oracle_file, start_time, agent)` requiring `agent == "atlas"` AND `mtime >= dispatch_start_time` (plus `dispatch_start_time` gate in `_is_oracle_escalation_abort`). Keeps `oracle_request.json` inspectable on disk until overwritten by a new ask and makes parallel `--mode oracle` / `--mode cloud` workers immune to cross-kills. | `test_b4_oracle_file_fallback_epoch_and_agent_isolation` (`12/12` pytest PASS). |
+| **B.5** | `HomeLabAI/src/tests/delegate.py`, `HomeLabAI/docs/Protocols.md` (`BKM-080`), `Portfolio_Dev/FeatureTracker.md` (`FEAT-656`) | Added `_save_paused_session` (writes both `paused_session_<session_id>.json` and latest `paused_session.json`), `_load_paused_session_for_resume` (loads only session-matched metadata when `--resume <sid>` is passed), and `_merge_resume_params` (explicit CLI flags always override cached values); fixed `--mode cloud` resume agent/prompt handling. | `test_b5_session_keyed_paused_session_and_cli_override_precedence` (`12/12` pytest PASS) + live `delegate.py --show-ledger` smoke test + `py_compile` clean. |
+
+### §6. Forensic Findings & Controlled Silicon Experiments
+
+#### 6.1 Port `8000` Silent Green Lie in `refine_wisdom.py` (`A.2`)
+* Checked `Portfolio_Dev/dna/wisdom_data.json`: `mtime = 2026-12-03 02:50:52 PST` (**zero cards refined since Dec 3**, `489/492` cards still have `refinement_version < 2`).
+* Checked `/tmp/nightly_forge_step.log` (`Dec 6–10`): `[WISDOM_REFINE_START]` → `[WISDOM_REFINE_COMPLETE] returncode=0` in `5.0–8.5s` every night!
+* **Why we never saw an error:** `nightly_forge.py:907` runs `refine_wisdom.py` with `capture_output=True` and never prints `res.stderr`; `refine_wisdom.py:303-305` caught `ConnectionRefusedError` on `192.168.1.46:8000` (loopback-only since oMLX v0.8.5), returned `False`, and exited `0`. Repointing `refine_wisdom.py` to Headroom `192.168.1.46:8002` + `model: "default"` remains tracked on Dropped Thread `D:`.
+
+#### 6.2 M5 Air Multi-File L3 Failure Root Cause & 9-Cell Controlled Experiment (`A.1`)
+* **Historical Autopsy (`opencode.db` + `/tmp/delegate_story_117*.log`):**
+  * `ses_dbb0f75cbffevVNQmikG2Tsvni` (`116.23`): burned **`24,574` reasoning tokens** (`65,179` chars, ending in an infinite `<div` bullet repetition loop) for `977.9s` (`16.3m`) until hitting `opencode.json`'s `limit.output = 24576` (`finish=length`, `output=2`).
+  * `117.31B R2` (`602s`) & `117.32 R1` (`601s`): TCP socket to `:8002` stayed `ESTAB` streaming an unbounded `<think>` spiral until `delegate.py:2401`'s `600s` silicon-active ceiling expired and aborted parent+child.
+* **Live Controlled Matrix on `http://192.168.1.46:8002/v1/chat/completions` (`Tess-4.5-26B-A3B-oQ3e` + `dflash2`, `max_tokens=2048` safety cap):**
+
+| Trial | Prompt / Treatment | Wall | TTFT | Decode | Prompt Tok | Comp Tok | Reas Tok | Finish | Tool Calls |
+| :--- | :--- | ---: | ---: | ---: | ---: | ---: | ---: | :---: | :---: |
+| `E1A` | Clean 3-file patch, **no `reasoning_effort`** | `20.2s` | `0.70s` | `37.4 t/s` | `324` | `547` | `291` | `tool_calls` | `3` |
+| `E1B` | Clean 3-file patch, `reasoning_effort="minimal"` | **`7.7s`** | `0.68s` | `41.4 t/s` | `324` | `288` | **`44`** | `tool_calls` | `3` |
+| `E2A` | **27.3k** context (cold), no `reasoning_effort` | `45.3s` | `37.78s` | `38.5 t/s` | `27,326` | `286` | `42` | `tool_calls` | `3` |
+| `E2B` | **27.3k** context (KV-warm), `reasoning_effort="minimal"` | **`9.0s`** | **`2.13s`** | `41.5 t/s` | `27,326` | `281` | **`37`** | `tool_calls` | `3` |
+| `E3A` | Ambiguous 3-file trap, **no `reasoning_effort`** (`rp=1.0`) | `63.5s` | `0.97s` | `32.8 t/s` | `410` | `2048` | **`2046`** | **`length`** | **`0`** |
+| `E3B` | Ambiguous 3-file trap, `reasoning_effort="minimal"` + `pp=0.5` | **`14.1s`** | `1.05s` | `32.4 t/s` | `410` | `421` | `247` | `tool_calls` | **`2`** |
+| `E4A` | Ambiguous 3-file trap, **`reasoning_effort="minimal"` ONLY** | **`11.5s`** | — | `35.9 t/s` | `410` | `405` | **`231`** | `tool_calls` | **`2`** |
+| `E4B` | Ambiguous 3-file trap, `presence_penalty=0.5` ONLY (no effort) | `64.5s` | — | `32.1 t/s` | `410` | `2048` | **`2046`** | **`length`** | **`0`** |
+| `E4C` | Ambiguous 3-file trap, `repetition_penalty=1.08` ONLY (no effort) | `61.8s` | — | `33.5 t/s` | `410` | `2048` | **`2046`** | **`length`** | **`0`** |
+
+* **Root-Cause Conclusion:** Multi-file context size is **NOT** the bottleneck (`27.3k` tokens prefilled in `2.13s` warm / `37.8s` cold and emitted 3 tool calls in `9.0s`). The root cause is an **unbounded `<think>` reasoning spiral** whenever a multi-file blueprint has friction/ambiguity AND OpenCode omits `reasoning_effort` on the wire (`oh-my-openagent.json` sets camelCase `reasoningEffort: "minimal"`, which `@ai-sdk/openai-compatible` does not forward; `opencode.json` omits `reasoning_effort` from `provider.my-m5-mlx.models.default.options` and sets `limit.output = 24576`; `control_api.py:77-80` only defaults `reasoning_effort = "minimal"` for `wants_suppress` or `response_format`, not tool-calling requests). Scaling `E3A`'s `2046/2048` spiral (`63.5s`) to `limit.output = 24576` reproduces the exact `601s–978s` hangs observed in Sprints 116–117.
