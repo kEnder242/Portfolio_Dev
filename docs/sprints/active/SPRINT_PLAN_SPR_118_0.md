@@ -61,7 +61,7 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 ## §3. Sprint Stories (4-Anchor Specification — `BKM-043`)
 
 #### Story 118.0: Pre-Flight Adversarial Cloud Oracle Audit (`BKM-061`)
-* **Status:** 🔄 IN PROGRESS
+* **Status:** ✅ DONE (`[x]` — `agent: oracle`, `ses_d9f2cb301ffeyhBY5xMf3w77bG`, `244.4s`, verdict `PASS_WITH_MODIFICATIONS`; saved verbatim to `ORACLE_REVIEW_SPRINT_118.md`, all 3 Glaring Issues + Refinements #1–#9 integrated below)
 * **DNA / Feature Tag:** `[BKM-061]` / `[BKM-086]` / `[BKM-062]`
 * **Assigned Owner:** `[SWARM:ORACLE]` (`delegate.py --mode oracle --dir /home/jallred/Dev_Lab`)
 * **Anchor 1 (Target Scope):** `Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_118_0.md`, `HomeLabAI/config/lab_accountability_thresholds.json`, `HomeLabAI/src/infra/standalone_accountability_watchdog.py`, `Portfolio_Dev/field_notes/refine_wisdom.py`, `HomeLabAI/src/internal_debate.py`, `HomeLabAI/src/infra/nightly_forge.py`, `Portfolio_Dev/field_notes/status.html`
@@ -79,7 +79,9 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
   * `HomeLabAI/src/tests/test_standalone_accountability_watchdog.py` (unit tests for active/future/expired window, remote-quorum-only suppression → `MAINTENANCE` + no pager + exit 0, unsuppressed z87 failure inside active window → STILL `FAIL` + pager, CLI set/clear/status, `None` swap guard, G2 `"abort"` in non-content field)
 * **Anchor 2 (Verification Command):** `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_standalone_accountability_watchdog.py`
 * **Anchor 3 (Verbatim Code Specs):**
-  1. **Schema in `HomeLabAI/config/lab_accountability_thresholds.json`:**
+  1. **Schema & Timeout Margin in `HomeLabAI/config/lab_accountability_thresholds.json` (Oracle Glaring #3):**
+     - Raise `"watchdog_probe_subprocess_timeout_sec"` from `165.0` → **`200.0`** (prevents `TimeoutExpired` during 150s travel poll + git/greeting/inject overhead).
+     - Add `maintenance_window` block:
      ```json
      "maintenance_window": {
        "starts_at": null,
@@ -89,40 +91,39 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
        "suppress_checks": ["Synthetic Morning Round Table Probe"]
      }
      ```
-  2. **Window Evaluator in `standalone_accountability_watchdog.py`:**
+  2. **Window Evaluator in `standalone_accountability_watchdog.py` (Oracle Refinement #2):**
      Add `get_active_maintenance_window(cfg: dict | None = None, now: datetime.datetime | None = None) -> dict | None`:
-     - Loads `mw = (cfg or load_thresholds()).get("maintenance_window") or {}`.
-     - Requires both `starts_at` and `ends_at` to be non-empty ISO-8601 strings parsed via `datetime.datetime.fromisoformat(...)`.
-     - If naive timestamps are provided, attach local timezone (`datetime.datetime.now().astimezone().tzinfo`); compare timezone-aware `now` (`now or datetime.datetime.now().astimezone()`) against `starts_dt <= now <= ends_dt`.
-     - Returns `mw` dict if active, else `None` (fail-safe: malformed/missing dates never activate suppression!).
-  3. **Remote-Quorum-Only Detection in `check_morning_round_table()` (`L795-813`):**
-     Compute `remote_quorum_only`:
+     - Wrap ALL parsing and comparison in an explicit `try: ... except Exception as e: logger.warning(...); return None` so malformed or mixed naive/aware timestamps can NEVER crash the watchdog.
+     - Normalize `starts_dt`, `ends_dt`, and `now_dt` to timezone-aware (attaching local tz if naive) before checking `starts_dt <= now_dt <= ends_dt`.
+     - Return `mw` dict if active, else `None`.
+  3. **Remote-Quorum-Only Detection in `check_morning_round_table()` (`L761-834`, Oracle Refinements #1, #4, #5):**
+     Compute `remote_quorum_only` right after parsing `probe_data` (and attach `"remote_quorum_only": False` on EVERY early/error/fallback return):
      ```python
+     # [SPR-118.1 / Oracle R1] Matches probe_round_table_accountability.py:442 fallback error string
      err_lower = err_note.lower()
      remote_quorum_only = (
          (not passed)
          and (not quorum_ok)
-         and probe_data.get("foyer_state") in ("OPERATIONAL", "ONLINE", "IDLE")
+         and probe_data.get("foyer_state") in ("OPERATIONAL", "ONLINE", "IDLE", "WAKING")
          and status == "DEGRADED"
          and any(
              tok in err_lower
              for tok in (
+                 "no genuine online judicial score",
                  "sovereign_judges_offline",
                  "sovereign_quorum_absent",
                  "no genuine online judge",
-                 "no genuine online judicial score",
                  "standby_stub",
              )
          )
      )
      ```
      Include `"remote_quorum_only": remote_quorum_only` on the returned check dict.
-  4. **Suppression & `overall_status = "MAINTENANCE"` in `audit_and_emit_digest()` (`L930-986`):**
+  4. **Suppression, Ledger Metadata & `overall_status = "MAINTENANCE"` in `audit_and_emit_digest()` & `append_accountability_ledger()` (`L846-986`, Oracle Refinements #3, #6):**
      - Call `active_mw = get_active_maintenance_window()`.
-     - When `active_mw` is active, for each failed check whose `name` is in `active_mw.get("suppress_checks", [])`:
-       - If `c["name"] == "Synthetic Morning Round Table Probe"`, suppress ONLY if `c.get("remote_quorum_only") is True`.
-       - Mark `c["suppressed"] = True`, `c["maintenance_reason"] = active_mw.get("reason", "Scheduled maintenance")`, and prefix `c["detail"] = f"[MAINTENANCE SUPPRESSED] {c['detail']}"`.
-     - Separate `unsuppressed_discrepancies` from `suppressed_discrepancies`. Keep `discrepancies` containing ONLY `unsuppressed_discrepancies` (so `status.html` doesn't fire red `GREEN LIE DETECTED` on expected silence) and emit `suppressed_discrepancies` + `maintenance_window` (when active) in the digest JSON!
+     - **Strict Scope (Oracle R3):** ONLY `"Synthetic Morning Round Table Probe"` is suppressible (and ONLY when in `active_mw.get("suppress_checks", [])` AND `c.get("remote_quorum_only") is True`). Any other check name in `suppress_checks` is ignored — critical z87 checks (GPU, Foyer, Locks, Forge, LoRA, Dreaming, Sanitization, Swap, ReBAR) are NEVER suppressible.
+     - Mark suppressed check with `c["suppressed"] = True`, `c["maintenance_reason"] = active_mw.get("reason", "Scheduled maintenance")`, and prefix `c["detail"] = f"[MAINTENANCE SUPPRESSED] {c['detail']}"`.
+     - Separate `discrepancies` (unsuppressed only) from `suppressed_discrepancies`, and include `"suppressed_discrepancies": suppressed_discrepancies` plus `"maintenance_window": active_mw` (when active) in both `digest` AND `append_accountability_ledger(digest)`.
      - Overall status logic:
        - If all checks passed and `not has_degradation` → `"PASS"`.
        - Else if any unsuppressed critical check failed → `"FAIL"`.
@@ -130,6 +131,7 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
        - Else (every failure was suppressed by `active_mw`) → `"MAINTENANCE"`.
      - `trigger_pager(...)` runs ONLY when `overall_status not in ("PASS", "MAINTENANCE")`.
      - `main()` exits `0` for `"PASS"` and `"MAINTENANCE"`, `1` for `"FAIL"`, `2` for `"DEGRADED"`.
+     - Include a unit test pinning `probe_round_table_accountability.py:442`'s exact fallback error string (`"Triage succeeded, but no genuine online judicial score was recorded"`) against `remote_quorum_only == True`.
   5. **CLI Helpers on `standalone_accountability_watchdog.py` (`main()`):**
      - `--maintenance-status`: prints active/scheduled/inactive status from `lab_accountability_thresholds.json` and exits `0`.
      - `--maintenance-clear`: resets `starts_at=None, ends_at=None, reason="", expected_offline_nodes=[]` atomically and exits `0`.
@@ -151,26 +153,28 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
   * `HomeLabAI/src/tests/test_accountability_matrix_unit.py` (add unit tests for `internal_debate.save_to_ledger` `type` field + `refine_wisdom` fast-fail helper)
 * **Anchor 2 (Verification Command):** `PYTHONPATH=/home/jallred/Dev_Lab/HomeLabAI/src /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest -v /home/jallred/Dev_Lab/HomeLabAI/src/tests/test_accountability_matrix_unit.py && /home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python3 -m py_compile /home/jallred/Dev_Lab/Portfolio_Dev/field_notes/refine_wisdom.py /home/jallred/Dev_Lab/HomeLabAI/src/internal_debate.py /home/jallred/Dev_Lab/HomeLabAI/src/infra/nightly_forge.py`
 * **Anchor 3 (Verbatim Code Specs):**
-  1. **`Portfolio_Dev/field_notes/refine_wisdom.py`:** Add `is_m5_air_reachable(host: str = "192.168.1.46", port: int = 8000, timeout: float = 2.0) -> bool` using `socket.create_connection((host, port), timeout=timeout)`. Before entering the LLM card refinement loop in `main()` (when not `--dedup-only`), check `is_m5_air_reachable()`; if `False`, log a single `[WISDOM] M5 Air unreachable (fast-fail 2.0s TCP check); skipping remote refinement pass cleanly.` and exit `0` instead of stalling `35s × N`.
+  1. **`Portfolio_Dev/field_notes/refine_wisdom.py` (Oracle R7):** Add `is_m5_air_reachable(host: str = "192.168.1.46", port: int = 8000, timeout: float = 2.0) -> bool` using `socket.create_connection((host, port), timeout=timeout)`. Insert the check in `main()` immediately AFTER the `if args.dedup_only:` return (`L333-334`) so BOTH `--id` (`L350`) and batch loop paths fast-fail cleanly in 2s and exit `0` when M5 Air is unreachable.
   2. **`HomeLabAI/src/internal_debate.py:96-100`:** Add `"type": "WYWO_MORNING_BRIEFING"` to `event` in `save_to_ledger()` so standalone `run_nightly_talk` never causes a G2 `wrong type: None` false-FAIL.
-  3. **`HomeLabAI/src/infra/nightly_forge.py:1089,1261`:** Update docstring `daily_accountability_digest.json` → `nightly_forge_digest.json` and log message `Wrote authoritative digest` → `Wrote forge digest`.
+  3. **`HomeLabAI/src/infra/nightly_forge.py:1089,1261,1271-1275` (Oracle R8):** Update docstring `daily_accountability_digest.json` → `nightly_forge_digest.json`, log message `Wrote authoritative digest` → `Wrote forge digest`, and add `"type": "WYWO_MORNING_BRIEFING"` to the abort stamp dict (`L1271-1275`) so G2 reports explicit `"ABORTED"` instead of `"wrong type: None"`.
 * **Anchor 4 (DNA Links):** `[FEAT-619]`, `[BKM-062]`, `[BKM-049]`.
 
 #### Story 118.3: Render Calm Blue/Slate Maintenance Window State in `status.html`
 * **Status:** 📋 PLANNED
 * **DNA / Feature Tag:** `[FEAT-607]` / `[FEAT-641]` / `[BKM-062]` / `[BKM-049]`
 * **Assigned Owner:** `[SWARM:LOCAL]`
-* **Anchor 1 (Target Files & Lines):** `Portfolio_Dev/field_notes/status.html` (`L1098-1160` inside `pollStatus()`)
-* **Anchor 2 (Verification Command):** `node -e "const fs=require('fs'),h=fs.readFileSync('/home/jallred/Dev_Lab/Portfolio_Dev/field_notes/status.html','utf8');const m=h.match(/<script>([\s\S]*?)<\/script>/g);m.forEach((s,i)=>new Function(s.replace(/<\/?script>/g,'')));console.log('JS_OK',m.length);for(const tok of ['[HEALTH: MAINTENANCE]','MAINTENANCE WINDOW']){if(!h.includes(tok))throw new Error('Missing '+tok);}"`
-* **Anchor 3 (Verbatim Code Specs):**
-  1. In `pollStatus()` (`L1098-1135`):
+* **Anchor 1 (Target Files & Lines):** `Portfolio_Dev/field_notes/status.html` (`L975-995` `renderNoStatusError`, `L1080-1155` `pollStatus()`, `L1240-1255` ledger timeline severity)
+* **Anchor 2 (Verification Command):** `node -e "const fs=require('fs'),h=fs.readFileSync('/home/jallred/Dev_Lab/Portfolio_Dev/field_notes/status.html','utf8');const m=h.match(/<script>([\s\S]*?)<\/script>/g);m.forEach((s,i)=>new Function(s.replace(/<\/?script>/g,'')));console.log('JS_OK',m.length);for(const tok of ['[HEALTH: MAINTENANCE]','MAINTENANCE WINDOW','setSentryBannerStyle','rgba(248,81,73,0.15)']){if(!h.includes(tok))throw new Error('Missing '+tok);}"`
+* **Anchor 3 (Verbatim Code Specs — Oracle Glaring #2 & R6, R9):**
+  1. Add a tiny helper `setSentryBannerStyle(banner, mode)` right beside `renderNoStatusError`:
+     - When `mode === 'maintenance'`: `banner.style.background = 'rgba(56,139,253,0.12)'; banner.style.borderColor = 'rgba(56,139,253,0.4)'; banner.style.color = '#79c0ff';`
+     - Otherwise (`'error'` / default): restore original L190 red styling (`banner.style.background = 'rgba(248,81,73,0.15)'; banner.style.borderColor = '#f85149'; banner.style.color = '#ff7b72';`).
+     - Call `setSentryBannerStyle(sentryBanner, 'error')` in ALL THREE red banner-show paths: (a) `renderNoStatusError` (`L987-990`), (b) `!digest` silicon regression branch (`L1082-1086`), and (c) `allDiscrepancies.length > 0` (`L1100-1104`).
+  2. Add small HTML-escape helper `escapeBannerText(s)` (`&`, `<`, `>`, `"`, `'`) for `mwReason` and `mwEnd`.
+  3. In `pollStatus()` (`L1098-1135`):
      - Compute `const isMaintenance = !siliconDegradedLive && digest.overall_status === 'MAINTENANCE' && isFresh;`.
-     - **Banner priority (`L1099-1108`):**
-       - If `allDiscrepancies.length > 0` (any live silicon warning OR any unsuppressed discrepancy): display red `#discrepancy-sentry-banner` with `🚨 <strong>DISCREPANCY SENTRY [GREEN LIE DETECTED]:</strong> ...` (red styling restored in case banner was previously styled blue!).
-       - Else if `isMaintenance`: display `#discrepancy-sentry-banner` with calm blue/slate styling (`background: rgba(56,139,253,0.12); color: #79c0ff; border-color: rgba(56,139,253,0.4);`) and text: `🛠️ <strong>MAINTENANCE WINDOW</strong> (until ${mwEnd}): ${mwReason}` (using `digest.maintenance_window?.ends_at` and `digest.maintenance_window?.reason`, HTML-escaped).
-       - Else: hide `#discrepancy-sentry-banner`.
-     - **Badge branch (`L1121-1128`):**
-       - Add `else if (isMaintenance)` setting `badgeText = '[HEALTH: MAINTENANCE]'` and calm blue/slate style (`background:rgba(56,139,253,0.15);color:#79c0ff;border:1px solid rgba(56,139,253,0.35);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;`).
+     - Banner priority: `allDiscrepancies.length > 0` → red error banner (`setSentryBannerStyle(sentryBanner, 'error')`); else if `isMaintenance` → blue maintenance banner (`setSentryBannerStyle(sentryBanner, 'maintenance')`, `🛠️ <strong>MAINTENANCE WINDOW</strong> (until ${escapeBannerText(mwEnd)}): ${escapeBannerText(mwReason)}`); else hide banner.
+     - Badge branch (`L1121-1128`): add `else if (isMaintenance)` setting `badgeText = '[HEALTH: MAINTENANCE]'` and blue/slate inline badge style (`rgba(56,139,253,0.15)` / `#79c0ff` / `rgba(56,139,253,0.35)`).
+  4. In `pollPager()` timeline rendering (`L1240-1255`, Oracle R6): map `overall_status === 'MAINTENANCE'` to calm `'info'` severity instead of `'warning'`.
 * **Anchor 4 (DNA Links):** `[FEAT-607]`, `[FEAT-641]`, `[BKM-062]`, `[BKM-049]`.
 
 #### Story 118.4: Pre-Arm Travel Window, Live `BKM-024` Certification, Post-Sprint Oracle Sweep (`BKM-061`) & Heads-Up Report
@@ -180,8 +184,9 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 * **Anchor 1 (Target Scope):** `lab_accountability_thresholds.json` (pre-arm via `--maintenance-set`), live `standalone_accountability_watchdog.py`, `build_site.py`, `:9001/status.html`, `ORACLE_REVIEW_SPRINT_118.md`, `SPRINT_PLAN_SPR_118_0.md`
 * **Anchor 2 (Verification Command):** `standalone_accountability_watchdog.py --maintenance-status` + full pytest pass + live `standalone_accountability_watchdog.py --json` (`10/10 PASS` today with future-dated window!) + `build_site.py` + Post-Sprint Oracle Sweep (`delegate.py --mode oracle`)
 * **Anchor 3 (Contract):**
-  1. Pre-arm the travel window using the new CLI: `--maintenance-set --starts-at 2026-12-13T18:00:00-08:00 --ends-at 2027-01-02T23:59:59-08:00 --reason "Holiday Travel — Kender & M5 Air offline (Dec 14 - Jan 1)" --nodes M5_AIR,KENDER`.
-  2. Certify live `BKM-024`: verify `--maintenance-status` shows `SCHEDULED (inactive until 2026-12-13)`, verify live `standalone_accountability_watchdog.py --json` executes cleanly with normal strictness today, verify `build_site.py` (JS lint + `494/494` feature links + `www_deploy/data` absent) and live `:9001/status.html`.
-  3. Execute Post-Sprint Adversarial Cloud Oracle Sweep (`BKM-061`) across Sprint 118.0 Git diffs.
-  4. Log AGY telemetry (`delegate.py --log-agy`), sync `sprint_dna`, update `SPRINT_PLAN_SPR_118_0.md` narrative ledger, commit locally (**Law 0: ZERO `git push`**), and present `BKM-007` Heads-Up Report.
+  1. **Live Travel Suppression Rehearsal (`BKM-024`, Oracle Glaring #1):** Temporarily arm an active window (`--maintenance-set --days 1 --reason "Pre-Departure Live Rehearsal"`), temporarily block egress to `192.168.1.26` & `192.168.1.46` with `iptables` + `trap` cleanup + 240s `systemd-run` dead-man unblock, run live `standalone_accountability_watchdog.py --json`, certify `overall_status == "MAINTENANCE"`, exit code `0`, `remote_quorum_only == True`, `suppressed == True`, and zero pager alerts; then unblock immediately and verify connectivity restored.
+  2. **Pre-Arm Future Travel Window:** Run `--maintenance-set --starts-at 2026-12-13T18:00:00-08:00 --ends-at 2027-01-02T23:59:59-08:00 --reason "Holiday Travel — Kender & M5 Air offline (Dec 14 - Jan 1)" --nodes M5_AIR,KENDER` and verify `--maintenance-status` shows `SCHEDULED` (inactive today).
+  3. **Certify Live Normal Mode (`BKM-024`):** Run live `standalone_accountability_watchdog.py --json` with Kender unblocked (restoring normal `daily_accountability_digest.json` `PASS` today!), verify `build_site.py` (JS lint + `494/494` feature links + `www_deploy/data` absent) and live `:9001/status.html`.
+  4. Execute Post-Sprint Adversarial Cloud Oracle Sweep (`BKM-061`) across Sprint 118.0 Git diffs.
+  5. Log AGY telemetry (`delegate.py --log-agy`), sync `sprint_dna`, update `SPRINT_PLAN_SPR_118_0.md` narrative ledger, commit locally (**Law 0: ZERO `git push`**), and present `BKM-007` Heads-Up Report.
 * **Anchor 4 (DNA Links):** `[BKM-024]`, `[BKM-061]`, `[BKM-081]`, `[BKM-007]`.
