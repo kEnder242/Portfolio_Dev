@@ -303,9 +303,9 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 #### 8.3 Phase 3 AFK Operational Checklist (`BKM-086 §1.1`)
 - [x] Silicon Reachability & Dispatch Port Pre-Check (`13:09 PST` — Kender `:11434`, M5 Air `:8002`, OpenCode `:4097`, ChromaDB `:8001`, Foyer `:8765` all `HTTP 200`)
 - [x] Story 118.5: Pre-Flight Adversarial Cloud Oracle Audit (`[ORACLE]` — `ORACLE_REVIEW_SPRINT_118_PH3.md`, Verdict: `PASS_WITH_MODIFICATIONS`, all 7 findings folded into §9)
-- [ ] Story 118.6: Bounded `request_id`-Keyed Turn Artifact Cache + `NEGATIVE_EXEMPLARS_PATH` Constant (`[SWARM:LOCAL]`)
-- [ ] Story 118.7: Feedback Unit Test & Live E2E Probe Isolation (`[SWARM:LOCAL]`)
-- [ ] Story 118.8: Sanitize `negative_exemplars.json`, Sync `LOOP_LEDGER.md`, Live `BKM-024` Certification & `BKM-007` Heads-Up Report (`[AGY:PRIMARY]`)
+- [x] Story 118.6: Bounded `request_id`-Keyed Turn Artifact Cache + `NEGATIVE_EXEMPLARS_PATH` Constant (`[SWARM:LOCAL]` — `HomeLabAI` `1d5c2a3`, Round 1 + Round 2 L1 polish, `11/11` pytest green)
+- [x] Story 118.7: Feedback Unit Test & Live E2E Probe Isolation (`[SWARM:LOCAL]` — `HomeLabAI` `402b7d1`, Round 1 first-pass green, `17/17` combined pytest, zero prod writes)
+- [x] Story 118.8: Sanitize `negative_exemplars.json`, Sync `LOOP_LEDGER.md`, Live `BKM-024` Certification & `BKM-007` Heads-Up Report (`[AGY:PRIMARY]` — `boot_commit=402b7d1`, `state=OPERATIONAL`, `2.29ms` live probe verified & cleaned)
 
 ---
 
@@ -427,3 +427,14 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
   * Live `BKM-024` probe against `http://127.0.0.1:8765/feedback` confirming unmatched `request_id` records `step_artifacts: {}` without cross-turn leak, followed by atomic cleanup of both the probe row in `negative_exemplars.json` AND the probe lines appended to `validation_ledger.jsonl` (zero probe residue!)
   * `build_site.py` + ChromaDB `sprint_dna` sync + Sprint 118.0 Phase 3 closure + `BKM-007` Heads-Up Report
 * **Anchor 4 (DNA Links):** `[LOOP-005]`, `[FEAT-671]`, `[FEAT-524]`, `[BKM-024]`, `[BKM-007]`, `[Law-12]`
+
+---
+
+### §10. Phase 3 Execution Ledger & Live `BKM-024` Certification Telemetry (`2026-12-10 13:46 PST`)
+
+| Story | Tier | Commit | Verification Result |
+| :--- | :---: | :--- | :--- |
+| **118.5** | `[ORACLE]` | `Portfolio_Dev` `041d8167` | `PASS_WITH_MODIFICATIONS` (`ses_d9e343536ffebKraPIYNvckDit`, `88.0s`); all 7 findings folded into §9 (`ORACLE_REVIEW_SPRINT_118_PH3.md`). |
+| **118.6** | `[SWARM:LOCAL]` | `HomeLabAI` `1d5c2a3` | `Atlas` 4090 + `Sisyphus-Junior` M5 Air (`ses_d9e31c2baffekD68ogEqamPhfc`, R1 + R2 L1 edge-case polish): `11/11` pytest green (`test_step_trace_attribution.py`, `0.10s`). |
+| **118.7** | `[SWARM:LOCAL]` | `HomeLabAI` `402b7d1` | `Atlas` 4090 + `Sisyphus-Junior` M5 Air (`ses_d9e23750fffevNzhRs4MArQFkN`, Round 1 first-pass): `17/17` combined pytest green (`test_step_trace_attribution.py` + `test_foyer_feedback.py`), prod `negative_exemplars.json` mtime unchanged (`1796721078`). |
+| **118.8** | `[AGY:PRIMARY]` | `Portfolio_Dev` (closure) | Sanitized `negative_exemplars.json` (`11 → 3` genuine `UI_*` rows; purged 8 synthetic debris rows; nulled cross-turn `UI_4wxyw0` bleed on `UI_z39exc` & `UI_07v0kn`); updated `LOOP_LEDGER.md:51` (`STAGED` preserved); restarted `lab-attendant.service` → `state=OPERATIONAL`, `boot_commit=402b7d1`; live `POST /feedback` probe (`live-cert-118-ph3`, `2.29ms`) verified `step_artifacts == {}` and atomically cleaned both `negative_exemplars.json` (`1` row) and `foyer_feedback_ledger.jsonl` (`4` lines). |
