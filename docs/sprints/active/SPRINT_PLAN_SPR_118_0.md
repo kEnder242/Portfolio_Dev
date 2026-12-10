@@ -1,7 +1,7 @@
 # SPRINT PLAN: SPR-118.0 — Scheduled Maintenance Window (Travel Mothball) & Watchdog Polish
 
 **Date:** `2026-12-10`
-**Status:** 🔄 ACTIVE (AFK Paved Sprint — `BKM-086`)
+**Status:** ✅ CERTIFIED (AFK Paved Sprint — `BKM-086`, live `BKM-024` blocked-peer rehearsal & Post-Sprint Oracle Sweep `PASS_WITH_NOTES` closed)
 **Target Travel Window (Pre-Armed Future-Dated):** `2026-12-13T18:00:00-08:00` → `2027-01-02T23:59:59-08:00` (Dec 14 departure → Jan 1 return + pack/unpack buffer)
 **DNA / Feature Anchors:** `[FEAT-619]` / `[FEAT-641]` / `[FEAT-685]` / `[BKM-062]` / `[BKM-086]` / `[BKM-082]` / `[BKM-049]` / `[BKM-061]` / `[BKM-024]`
 
@@ -51,10 +51,10 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 - [x] Silicon Reachability Pre-Check recorded (§2.1)
 - [x] 5-Sprint Lookback & Mistakes Avoided Ledger documented (§2.2–§2.3)
 - [x] Story 118.0: Pre-Flight Adversarial Cloud Oracle Audit (`ORACLE_REVIEW_SPRINT_118.md`)
-- [ ] Story 118.1: Scheduled Maintenance Window + CLI + Watchdog Oracle Polish (`[SWARM:LOCAL]`)
-- [ ] Story 118.2: `refine_wisdom.py` Fast-Fail + `internal_debate.py` & `nightly_forge.py` Polish (`[SWARM:LOCAL]`)
-- [ ] Story 118.3: `status.html` Maintenance Window Banner & Badge Rendering (`[SWARM:LOCAL]`)
-- [ ] Story 118.4: Pre-Arm Travel Window, Live `BKM-024` Certification, Post-Sprint Oracle Sweep (`BKM-061`), Telemetry & `BKM-007` Heads-Up Report (`[AGY:PRIMARY]`)
+- [x] Story 118.1: Scheduled Maintenance Window + CLI + Watchdog Oracle Polish (`[AGY:TAKEOVER]` after 3/3 swarm rounds — `HomeLabAI` `51bd7f7`, `23/23` pytest)
+- [x] Story 118.2: `refine_wisdom.py` Fast-Fail + `internal_debate.py` & `nightly_forge.py` Polish (`[SWARM:CLOUD]` — `HomeLabAI` `abfdb3c`, `Portfolio_Dev` `745de8a8`, `9/9` pytest + `2.1s` live fast-fail)
+- [x] Story 118.3: `status.html` Maintenance Window Banner & Badge Rendering (`[SWARM:CLOUD]` — `Portfolio_Dev` `dbd0de79`, JS lint & `494/494` feature links green)
+- [x] Story 118.4: Pre-Arm Travel Window, Live `BKM-024` Certification, Post-Sprint Oracle Sweep (`BKM-061`), Telemetry & `BKM-007` Heads-Up Report (`[AGY:PRIMARY]` — `HomeLabAI` `51153b8`, live `MAINTENANCE` rehearsal + `10/10 PASS` restored)
 
 ---
 
@@ -70,7 +70,7 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 * **Anchor 4 (DNA Links):** `[BKM-061]`, `[BKM-062]`, `[BKM-086]`.
 
 #### Story 118.1: Scheduled Maintenance Window, CLI Toggle & Watchdog Oracle Polish
-* **Status:** 📋 PLANNED
+* **Status:** ✅ DONE (`[x]` — `HomeLabAI` `51bd7f7`, `23/23` pytest green; `[AGY:TAKEOVER]` after 3/3 swarm rounds: R1 local M5 Air offline → `ask_oracle` exit 3, R2/R3 cloud `openrouter/free` `182s` dead-air stalls)
 * **DNA / Feature Tag:** `[FEAT-619]` / `[FEAT-685]` / `[BKM-062]` / `[BKM-049]`
 * **Assigned Owner:** `[SWARM:LOCAL]`
 * **Anchor 1 (Target Files & Lines):**
@@ -143,7 +143,7 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 * **Anchor 4 (DNA Links):** `[FEAT-619]`, `[FEAT-685]`, `[BKM-062]`, `[BKM-049]`.
 
 #### Story 118.2: `refine_wisdom.py` Fast-Fail TCP Pre-Check & Nightly Polish (Dropped Thread `C:`)
-* **Status:** 📋 PLANNED
+* **Status:** ✅ DONE (`[x]` — `[SWARM:CLOUD]` `ses_d9f0f733bffecLlruj96lXvsj0`, `HomeLabAI` `abfdb3c` + `Portfolio_Dev` `745de8a8`, `9/9` pytest green + live `2.106s` fast-fail confirmed against offline M5 Air)
 * **DNA / Feature Tag:** `[FEAT-619]` / `[BKM-062]` / `[BKM-049]`
 * **Assigned Owner:** `[SWARM:LOCAL]`
 * **Anchor 1 (Target Files & Lines):**
@@ -159,7 +159,7 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 * **Anchor 4 (DNA Links):** `[FEAT-619]`, `[BKM-062]`, `[BKM-049]`.
 
 #### Story 118.3: Render Calm Blue/Slate Maintenance Window State in `status.html`
-* **Status:** 📋 PLANNED
+* **Status:** ✅ DONE (`[x]` — `[SWARM:CLOUD]` `ses_d9f045224ffeIBPT66MdkfzGIG`, `Portfolio_Dev` `dbd0de79`, Node JS syntax clean across all inline scripts, `build_site.py` `494/494` links green, live `:9001/status.html` verified)
 * **DNA / Feature Tag:** `[FEAT-607]` / `[FEAT-641]` / `[BKM-062]` / `[BKM-049]`
 * **Assigned Owner:** `[SWARM:LOCAL]`
 * **Anchor 1 (Target Files & Lines):** `Portfolio_Dev/field_notes/status.html` (`L975-995` `renderNoStatusError`, `L1080-1155` `pollStatus()`, `L1240-1255` ledger timeline severity)
@@ -178,7 +178,7 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 * **Anchor 4 (DNA Links):** `[FEAT-607]`, `[FEAT-641]`, `[BKM-062]`, `[BKM-049]`.
 
 #### Story 118.4: Pre-Arm Travel Window, Live `BKM-024` Certification, Post-Sprint Oracle Sweep (`BKM-061`) & Heads-Up Report
-* **Status:** 📋 PLANNED
+* **Status:** ✅ DONE (`[x]` — `[AGY:PRIMARY]`, `HomeLabAI` `51153b8`, `lab-attendant.service` restarted at `51153b8`, live `iptables DROP` travel rehearsal certified `MAINTENANCE`/exit `0`/zero pager, normal `10/10 PASS` restored under `SCHEDULED` Dec 13–Jan 2 window, Post-Sprint Oracle `ses_d9efbbe7effe5weI7rom3IdtNr` `PASS_WITH_NOTES` closed)
 * **DNA / Feature Tag:** `[BKM-024]` / `[BKM-061]` / `[BKM-081]` / `[BKM-007]`
 * **Assigned Owner:** `[AGY:PRIMARY]`
 * **Anchor 1 (Target Scope):** `lab_accountability_thresholds.json` (pre-arm via `--maintenance-set`), live `standalone_accountability_watchdog.py`, `build_site.py`, `:9001/status.html`, `ORACLE_REVIEW_SPRINT_118.md`, `SPRINT_PLAN_SPR_118_0.md`
@@ -190,3 +190,35 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
   4. Execute Post-Sprint Adversarial Cloud Oracle Sweep (`BKM-061`) across Sprint 118.0 Git diffs.
   5. Log AGY telemetry (`delegate.py --log-agy`), sync `sprint_dna`, update `SPRINT_PLAN_SPR_118_0.md` narrative ledger, commit locally (**Law 0: ZERO `git push`**), and present `BKM-007` Heads-Up Report.
 * **Anchor 4 (DNA Links):** `[BKM-024]`, `[BKM-061]`, `[BKM-081]`, `[BKM-007]`.
+
+
+---
+
+## §4. Execution Narrative Ledger & Live Certification Telemetry (`BKM-024`)
+
+### 4.1 Atomic Commit Ledger (All Local — Law 0 `DONT PUSH` Enforced)
+| Repo | Commit | Story | Owner / Route | Summary |
+| :--- | :---: | :---: | :--- | :--- |
+| `Portfolio_Dev` | `bed7f260` | Pre-Flight | `[AGY:PRIMARY]` | Draft `SPRINT_PLAN_SPR_118_0.md` |
+| `Portfolio_Dev` | `a2f19831` | `118.0` | `[SWARM:ORACLE]` | Save `ORACLE_REVIEW_SPRINT_118.md` (`PASS_WITH_MODIFICATIONS`) & integrate 3 Glaring + 9 Refinements |
+| `HomeLabAI` | `51bd7f7` | `118.1` | `[AGY:TAKEOVER]` | Watchdog Scheduled Maintenance Window, CLI helpers, `200.0s` probe timeout, Oracle polish (`23/23` pytest) |
+| `HomeLabAI` | `abfdb3c` | `118.2` | `[SWARM:CLOUD]` | Stamp `"type": "WYWO_MORNING_BRIEFING"` in `internal_debate.py` & `nightly_forge.py` abort + log polish (`9/9` pytest) |
+| `Portfolio_Dev` | `745de8a8` | `118.2` | `[SWARM:CLOUD]` | 2s TCP fast-fail `is_m5_air_reachable()` in `refine_wisdom.py` (verified `2.106s` live against offline M5 Air) |
+| `Portfolio_Dev` | `dbd0de79` | `118.3` | `[SWARM:CLOUD]` | `status.html` blue/slate `MAINTENANCE` banner & badges, `setSentryBannerStyle` on all 3 red paths, HTML escaping, `'info'` ledger severity |
+| `HomeLabAI` | `51153b8` | `118.4` | `[AGY:PRIMARY]` | Pre-arm Holiday Travel window (`2026-12-13T18:00:00-08:00` → `2027-01-02T23:59:59-08:00`) & restart `lab-attendant.service` |
+
+### 4.2 Live `BKM-024` Verification Matrix
+1. **Negative Proof (Local Defect Inside Active Maintenance Window):** Running live watchdog under an active maintenance window while `lab-attendant.service` had stale `boot_commit` (`13ef358` vs `abfdb3c`) produced `remote_quorum_only=false`, refused suppression, emitted `overall_status="DEGRADED"`, exited `2`, and triggered the pager — empirically proving `BKM-062` local failures are never masked.
+2. **Positive Proof (Live Blocked-Peer Travel Rehearsal — Oracle Glaring #1):** After restarting `lab-attendant.service` at `boot_commit=51153b8`, armed temporary active window + `iptables -I OUTPUT -d 192.168.1.26,192.168.1.46 -j DROP` (with `trap` + 240s `systemd-run` dead-man timer):
+   - `REHEARSAL_EXIT=0`, `ELAPSED_SEC=150` (within `200.0s` subprocess timeout)
+   - `OVERALL_STATUS=MAINTENANCE`, `PASSED_CHECKS=9/10`, `DISCREPANCIES=[]`
+   - `PROBE_CHECK`: `remote_quorum_only=true`, `suppressed=true`, `detail="[MAINTENANCE SUPPRESSED] Status: DEGRADED, Critic Score: 0.00, Latency: 0.95ms (exit 1; sovereign_quorum=False; Triage succeeded, but no genuine online judicial score was recorded)"`
+   - `PAGER_WD_BEFORE=0` → `PAGER_WD_AFTER=0` (zero pager alerts fired)
+   - Immediately unblocked and verified `KENDER_11434_AFTER=200`.
+3. **Normal Pre-Departure State Restored:** Restored committed future-dated travel window (`--maintenance-status` → `SCHEDULED`), ran live unblocked `standalone_accountability_watchdog.py --json` → **`PASS` (`10/10`, `discrepancies=[]`)**, ran `build_site.py` (JS lint clean, `494/494` feature links verified, `www_deploy/data` absent), and confirmed live `http://127.0.0.1:9001/status.html` serves `setSentryBannerStyle` and `[HEALTH: MAINTENANCE]`.
+4. **Post-Sprint Adversarial Oracle Sweep (`BKM-061`):** `ses_d9efbbe7effe5weI7rom3IdtNr` returned **`PASS_WITH_NOTES`** with zero code defects; all 3 operational/truncation notes closed with live evidence above.
+
+### 4.3 Operator Quick-Reference CLI Commands
+- **Check state:** `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/python3 /home/jallred/Dev_Lab/HomeLabAI/src/infra/standalone_accountability_watchdog.py --maintenance-status`
+- **Clear early (if returning early):** `... --maintenance-clear`
+- **Set/extend window:** `... --maintenance-set --days 5 --reason "Extended travel"` (or `--starts-at ... --ends-at ...`)

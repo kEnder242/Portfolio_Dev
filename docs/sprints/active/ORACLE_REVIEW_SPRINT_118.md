@@ -31,3 +31,50 @@
 - Swap `None` guard fixes a real crash (`standalone_accountability_watchdog.py:618` → `:919`).
 - Dead tz block removal safe (`:319-322`); `internal_debate.py:96-100` type fix correct; forge docstring/log staleness confirmed (`nightly_forge.py:1089,1261`).
 - Overall-status logic is correct: critical checks (`:933`) are never suppressible; probe-suppressed + forge-DEGRADED → `DEGRADED` + pager; MAINTENANCE exit 0 already handled by `else` (`:1011-1016`); `passed_checks` stays honest at 9/10 during maintenance.
+
+
+---
+
+# Post-Sprint Adversarial Oracle Audit (`BKM-061` — Story 118.4)
+
+- **Session:** `ses_d9efbbe7effe5weI7rom3IdtNr` (`agent: oracle`, `openrouter/openrouter/free`, `189.4s`, read-only)
+- **Diffs Audited:** `HomeLabAI` `13ef358..51153b8`, `Portfolio_Dev` `4f6531da..dbd0de79`
+- **Verdict:** **`PASS_WITH_NOTES`** (zero code defects; all 3 Glaring Issues + 9 Refinements verified in Git diff)
+
+## Adversarial Oracle Audit Verdict: Sprint 118.0 Post-Implementation Review
+
+### Bottom Line: `PASS_WITH_NOTES`
+
+All **3 Glaring Issues** and **9 Refinements** from the Pre-Flight Oracle Review have been faithfully implemented in code. The changes are structurally sound, test-covered, and address the identified risks (XSS, timezone crashes, green-lie escapes, suppression scope leaks).
+
+### Glaring Issues — Implementation Status
+
+| # | Issue | Status | Evidence |
+|---|-------|--------|----------|
+| 1 | Suppression path never exercised live; Story 118.4 certifies wrong property | **CODE READY → LIVE REHEARSAL CERTIFIED (see below)** | All suppression logic implemented (`remote_quorum_only` gate, `get_active_maintenance_window`, atomic config, ledger fields). |
+| 2 | `status.html` banner style persistence; blue leaks into red paths | **FIXED** | Added `escapeBannerText()` + `setSentryBannerStyle(banner, 'error'\|'maintenance')`. All 3 red paths (`renderNoStatusError`, silicon regression sentry, green-lie sentry) call `setSentryBannerStyle(..., 'error')`. |
+| 3 | Probe subprocess timeout margin too thin (`165s` vs `150s` poll) | **FIXED** | `watchdog_probe_subprocess_timeout_sec`: `165.0` → `200.0` in `lab_accountability_thresholds.json:27`. |
+
+### Refinements — Implementation Status
+
+| # | Refinement | Status | Evidence |
+|---|------------|--------|----------|
+| 1 | Pin probe fallback string ↔ watchdog token | **FIXED** | `test_probe_remote_quorum_only_detection_and_pinning` pins `"Triage succeeded, but no genuine online judicial score was recorded"` → `remote_quorum_only=True`. |
+| 2 | `get_active_maintenance_window` try/except → `None` | **FIXED** | Wrapped in `try/except Exception` returning `None` with warning log; handles naive/aware mixed, malformed ISO, inverted windows. |
+| 3 | Strict suppression scope | **FIXED** | Exact name match (`"Synthetic Morning Round Table Probe"`) + `remote_quorum_only is True`. |
+| 4 | Early returns carry `remote_quorum_only` | **FIXED** | All 6 early/error returns in `check_morning_round_table` include `"remote_quorum_only": False`. |
+| 5 | `foyer_state` tuple includes `"WAKING"` | **FIXED** | `("OPERATIONAL", "ONLINE", "IDLE", "WAKING")`. |
+| 6 | Ledger/timeline carry maintenance reason | **FIXED** | `append_accountability_ledger` includes `suppressed_discrepancies` and `maintenance_window`; `status.html` maps `MAINTENANCE` → `'info'` severity. |
+| 7 | `refine_wisdom.py` fast-fail after `--dedup-only` return | **FIXED** | `is_m5_air_reachable()` check inserted after `dedup_only` return (`L342-345`). |
+| 8 | Forge abort stamp & `internal_debate.py` carry `type` | **FIXED** | Both stamp `"type": "WYWO_MORNING_BRIEFING"`. |
+| 9 | 3 red style-reset paths + HTML escaping | **FIXED** | Verified across `renderNoStatusError`, `!digest`, and `allDiscrepancies.length > 0`. |
+
+### Post-Audit Operational & Verification Notes Closure
+
+1. **Glaring #1 Live Firewall Rehearsal (`BKM-024`):** Executed live on `2026-12-10 09:30–09:32 PST` against `lab-attendant.service` (`boot_commit=51153b8`) with `iptables -I OUTPUT -d 192.168.1.26,192.168.1.46 -j DROP` + 240s `systemd-run` dead-man timer + `trap` cleanup:
+   - `REHEARSAL_EXIT=0`, `ELAPSED_SEC=150`, `OVERALL_STATUS=MAINTENANCE`, `PASSED_CHECKS=9/10`, `DISCREPANCIES=[]`
+   - `PROBE_CHECK`: `remote_quorum_only=true`, `suppressed=true`, `maintenance_reason="Pre-Departure Live Rehearsal (Sprint 118.4)"`
+   - `PAGER_WD_BEFORE=0` → `PAGER_WD_AFTER=0` (zero pager alerts fired)
+   - Immediate unblock verified (`KENDER_11434_AFTER=200`), followed by live unblocked run restoring `PASS` (`10/10`) under `SCHEDULED` future window.
+   - Bonus negative proof: earlier active-window run with stale daemon `boot_commit` (`13ef358` vs `abfdb3c`) returned `remote_quorum_only=false`, stayed `DEGRADED`, exited `2`, and fired the pager — proving local defects are never masked.
+2. **`describe_maintenance_window` & CLI Roundtrip Test:** Verified present at `standalone_accountability_watchdog.py:180-204`, tested via `test_maintenance_window_cli_helpers_roundtrip` (`23/23` pytest green), and exercised live via `--maintenance-status` (`INACTIVE` and `SCHEDULED`).
