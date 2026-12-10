@@ -973,6 +973,21 @@
         }
 
         let consecutiveStatusFailures = 0;
+        function escapeBannerText(s) {
+            return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+        function setSentryBannerStyle(banner, mode) {
+            if (!banner) return;
+            if (mode === 'maintenance') {
+                banner.style.background = 'rgba(56, 139, 253, 0.14)';
+                banner.style.borderColor = '#58a6ff';
+                banner.style.color = '#79c0ff';
+            } else {
+                banner.style.background = 'rgba(248, 81, 73, 0.15)';
+                banner.style.borderColor = '#f85149';
+                banner.style.color = '#ff7b72';
+            }
+        }
         function renderNoStatusError(reason) {
             const scanner = document.getElementById('scanner-status');
             const engineEl = document.getElementById('engine-mode');
@@ -985,8 +1000,9 @@
             if (intercom) intercom.innerHTML = offlineLed + 'NO STATUS / ERROR';
             if (msg) msg.textContent = '> ERROR: ' + reason;
             if (sentryBanner) {
+                setSentryBannerStyle(sentryBanner, 'error');
                 sentryBanner.style.display = 'block';
-                sentryBanner.innerHTML = '🚨 <strong>NO STATUS DETECTED:</strong> ' + reason;
+                sentryBanner.innerHTML = '🚨 <strong>NO STATUS DETECTED:</strong> ' + escapeBannerText(reason);
             }
         }
         function pollStatus() {
@@ -1081,6 +1097,7 @@
                             if (!digest) {
                                 const sentryBanner = document.getElementById('discrepancy-sentry-banner');
                                 if (sentryBanner && liveSiliconWarnings.length > 0) {
+                                    setSentryBannerStyle(sentryBanner, 'error');
                                     sentryBanner.style.display = 'block';
                                     sentryBanner.innerHTML = `🚨 <strong>DISCREPANCY SENTRY [SILICON REGRESSION]:</strong> ${liveSiliconWarnings.join(' • ')}`;
                                 }
@@ -1097,14 +1114,6 @@
                             
                             const sentryBanner = document.getElementById('discrepancy-sentry-banner');
                             const allDiscrepancies = [...liveSiliconWarnings, ...(digest.discrepancies || [])];
-                            if (allDiscrepancies.length > 0) {
-                                if (sentryBanner) {
-                                    sentryBanner.style.display = 'block';
-                                    sentryBanner.innerHTML = `🚨 <strong>DISCREPANCY SENTRY [GREEN LIE DETECTED]:</strong> ${allDiscrepancies.join(' • ')}`;
-                                }
-                            } else if (sentryBanner) {
-                                sentryBanner.style.display = 'none';
-                            }
 
                             // [FEAT-641] Live Lab Vitals 6:00 AM Daily Sanity Check Badges
                             const now = Date.now();
@@ -1113,7 +1122,26 @@
                             const siliconDegradedLive = (data.state === 'DEGRADED' || data.silicon_health === 'DEGRADED' || liveSiliconWarnings.length > 0);
                             const isFresh = Number.isFinite(ageHours) && ageHours >= 0 && ageHours < 26.0;
                             const isNominal = !siliconDegradedLive && digest.overall_status === 'PASS' && isFresh;
+                            const isMaintenance = !siliconDegradedLive && digest.overall_status === 'MAINTENANCE' && isFresh;
                             const isDegraded = siliconDegradedLive || (digest.overall_status === 'DEGRADED' && isFresh);
+                            const mw = digest.maintenance_window || {};
+                            const mwReason = mw.reason || '';
+                            const mwEnd = mw.ends_at || '';
+                            const mwNodes = Array.isArray(mw.expected_offline_nodes) ? mw.expected_offline_nodes.join(', ') : (mw.expected_offline_nodes || '');
+
+                            if (allDiscrepancies.length > 0) {
+                                if (sentryBanner) {
+                                    setSentryBannerStyle(sentryBanner, 'error');
+                                    sentryBanner.style.display = 'block';
+                                    sentryBanner.innerHTML = `🚨 <strong>DISCREPANCY SENTRY [GREEN LIE DETECTED]:</strong> ${allDiscrepancies.join(' • ')}`;
+                                }
+                            } else if (isMaintenance && sentryBanner) {
+                                setSentryBannerStyle(sentryBanner, 'maintenance');
+                                sentryBanner.style.display = 'block';
+                                sentryBanner.innerHTML = `🛠️ <strong>MAINTENANCE WINDOW</strong> (until ${escapeBannerText(mwEnd)}): ${escapeBannerText(mwReason)}${mwNodes ? ' • Expected offline: ' + escapeBannerText(mwNodes) : ''}`;
+                            } else if (sentryBanner) {
+                                sentryBanner.style.display = 'none';
+                            }
 
                             let badgeText = '[HEALTH: AUDIT_STALE]';
                             let badgeStyle = 'background:rgba(248,81,73,0.15);color:#f85149;border:1px solid rgba(248,81,73,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
@@ -1121,6 +1149,9 @@
                             if (isNominal) {
                                 badgeText = '[HEALTH: NOMINAL]';
                                 badgeStyle = 'background:rgba(40,167,69,0.15);color:#28a745;border:1px solid rgba(40,167,69,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
+                            } else if (isMaintenance) {
+                                badgeText = '[HEALTH: MAINTENANCE]';
+                                badgeStyle = 'background:rgba(56,139,253,0.15);color:#58a6ff;border:1px solid rgba(56,139,253,0.35);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
                             } else if (isDegraded) {
                                 badgeText = siliconDegradedLive ? '[HEALTH: DEGRADED (SILICON)]' : `[HEALTH: DEGRADED (${ageHours.toFixed(1)}h)]`;
                                 badgeStyle = 'background:rgba(227,179,65,0.15);color:#e3b341;border:1px solid rgba(227,179,65,0.3);font-size:0.6rem;padding:1px 4px;border-radius:3px;margin-left:4px;font-family:monospace;font-weight:normal;';
@@ -1241,12 +1272,12 @@
                         try {
                             const entry = JSON.parse(line);
                             const status = entry.overall_status || 'UNKNOWN';
-                            const severity = status === 'PASS' ? 'info' : (status === 'FAIL' ? 'critical' : 'warning');
+                            const severity = (status === 'PASS' || status === 'MAINTENANCE') ? 'info' : (status === 'FAIL' ? 'critical' : 'warning');
                             alerts.push({
                                 timestamp: entry.timestamp,
                                 severity: severity,
                                 source: 'ACCOUNTABILITY',
-                                message: `[AUDIT: ${status}] ${entry.passed_checks}/${entry.total_checks} checks passed${entry.discrepancies && entry.discrepancies.length ? ' | ' + entry.discrepancies.join(' • ').substring(0, 180) : ''}`,
+                                message: `[AUDIT: ${status}] ${entry.passed_checks}/${entry.total_checks} checks passed${entry.discrepancies && entry.discrepancies.length ? ' | ' + entry.discrepancies.join(' • ').substring(0, 180) : ''}${status === 'MAINTENANCE' && !(entry.discrepancies && entry.discrepancies.length) && entry.maintenance_window && entry.maintenance_window.reason ? ' | ' + escapeBannerText(entry.maintenance_window.reason) : ''}`,
                                 accountability: entry
                             });
                         } catch (e) {}
