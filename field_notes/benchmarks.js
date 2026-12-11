@@ -1575,9 +1575,9 @@ async function renderRoundTableScatter(mode) {
             y = Number(s.ttft_ms);
             xLabel = 'Output Tokens ►'; yLabel = '▲ TTFT (ms)';
         } else if (mode === 'watts') {
-            x = Number(s.gpu_power_w);
-            y = Number(s.tokens_per_sec);
-            xLabel = 'GPU Power Draw (W) ►'; yLabel = '▲ Decode Throughput (tok/s)';
+            x = Number(s.total_tokens);
+            y = Number(s.gpu_power_w);
+            xLabel = 'Output Tokens ►'; yLabel = '▲ GPU Power Draw (W)';
         } else { // joules
             x = Number(s.total_tokens);
             const jpt = Number(s.joules_per_token);
@@ -1682,7 +1682,7 @@ async function renderRoundTableScatter(mode) {
                 '<div style="color:#8b949e;">TS: ' + ts + '</div>' +
                 '<div>Model: ' + (s.model || '—') + '</div>' +
                 '<div>X: ' + best.x.toFixed(2) + ' &nbsp; Y: ' + best.y.toFixed(2) + '</div>' +
-                '<div>tok/s: ' + (Number.isFinite(s.tokens_per_sec) ? s.tokens_per_sec.toFixed(1) : '—') + '</div>' +
+                '<div>Tokens: ' + (Number.isFinite(s.total_tokens) ? s.total_tokens.toLocaleString() : '—') + '</div>' +
                 '<div>J/tok: ' + (Number.isFinite(s.joules_per_token) ? s.joules_per_token.toFixed(4) : '—') + '</div>' +
                 '<div>GPU W: ' + (Number.isFinite(s.gpu_power_w) ? s.gpu_power_w.toFixed(0) : '—') + '</div>' +
                 '<div>TTFT ms: ' + (Number.isFinite(s.ttft_ms) ? s.ttft_ms.toFixed(0) : '—') + '</div>' +
