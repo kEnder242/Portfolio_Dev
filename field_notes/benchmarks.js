@@ -922,14 +922,10 @@ function renderSwarmTokenChart(runs) {
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
-
     const width = canvas.width;
     const height = canvas.height;
-
-    // Background reset
     ctx.fillStyle = '#0d1117';
     ctx.fillRect(0, 0, width, height);
-
     const classify = (r) => {
         const mode = String(r.mode || '').toLowerCase();
         const tier = String(r.tier || '').toUpperCase();
@@ -938,19 +934,21 @@ function renderSwarmTokenChart(runs) {
         if (mode === 'cloud' || mode === 'oracle' || tier.includes('CLOUD') || tier.includes('ORACLE') || tier.includes('HYBRID')) return 'cloud_oracle';
         return null;
     };
-
     const agg = {};
+    const newSprint = (s) => (agg[s] = { local: { cert: 0, esc: 0 }, agy: { cert: 0, esc: 0 }, cloud_oracle: { cert: 0, esc: 0 } });
     (Array.isArray(runs) ? runs : []).forEach(r => {
         const rawS = (r.sprint && String(r.sprint).trim()) ? String(r.sprint).trim() : '';
         const cleanS = rawS.replace(/^SPR_/i, '').trim();
-        if (!cleanS || cleanS === '0' || cleanS === '000') return;
+        if (!cleanS || !/^\d+$/.test(cleanS) || Number(cleanS) < 10) return;
         const tierKey = classify(r);
         if (!tierKey) return;
+        const state = classifySwarmStatus(r);
+        if (state === 'ABORTED') return;
         const tok = Number((r.tokens && r.tokens.total) || 0);
-        if (!agg[cleanS]) agg[cleanS] = { local: 0, agy: 0, cloud_oracle: 0 };
-        agg[cleanS][tierKey] += tok;
+        if (!agg[cleanS]) newSprint(cleanS);
+        if (state === 'CERTIFIED') agg[cleanS][tierKey].cert += tok;
+        else agg[cleanS][tierKey].esc += tok;
     });
-
     const sprints = Object.keys(agg).sort((a, b) => Number(a) - Number(b));
     if (!sprints.length) {
         ctx.fillStyle = '#8b949e';
@@ -959,17 +957,37 @@ function renderSwarmTokenChart(runs) {
         ctx.fillText('🐝 No swarm token telemetry recorded yet.', width / 2, height / 2);
         return;
     }
-
-    const padLeft = 70;
-    const padRight = 50;
-    const padTop = 40;
-    const padBottom = 45;
+    const padLeft = 70, padRight = 50, padTop = 40, padBottom = 45;
     const chartW = width - padLeft - padRight;
     const chartH = height - padTop - padBottom;
-
-    const maxVal = Math.max(1000, ...sprints.flatMap(s => Object.values(agg[s]))) * 1.25;
     const fmt = (v) => v >= 1e6 ? (v / 1e6).toFixed(1) + 'M' : (v >= 1e3 ? (v / 1e3).toFixed(0) + 'K' : v.toFixed(0));
-
+    const createHatchPattern = (color) => {
+        const oc = document.createElement('canvas');
+        oc.width = 8; oc.height = 8;
+        const octx = oc.getContext('2d');
+        octx.fillStyle = color;
+        octx.fillRect(0, 0, 8, 8);
+        octx.strokeStyle = 'rgba(13,17,23,0.65)';
+        octx.lineWidth = 2;
+        octx.beginPath();
+        octx.moveTo(0, 8); octx.lineTo(8, 0);
+        octx.moveTo(-4, 4); octx.lineTo(4, -4);
+        octx.moveTo(4, 12); octx.lineTo(12, 4);
+        octx.stroke();
+        return ctx.createPattern(oc, 'repeat');
+    };
+    const tiers = [
+        { key: 'local', color: '#3fb950' },
+        { key: 'cloud_oracle', color: '#f778ba' },
+        { key: 'agy', color: '#bc8cff' }
+    ];
+    tiers.forEach(t => { t.certFill = t.color; t.escFill = createHatchPattern(t.color); });
+    const totals = sprints.map(s => {
+        let t = 0;
+        tiers.forEach(tier => { t += agg[s][tier.key].cert + agg[s][tier.key].esc; });
+        return t;
+    });
+    const maxVal = Math.max(1000, ...totals) * 1.15;
     const ySteps = 4;
     ctx.lineWidth = 1;
     for (let i = 0; i <= ySteps; i++) {
@@ -985,105 +1003,68 @@ function renderSwarmTokenChart(runs) {
         ctx.textAlign = 'right';
         ctx.fillText(fmt(val), padLeft - 10, y + 3);
     }
-
-    const series = [
-        { key: 'cloud_oracle', color: '#f778ba' },
-        { key: 'agy', color: '#bc8cff' },
-        { key: 'local', color: '#3fb950' }
-    ];
-
     const n = sprints.length;
-    const getX = (idx) => padLeft + (n > 1 ? (idx / (n - 1)) * chartW : chartW / 2);
-    const getY = (val) => padTop + chartH - (val / maxVal) * chartH;
-
-    const maxSprintChars = Math.max(3, ...sprints.map(s => String(s).length));
-    const minSprintTickPx = Math.max(40, maxSprintChars * 8 + 14);
-    const sprintTickStep = Math.max(1, Math.ceil((n * minSprintTickPx) / chartW));
-
+    const slotW = chartW / n;
+    const barW = Math.max(8, Math.min(26, slotW * 0.68));
+    const baseY = padTop + chartH;
+    canvas._swarmBarHits = [];
     sprints.forEach((s, idx) => {
-        const x = getX(idx);
-        const isFirst = (idx === 0);
-        const isLast = (idx === n - 1);
-        const showLabel = isFirst || isLast || (idx % sprintTickStep === 0 && (n - 1 - idx) >= Math.ceil(sprintTickStep / 2));
-
-        ctx.strokeStyle = showLabel ? '#1f2633' : '#141922';
-        ctx.beginPath();
-        ctx.moveTo(x, padTop);
-        ctx.lineTo(x, padTop + chartH);
-        ctx.stroke();
-
-        if (showLabel) {
-            ctx.strokeStyle = '#30363d';
-            ctx.beginPath();
-            ctx.moveTo(x, padTop + chartH);
-            ctx.lineTo(x, padTop + chartH + 4);
-            ctx.stroke();
-
-            ctx.fillStyle = '#c9d1d9';
-            ctx.font = '11px "JetBrains Mono", monospace';
-            ctx.textAlign = 'center';
-            ctx.fillText(s, x, height - padBottom + 18);
-        }
-    });
-
-    const isBar = (window.swarmChartMode === 'bar');
-    if (isBar) {
-        // [Story 113.85 / Item 1.3] Option B: Discrete Grouped Bars (no continuous connecting lines)
-        const barW = Math.max(8, Math.min(18, (chartW / (n || 1)) / 4.5));
-        sprints.forEach((sp, idx) => {
-            const centerX = getX(idx);
-            series.forEach((s, sIdx) => {
-                const val = agg[sp][s.key];
-                const y = getY(val);
-                const baseY = getY(0);
-                const barH = Math.max(1, baseY - y);
-                const barX = centerX + (sIdx - 1) * (barW + 3) - barW / 2;
-                ctx.fillStyle = s.color;
-                ctx.fillRect(barX, y, barW, barH);
-                if (val > 0) {
-                    ctx.fillStyle = s.color;
-                    ctx.font = 'bold 8px "JetBrains Mono", monospace';
-                    ctx.textAlign = 'center';
-                    ctx.fillText(fmt(val), barX + barW / 2, y - 4);
-                }
-            });
-        });
-    } else {
-        // [Story 113.85 / Item 1.3] Option A: Continuous trend line
-        series.forEach(s => {
-            ctx.strokeStyle = s.color;
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            sprints.forEach((sp, idx) => {
-                const x = getX(idx);
-                const y = getY(agg[sp][s.key]);
-                if (idx === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
-            });
-            ctx.stroke();
-
-            sprints.forEach((sp, idx) => {
-                const x = getX(idx);
-                const val = agg[sp][s.key];
-                const y = getY(val);
-                ctx.fillStyle = s.color;
-                ctx.beginPath();
-                ctx.arc(x, y, 4.5, 0, Math.PI * 2);
-                ctx.fill();
+        const x = padLeft + slotW * idx + (slotW - barW) / 2;
+        let cursorY = baseY;
+        const breakdown = {};
+        tiers.forEach(tier => {
+            const segs = [
+                { key: tier.key + '.cert', val: agg[s][tier.key].cert, fill: tier.certFill },
+                { key: tier.key + '.esc', val: agg[s][tier.key].esc, fill: tier.escFill }
+            ];
+            breakdown[tier.key] = { cert: agg[s][tier.key].cert, esc: agg[s][tier.key].esc };
+            segs.forEach(seg => {
+                if (seg.val <= 0) return;
+                const h = (seg.val / maxVal) * chartH;
+                cursorY -= h;
+                ctx.fillStyle = seg.fill;
+                ctx.fillRect(x, cursorY, barW, h);
                 ctx.strokeStyle = '#0d1117';
-                ctx.lineWidth = 1.5;
-                ctx.stroke();
-                ctx.fillStyle = s.color;
-                ctx.font = 'bold 9px "JetBrains Mono", monospace';
-                ctx.textAlign = 'center';
-                if (val > 0) ctx.fillText(Number(val).toLocaleString(), x, y - 9);
+                ctx.lineWidth = 0.5;
+                ctx.strokeRect(x, cursorY, barW, h);
             });
         });
+        const total = totals[idx];
+        canvas._swarmBarHits.push({ x, y: cursorY, w: barW, h: baseY - cursorY, sprint: s, total, breakdown });
+        ctx.fillStyle = '#c9d1d9';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(s, x + barW / 2, height - padBottom + 18);
+        ctx.fillStyle = '#8b949e';
+        ctx.font = '9px "JetBrains Mono", monospace';
+        if (total > 0) ctx.fillText(fmt(total), x + barW / 2, cursorY - 4);
+    });
+    let tip = document.getElementById('swarm-token-tooltip');
+    if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'swarm-token-tooltip';
+        tip.style.cssText = 'position:fixed; z-index:9999; display:none; background:#161b22; border:1px solid #30363d; border-radius:6px; padding:8px 10px; font-family:"JetBrains Mono",monospace; font-size:11px; color:#e6edf3; pointer-events:none; box-shadow:0 4px 12px rgba(0,0,0,0.5);';
+        document.body.appendChild(tip);
     }
-
+    const TIER_LABELS = { local: 'Local Silicon', cloud_oracle: 'Opencode Cloud', agy: 'Fallback AGY' };
+    canvas.onmousemove = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (width / rect.width);
+        const my = (e.clientY - rect.top) * (height / rect.height);
+        const hit = (canvas._swarmBarHits || []).find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+        if (!hit) { tip.style.display = 'none'; return; }
+        const b = hit.breakdown;
+        tip.innerHTML = '<b>Sprint #' + hit.sprint + '</b><br>Total: ' + hit.total.toLocaleString() + ' tok<br>' +
+            tiers.map(t => TIER_LABELS[t.key] + ': <span style="color:#3fb950">' + b[t.key].cert.toLocaleString() + ' cert</span> · <span style="color:#58a6ff">' + b[t.key].esc.toLocaleString() + ' esc</span>').join('<br>');
+        tip.style.display = 'block';
+        tip.style.left = Math.min(window.innerWidth - 260, e.clientX + 14) + 'px';
+        tip.style.top = (e.clientY + 14) + 'px';
+    };
+    canvas.onmouseleave = () => { tip.style.display = 'none'; };
     ctx.fillStyle = '#8b949e';
     ctx.font = '10px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('▲ Total Tokens per Sprint (by Tier)', padLeft, padTop - 12);
+    ctx.fillText('▲ Total Tokens per Sprint (Stacked by Tier)', padLeft, padTop - 12);
     ctx.textAlign = 'right';
     ctx.fillText('Sprint Sequence (Chronological) ►', width - padRight, height - padBottom + 34);
 }
