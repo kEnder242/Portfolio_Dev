@@ -574,7 +574,7 @@
         <!-- 3-Tab Navigation (Model Throughput, Live Round Table, Sprint Delegation) -->
         <div class="tab-nav">
             <button class="tab-btn active" onclick="switchTab(event, 'tab-arena')">Model Throughput</button>
-            <button class="tab-btn" onclick="switchTab(event, 'tab-delta-t')">Live Round Table</button>
+            <button class="tab-btn" onclick="switchTab(event, 'tab-delta-t')">Live Round Table Telemetry</button>
             <button class="tab-btn" onclick="switchTab(event, 'tab-delegation')">Sprint Delegation</button>
         </div>
 
@@ -688,20 +688,29 @@
         <div id="tab-delta-t" class="tab-pane hidden">
             <div class="delta-t-chart-box">
                 <div class="chart-title">
-                    <span>⏱️ Live Round table elapsed time</span>
-                    <span class="chart-subtitle">Monotonic time elapsed since turn start ($t_1 \rightarrow t_5$). Lines show cumulative elapsed progression; vertical gaps represent isolated stage durations.</span>
+                    <span id="rt-chart-title">⏱️ Live Round Table Telemetry</span>
+                    <span id="rt-chart-subtitle" class="chart-subtitle">Monotonic time elapsed since turn start ($t_1 \rightarrow t_5$). Lines show cumulative elapsed progression; vertical gaps represent isolated stage durations.</span>
                 </div>
-                <div class="delta-t-legend">
+                <div class="delta-t-legend" id="rt-elapsed-legend">
                     <div class="legend-pill"><div class="legend-color" style="background:#58a6ff;"></div><span>&Delta;t1: Triage (<span data-seat-key="kender_4090">Windows 4090RTX</span>)</span></div>
                     <div class="legend-pill"><div class="legend-color" style="background:#f778ba;"></div><span>&Delta;t2: Brain Gatekeeper (Moat RAG)</span></div>
                     <div class="legend-pill"><div class="legend-color" style="background:#f85149;"></div><span>&Delta;t3: Deep Thought (Synthesis)</span></div>
                     <div class="legend-pill"><div class="legend-color" style="background:#bc8cff;"></div><span>&Delta;t4: Pinky Voice (Delivery Pop)</span></div>
                     <div class="legend-pill"><div class="legend-color" style="background:#3fb950;"></div><span>&Delta;t5: Sovereign Critic (Entailment Audit)</span></div>
                 </div>
+                <div class="delta-t-legend" id="rt-scatter-legend" style="display:none;">
+                    <div class="legend-pill"><div class="legend-color" style="background:#bc8cff;"></div><span>Pinky</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#f778ba;"></div><span>Brain</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#f85149;"></div><span>Deep Thought</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#58a6ff;"></div><span>Lab</span></div>
+                    <span id="rt-scatter-meta" style="color:#8b949e; margin-left:auto; font-size:0.72rem; font-family:JetBrains Mono,monospace;"></span>
+                </div>
                 <div class="view-toggle-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin: 10px 0 12px 0;">
                     <div style="display:flex; gap:8px; align-items:center;">
-                        <button class="view-btn active" id="btn-rt-canvas" onclick="setRoundTableView('canvas')">Canvas View</button>
-                        <button class="view-btn" id="btn-rt-grafana" onclick="setRoundTableView('grafana')">Grafana (All Turns)</button>
+                        <button class="view-btn active" id="btn-rt-elapsed" onclick="setRoundTableSubTab('elapsed')">Elapsed Time</button>
+                        <button class="view-btn" id="btn-rt-joules" onclick="setRoundTableSubTab('joules')">Joules</button>
+                        <button class="view-btn" id="btn-rt-ttft" onclick="setRoundTableSubTab('ttft')">TTFT</button>
+                        <button class="view-btn" id="btn-rt-watts" onclick="setRoundTableSubTab('watts')">Watts</button>
                     </div>
                     <div class="time-nav-strip" id="time-nav-rt" style="display:none;">
                         <button class="time-nav-btn" onclick="panTime('rt', -0.35)" title="Pan Left (Back in time)">◀</button>
@@ -727,6 +736,9 @@
                             <span style="color:#484f58; margin: 0 6px;">|</span>
                             <a id="rt-dash-link" href="https://notes.jason-lab.dev/grafana/d/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&theme=dark" target="_blank" style="color:#79c0ff; text-decoration:none;">Full Dashboard</a>
                         </div>
+                    </div>
+                    <div id="rt-scatter-wrap" style="display:none; overflow-x:auto; position:relative;">
+                        <canvas id="rt-scatter-chart" width="1000" height="340" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
                     </div>
                 </div>
             </div>
@@ -1010,32 +1022,58 @@
             applyTimeWindow(scope, newFrom, isFull ? 'now' : newTo, isFull ? 'all' : null);
         }
 
+        // Safe wrapper delegating 'canvas' -> elapsed-time sub-tab (Story 118.15)
         function setRoundTableView(mode) {
+            return setRoundTableSubTab('elapsed');
+        }
+
+        function setRoundTableSubTab(mode) {
             const canvasWrap = document.getElementById('rt-canvas-wrap');
-            const grafanaWrap = document.getElementById('rt-grafana-wrap');
-            const nav = document.getElementById('time-nav-rt');
-            ['btn-rt-canvas', 'btn-rt-grafana'].forEach(id => {
+            const scatterWrap = document.getElementById('rt-scatter-wrap');
+            const elapsedLegend = document.getElementById('rt-elapsed-legend');
+            const scatterLegend = document.getElementById('rt-scatter-legend');
+            const title = document.getElementById('rt-chart-title');
+            const subtitle = document.getElementById('rt-chart-subtitle');
+            const meta = document.getElementById('rt-scatter-meta');
+
+            ['btn-rt-elapsed', 'btn-rt-joules', 'btn-rt-ttft', 'btn-rt-watts'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (btn) btn.classList.remove('active');
             });
-            if (mode === 'canvas') {
-                const b = document.getElementById('btn-rt-canvas');
-                if (b) b.classList.add('active');
+            const btn = document.getElementById('btn-rt-' + mode);
+            if (btn) btn.classList.add('active');
+
+            if (mode === 'elapsed') {
                 if (canvasWrap) canvasWrap.style.display = 'block';
-                if (grafanaWrap) grafanaWrap.style.display = 'none';
-                if (nav) nav.style.display = 'none';
-            } else if (mode === 'grafana') {
-                const b = document.getElementById('btn-rt-grafana');
-                if (b) b.classList.add('active');
+                if (scatterWrap) scatterWrap.style.display = 'none';
+                if (elapsedLegend) elapsedLegend.style.display = '';
+                if (scatterLegend) scatterLegend.style.display = 'none';
+                if (title) title.textContent = '\u23F1\uFE0F Live Round Table Telemetry';
+                if (subtitle) subtitle.textContent = 'Monotonic time elapsed since turn start (t1 -> t5). Lines show cumulative elapsed progression; vertical gaps represent isolated stage durations.';
+                if (meta) meta.textContent = '';
+                if (typeof initDeltaTView === 'function') initDeltaTView();
+            } else if (mode === 'joules' || mode === 'ttft' || mode === 'watts') {
                 if (canvasWrap) canvasWrap.style.display = 'none';
-                if (nav) nav.style.display = 'inline-flex';
-                if (grafanaWrap) {
-                    grafanaWrap.style.display = 'block';
-                    const st = timeState.rt;
-                    applyTimeWindow('rt', st.from, st.to, st.range);
-                }
+                if (scatterWrap) scatterWrap.style.display = '';
+                if (elapsedLegend) elapsedLegend.style.display = 'none';
+                if (scatterLegend) scatterLegend.style.display = '';
+                const titles = {
+                    joules: '\u26A1\uFE0F Energy Efficiency: Total Joules vs. Output Tokens',
+                    ttft: '\u23F1\uFE0F Latency vs. Output Volume: TTFT (ms) vs. Output Tokens',
+                    watts: '\uD83D\uDCCA Perf-per-Watt: Decode Throughput (tok/s) vs. GPU Power (W)'
+                };
+                const subtitles = {
+                    joules: 'Live 7-day telemetry scatter colored by silicon node with Theil-Sen median energy rays (y = median(J/tok) \u00B7 x).',
+                    ttft: 'Live 7-day time-to-first-token scatter colored by silicon node with median slope rays.',
+                    watts: 'Live 7-day decode throughput vs. GPU power draw scatter colored by silicon node with median tok/s/W rays.'
+                };
+                if (title) title.textContent = titles[mode];
+                if (subtitle) subtitle.textContent = subtitles[mode];
+                if (typeof window.renderRoundTableScatter === 'function') window.renderRoundTableScatter(mode);
             }
         }
+
+        window.setRoundTableSubTab = setRoundTableSubTab;
 
         function setThroughputView(mode) {
             const canvasWrap = document.getElementById('tp-canvas-wrap');

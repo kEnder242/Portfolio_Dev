@@ -1514,3 +1514,252 @@ function toggleDelegationAccordion(row) {
         row.cells[0].textContent = (detail.style.display === 'none') ? '▶' : '▼';
     }
 }
+
+async function loadRoundTableTelemetrySamples(forceRefresh) {
+    try {
+        if (!forceRefresh && Array.isArray(window.cachedRtTelemetrySamples)) {
+            return window.cachedRtTelemetrySamples;
+        }
+        const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
+        const attendantBase = isLocal ? 'http://localhost:8765' : window.location.origin + '/attendant';
+        const r = await fetch(attendantBase + '/telemetry_kpi?hours=168&t=' + Date.now(), { credentials: 'include' });
+        if (!r.ok) return [];
+        const payload = await r.json();
+        const samples = Array.isArray(payload.samples) ? payload.samples : (Array.isArray(payload) ? payload : []);
+        window.cachedRtTelemetrySamples = samples;
+        return samples;
+    } catch (e) {
+        return [];
+    }
+}
+
+async function renderRoundTableScatter(mode) {
+    const canvas = document.getElementById('rt-scatter-chart');
+    if (!canvas) return;
+    canvas.width = 1000;
+    canvas.height = 340;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    let tooltip = document.getElementById('rt-scatter-tooltip');
+    if (!tooltip) {
+        tooltip = document.createElement('div');
+        tooltip.id = 'rt-scatter-tooltip';
+        Object.assign(tooltip.style, {
+            position: 'absolute', pointerEvents: 'none', display: 'none', padding: '6px 10px',
+            borderRadius: '6px', background: 'rgba(15, 23, 42, 0.95)', border: '1px solid #30363d',
+            color: '#e6edf3', fontSize: '12px', lineHeight: '1.35', zIndex: 50,
+            fontFamily: 'JetBrains Mono, monospace'
+        });
+        document.body.appendChild(tooltip);
+    }
+
+    const meta = document.getElementById('rt-scatter-meta');
+    if (meta) meta.textContent = 'Loading round-table telemetry...';
+
+    const samples = Array.isArray(window.cachedRtTelemetrySamples)
+        ? window.cachedRtTelemetrySamples
+        : await loadRoundTableTelemetrySamples();
+
+    const padLeft = 70, padRight = 50, padTop = 30, padBottom = 60;
+    const width = canvas.width, height = canvas.height;
+
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, width, height);
+
+    const palette = { pinky: '#bc8cff', brain: '#f778ba', thought: '#f85149', lab: '#58a6ff' };
+    const fallback = '#8b949e';
+    const nodeColor = (node) => palette[String(node || 'unknown').toLowerCase()] || fallback;
+
+    let xLabel = 'Output Tokens ►';
+    let yLabel = '▲ Total Energy (Joules)';
+    let rayUnit = 'J/tok';
+    let rayDecimals = 3;
+
+    const pts = [];
+    samples.forEach(s => {
+        let x, y;
+        if (mode === 'ttft') {
+            x = Number(s.total_tokens);
+            y = Number(s.ttft_ms);
+            xLabel = 'Output Tokens ►'; yLabel = '▲ TTFT (ms)'; rayUnit = 'ms/tok'; rayDecimals = 2;
+        } else if (mode === 'watts') {
+            x = Number(s.gpu_power_w);
+            y = Number(s.tokens_per_sec);
+            xLabel = 'GPU Power Draw (W) ►'; yLabel = '▲ Decode Throughput (tok/s)'; rayUnit = 'tok/s/W'; rayDecimals = 2;
+        } else { // joules
+            x = Number(s.total_tokens);
+            const jpt = Number(s.joules_per_token);
+            y = (jpt > 0 && x > 0) ? jpt * x : (Number(s.gpu_power_w) * Number(s.duration_s));
+            xLabel = 'Output Tokens ►'; yLabel = '▲ Total Energy (Joules)'; rayUnit = 'J/tok'; rayDecimals = 3;
+        }
+        if (!isFinite(x) || !isFinite(y) || x <= 0 || y <= 0) return;
+        pts.push({ x, y, s });
+    });
+
+    const percentile = (vals, p) => {
+        if (!vals.length) return 0;
+        const sv = vals.slice().sort((a, b) => a - b);
+        const k = (p / 100) * (sv.length - 1);
+        const f = Math.floor(k), c = Math.ceil(k);
+        return f === c ? sv[f] : sv[f] + (k - f) * (sv[c] - sv[f]);
+    };
+
+    const xs = pts.map(p => p.x), ys = pts.map(p => p.y);
+    let maxX, maxY;
+    if (pts.length >= 15) {
+        maxX = percentile(xs, 98) * 1.18;
+        maxY = percentile(ys, 98) * 1.18;
+    } else {
+        maxX = Math.max(...xs) * 1.15 || 1;
+        maxY = Math.max(...ys) * 1.15 || 1;
+    }
+    if (!isFinite(maxX) || maxX <= 0) maxX = 1;
+    if (!isFinite(maxY) || maxY <= 0) maxY = 1;
+
+    const chartW = width - padLeft - padRight;
+    const chartH = height - padTop - padBottom;
+    const clampX = (v) => Math.min(Math.max(v, 0), maxX);
+    const clampY = (v) => Math.min(Math.max(v, 0), maxY);
+    const px = (x) => padLeft + (clampX(x) / maxX) * chartW;
+    const py = (y) => padTop + chartH - (clampY(y) / maxY) * chartH;
+
+    ctx.strokeStyle = '#1f242c'; ctx.lineWidth = 1;
+    const ySteps = 5;
+    for (let i = 0; i <= ySteps; i++) {
+        const val = (maxY / ySteps) * i;
+        const y = py(val);
+        ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(width - padRight, y); ctx.stroke();
+    }
+    const xSteps = 6;
+    for (let i = 0; i <= xSteps; i++) {
+        const val = (maxX / xSteps) * i;
+        const x = px(val);
+        ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, height - padBottom); ctx.stroke();
+    }
+
+    ctx.fillStyle = '#8b949e'; ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'right'; ctx.fillText(yLabel, padLeft - 10, padTop + 12);
+    ctx.textAlign = 'center'; ctx.fillText(xLabel, width / 2, height - padBottom + 18);
+
+    const medianOf = (arr) => {
+        const sv = arr.slice().sort((a, b) => a - b);
+        const mid = Math.floor(sv.length / 2);
+        return sv.length % 2 ? sv[mid] : (sv[mid - 1] + sv[mid]) / 2;
+    };
+
+    const byNode = {};
+    pts.forEach(p => {
+        const key = String(p.s.node || 'unknown').toLowerCase();
+        if (!byNode[key]) byNode[key] = [];
+        byNode[key].push(p);
+    });
+
+    const rayConfigs = [];
+    Object.keys(byNode).forEach(key => {
+        const group = byNode[key];
+        if (group.length < 3) return;
+        const slope = medianOf(group.map(p => p.y / p.x));
+        const endXv = maxX;
+        const endYv = slope * endXv;
+        let ex = px(endXv), ey = py(endYv);
+        if (endYv > maxY) {
+            ey = py(maxY);
+            ex = px(maxY / slope);
+        }
+        rayConfigs.push({ key, slope, color: nodeColor(key), endX: ex, endY: ey, n: group.length });
+    });
+
+    rayConfigs.forEach(ray => {
+        ctx.setLineDash([6, 4]);
+        ctx.strokeStyle = ray.color; ctx.lineWidth = 1.6;
+        ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(ray.endX, ray.endY); ctx.stroke();
+        ctx.setLineDash([]);
+    });
+
+    ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
+    const labels = rayConfigs.map(ray => ({
+        text: ray.key.charAt(0).toUpperCase() + ray.key.slice(1) + ': ' + ray.slope.toFixed(rayDecimals) + ' ' + rayUnit + ' (n=' + ray.n + ')',
+        ray
+    }));
+    labels.sort((a, b) => a.ray.endY - b.ray.endY);
+    labels.forEach(l => {
+        const textW = ctx.measureText(l.text).width;
+        let x = Math.max(padLeft + 6, Math.min(width - padRight - textW - 4, l.ray.endX - textW / 2));
+        let y = Math.max(padTop + 11, Math.min(height - padBottom - 6, l.ray.endY - 6));
+        labels.forEach(prev => {
+            if (prev !== l && prev.labelY != null && Math.abs(prev.labelY - y) < 13) y = prev.labelY + 13;
+        });
+        l.labelY = y;
+        ctx.fillStyle = l.ray.color;
+        ctx.fillText(l.text, x, y);
+    });
+
+    pts.forEach(p => {
+        const out = p.x > maxX || p.y > maxY;
+        ctx.fillStyle = nodeColor(p.s.node);
+        ctx.beginPath();
+        ctx.arc(px(p.x), py(p.y), out ? 3.2 : 2.6, 0, Math.PI * 2);
+        ctx.fill();
+        if (out) {
+            ctx.strokeStyle = '#f0f3f6'; ctx.lineWidth = 1.2; ctx.stroke();
+        }
+    });
+
+    if (meta) {
+        if (pts.length) {
+            meta.textContent = pts.length + ' samples · live 7-day telemetry';
+        } else {
+            meta.textContent = 'No telemetry samples — attendant endpoint unreachable or empty window.';
+        }
+    }
+
+    canvas._rtScatterHits = pts.map(p => ({ sx: px(p.x), sy: py(p.y), x: p.x, y: p.y, s: p.s }));
+    canvas._rtScatterAxis = { xLabel, yLabel };
+
+    if (!canvas._rtHoverAttached) {
+        canvas._rtHoverAttached = true;
+        const showTip = (mx, my, pageX, pageY) => {
+            const hits = canvas._rtScatterHits || [];
+            let best = null, bestD = 14;
+            hits.forEach(p => {
+                const dx = p.sx - mx, dy = p.sy - my;
+                const d = Math.sqrt(dx * dx + dy * dy);
+                if (d < bestD) { bestD = d; best = p; }
+            });
+            if (!best) { tooltip.style.display = 'none'; return; }
+            const s = best.s;
+            const ts = Number.isFinite(s.timestamp) ? new Date(s.timestamp * 1000).toLocaleString([], { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+            tooltip.innerHTML =
+                '<div style="font-family:JetBrains Mono,monospace; font-size:0.72rem; line-height:1.35;">' +
+                '<div style="color:#f0f3f6; font-weight:700;">' + String(s.node || 'unknown') + '</div>' +
+                '<div style="color:#8b949e;">TS: ' + ts + '</div>' +
+                '<div>Model: ' + (s.model || '—') + '</div>' +
+                '<div>X: ' + best.x.toFixed(2) + ' &nbsp; Y: ' + best.y.toFixed(2) + '</div>' +
+                '<div>tok/s: ' + (Number.isFinite(s.tokens_per_sec) ? s.tokens_per_sec.toFixed(1) : '—') + '</div>' +
+                '<div>J/tok: ' + (Number.isFinite(s.joules_per_token) ? s.joules_per_token.toFixed(4) : '—') + '</div>' +
+                '<div>GPU W: ' + (Number.isFinite(s.gpu_power_w) ? s.gpu_power_w.toFixed(0) : '—') + '</div>' +
+                '<div>TTFT ms: ' + (Number.isFinite(s.ttft_ms) ? s.ttft_ms.toFixed(0) : '—') + '</div>' +
+                '</div>';
+            tooltip.style.left = (pageX + 14) + 'px';
+            tooltip.style.top = (pageY + 14) + 'px';
+            tooltip.style.display = 'block';
+        };
+        canvas.addEventListener('mousemove', ev => {
+            const rect = canvas.getBoundingClientRect();
+            const scaleX = rect.width ? (canvas.width / rect.width) : 1;
+            const scaleY = rect.height ? (canvas.height / rect.height) : 1;
+            showTip((ev.clientX - rect.left) * scaleX, (ev.clientY - rect.top) * scaleY, ev.pageX, ev.pageY);
+        });
+        canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+    }
+
+    if (pts.length === 0) {
+        ctx.fillStyle = '#8b949e'; ctx.font = '12px "JetBrains Mono", monospace'; ctx.textAlign = 'center';
+        ctx.fillText('No round-table telemetry points for ' + mode + ' mode.', width / 2, height / 2);
+        if (meta) meta.textContent = 'No telemetry samples — endpoint unreachable or empty window.';
+    }
+}
+
+window.loadRoundTableTelemetrySamples = loadRoundTableTelemetrySamples;
+window.renderRoundTableScatter = renderRoundTableScatter;
