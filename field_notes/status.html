@@ -365,53 +365,66 @@
 
         // LEDGER retired in Sprint 118.15 (Round Table Scatter Telemetry); see benchmarks.html Live Round Table Telemetry
 
+        // Hold-last (LOCF) inference timeline: each turn sets a new "reality" that persists until the next turn.
         function buildInferenceBuckets(samples, hours) {
             const nowSec = Date.now() / 1000;
             const winSec = Math.max(3600, (hours || 8) * 3600);
             const tMin = nowSec - winSec;
             const bucketCount = (hours >= 168) ? 168 : 120;
             const stepSec = winSec / bucketCount;
+            const allTurns = (samples || [])
+                .filter(s => s && isFinite(s.timestamp) && ((Number(s.total_tokens) || 0) > 0 || (Number(s.ttft_ms) || 0) > 0))
+                .map(s => {
+                    const tok = Number(s.total_tokens) || 0;
+                    const pwr = Number(s.gpu_power_w) || 0;
+                    const dur = Number(s.duration_s) || 0;
+                    const jpt = Number(s.joules_per_token) || 0;
+                    const joules = (jpt > 0 && tok > 0) ? jpt * tok : (pwr > 0 && dur > 0 ? pwr * dur : 0);
+                    return {
+                        ts: s.timestamp, ttft: Number(s.ttft_ms) || 0, tokens: tok, power: pwr, joules,
+                        tco_u: (Number(s.tco_usd) || 0) * 1e6, node: s.node || '', model: s.model || ''
+                    };
+                })
+                .sort((a, b) => a.ts - b.ts);
+            const turns = allTurns.filter(t => t.ts >= tMin);
+            let priorHeld = null;
+            for (let i = 0; i < allTurns.length; i++) {
+                if (allTurns[i].ts < tMin) priorHeld = allTurns[i];
+                else break;
+            }
+
+            // Robust per-series ceiling: p95 of per-turn values (fall back to wider pool when <5 turns in window)
+            const scalePool = turns.length >= 5 ? turns : allTurns;
+            const p95 = (vals) => {
+                const v = vals.filter(x => x > 0).sort((a, b) => a - b);
+                if (!v.length) return 1;
+                return v[Math.min(v.length - 1, Math.floor(0.95 * (v.length - 1) + 0.5))] || v[v.length - 1];
+            };
+            const scale = {
+                ttft: p95(scalePool.map(t => t.ttft)),
+                tokens: p95(scalePool.map(t => t.tokens)),
+                power: p95(scalePool.map(t => t.power)),
+                joules: p95(scalePool.map(t => t.joules))
+            };
+
             const buckets = [];
+            let ptr = 0, held = priorHeld;
             for (let i = 0; i < bucketCount; i++) {
-                const tStart = tMin + i * stepSec;
+                const tStart = tMin + i * stepSec, tEnd = tStart + stepSec;
+                let fresh = 0;
+                while (ptr < turns.length && turns[ptr].ts <= tEnd) { held = turns[ptr]; ptr++; fresh++; }
                 buckets.push({
-                    idx: i,
-                    tStart,
-                    tEnd: tStart + stepSec,
-                    tMid: tStart + stepSec * 0.5,
-                    count: 0,
-                    ttft: 0,
-                    tokens: 0,
-                    power: 0,
-                    joules: 0,
-                    tco_u: 0,
-                    nodes: new Set(),
-                    models: new Set()
+                    idx: i, tStart, tEnd, tMid: tStart + stepSec * 0.5,
+                    count: fresh,                       // turns that landed inside this bucket
+                    held,                               // most recent turn at/before bucket end (null = no data yet)
+                    ageSec: held ? Math.max(0, (tStart + stepSec * 0.5) - held.ts) : null,
+                    ttft: held ? held.ttft : null,
+                    tokens: held ? held.tokens : null,
+                    power: held ? held.power : null,
+                    joules: held ? held.joules : null
                 });
             }
-            (samples || []).forEach(s => {
-                if (!s || !isFinite(s.timestamp)) return;
-                if (s.timestamp < tMin || s.timestamp > nowSec + stepSec) return;
-                const bi = Math.max(0, Math.min(bucketCount - 1, Math.floor((s.timestamp - tMin) / stepSec)));
-                const b = buckets[bi];
-                const tok = Number(s.total_tokens) || 0;
-                const ttft = Number(s.ttft_ms) || 0;
-                const pwr = Number(s.gpu_power_w) || 0;
-                const dur = Number(s.duration_s) || 0;
-                const jpt = Number(s.joules_per_token) || 0;
-                const j = (jpt > 0 && tok > 0) ? (jpt * tok) : (pwr > 0 && dur > 0 ? pwr * dur : 0);
-                const tco = (Number(s.tco_usd) || 0) * 1e6;
-                if (tok <= 0 && pwr <= 0 && ttft <= 0) return;
-                b.count += 1;
-                if (ttft > b.ttft) b.ttft = ttft;
-                b.tokens += tok;
-                if (pwr > b.power) b.power = pwr;
-                b.joules += j;
-                b.tco_u += tco;
-                if (s.node) b.nodes.add(s.node);
-                if (s.model) b.models.add(s.model);
-            });
-            return { buckets, tMin, tMax: nowSec, stepSec };
+            return { buckets, tMin, tMax: nowSec, stepSec, turns, scale };
         }
 
         // RAG EVAL relocated to dna_forge.html (Sprint 118.17)
@@ -429,12 +442,13 @@
 
             try {
                 const hours = ({'1h':1,'8h':8,'24h':24,'7d':168})[currentTimeRange] || 8;
-                const r = await fetch(`${attendantBase}/telemetry_kpi?hours=${hours}&t=${Date.now()}`, { credentials: 'include' });
+                const fetchHours = Math.min(168, Math.max(24, hours));
+                const r = await fetch(`${attendantBase}/telemetry_kpi?hours=${fetchHours}&t=${Date.now()}`, { credentials: 'include' });
                 if (!r.ok) throw new Error(`Attendant unreachable (${r.status}). Is the Lab running?`);
                 const payload = await r.json();
                 const samples = payload.samples || [];
 
-                const { buckets } = buildInferenceBuckets(samples, hours);
+                const { scale } = buildInferenceBuckets(samples, hours);
 
                 const seriesCfg = {
                     ttft:   { label:'TTFT (ms)',  color:'#58a6ff' },
@@ -448,10 +462,10 @@
                 });
                 let pillsHtml = '';
                 Object.keys(seriesCfg).forEach(key => {
-                    const mx = Math.max(0, ...buckets.map(b => b[key] || 0));
                     const on = window._inferenceSeriesEnabled[key];
-                    const fmtMax = (key === 'tokens') ? Math.round(mx).toLocaleString() : (mx >= 10 || mx === 0 ? mx.toFixed(0) : mx.toFixed(1));
-                    pillsHtml += `<button type="button" class="inf-pill" data-key="${key}" style="display:inline-flex;align-items:center;gap:6px;background:#181b1f;border:1px solid #2c3235;border-radius:999px;padding:3px 10px;font-family:monospace;font-size:0.68rem;color:#c9d1d9;cursor:pointer;opacity:${on?1:0.45};" onclick="window._inferenceSeriesEnabled['${key}'] = !window._inferenceSeriesEnabled['${key}']; this.style.opacity = window._inferenceSeriesEnabled['${key}'] ? 1 : 0.45; drawInferenceBlendTimeline(window._lastInferenceSamples, window._lastInferenceHours);"><span style="width:9px;height:9px;border-radius:2px;background:${seriesCfg[key].color};display:inline-block;"></span>${seriesCfg[key].label} 0–${fmtMax}</button>`;
+                    const sv = scale[key];
+                    const fmtP = (key === 'tokens') ? Math.round(sv).toLocaleString() : (sv >= 100 ? sv.toFixed(0) : sv.toFixed(1));
+                    pillsHtml += `<button type="button" class="inf-pill" data-key="${key}" style="display:inline-flex;align-items:center;gap:6px;background:#181b1f;border:1px solid #2c3235;border-radius:999px;padding:3px 10px;font-family:monospace;font-size:0.68rem;color:#c9d1d9;cursor:pointer;opacity:${on?1:0.45};" onclick="window._inferenceSeriesEnabled['${key}'] = !window._inferenceSeriesEnabled['${key}']; this.style.opacity = window._inferenceSeriesEnabled['${key}'] ? 1 : 0.45; drawInferenceBlendTimeline(window._lastInferenceSamples, window._lastInferenceHours);"><span style="width:9px;height:9px;border-radius:2px;background:${seriesCfg[key].color};display:inline-block;"></span>${seriesCfg[key].label} <span style="color:#8b949e;">p95</span> ${fmtP}</button>`;
                 });
                 kpi.innerHTML =
                     `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px 4px 12px; flex-shrink:0;">${pillsHtml}</div>` +
@@ -476,10 +490,10 @@
             if (canvas.width !== cssW) canvas.width = cssW;
             if (canvas.height !== cssH) canvas.height = cssH;
             const ctx = canvas.getContext('2d');
-            const W = canvas.width, H = canvas.height, padLeft = 44, padTop = 12, padRight = 14, padBottom = 26;
+            const W = canvas.width, H = canvas.height, padLeft = 44, padTop = 18, padRight = 14, padBottom = 26;
             const chartW = W - padLeft - padRight, chartH = H - padTop - padBottom;
 
-            const { buckets, tMin, tMax } = buildInferenceBuckets(samples, hours);
+            const { buckets, tMin, tMax, scale, turns } = buildInferenceBuckets(samples, hours);
             const n = buckets.length;
             const xOf = i => padLeft + (n > 1 ? (i / (n - 1)) * chartW : chartW / 2);
             const seriesCfg = {
@@ -488,17 +502,7 @@
                 power:  { label: 'GPU W',      color: '#f78166' },
                 joules: { label: 'JOULES (J)', color: '#d2a8ff' }
             };
-
-            const seriesGeom = {};
-            const totalActiveBuckets = buckets.filter(b => b.count > 0).length;
-            Object.keys(seriesCfg).forEach(key => {
-                const mx = Math.max(0, ...buckets.map(b => b[key] || 0));
-                seriesGeom[key] = buckets.map((b, idx) => {
-                    const v = b[key] || 0;
-                    const norm = mx > 0 ? (v / mx) : 0;
-                    return { idx, x: xOf(idx), y: padTop + (1 - norm) * chartH, v };
-                });
-            });
+            const pctOf = (key, v) => (v == null) ? null : Math.min(1.04, v / (scale[key] || 1));
 
             const pad2 = v => String(v).padStart(2, '0');
             const drawFrame = (hoverIdx) => {
@@ -506,16 +510,16 @@
                 ctx.fillStyle = '#111217';
                 ctx.fillRect(0, 0, W, H);
 
-                // Subtle horizontal percentage gridlines (0% baseline -> 100% window peak)
-                [0, 50, 100].forEach(pct => {
+                // Gridlines: 0 / 50% / 100% (100% == per-series p95)
+                [[0, '0'], [50, '50%'], [100, 'p95']].forEach(([pct, lab]) => {
                     const y = padTop + (1 - pct / 100) * chartH;
                     ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
                     ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(padLeft + chartW, y); ctx.stroke();
                     ctx.fillStyle = '#484f58'; ctx.font = '9px monospace'; ctx.textAlign = 'right';
-                    ctx.fillText(pct + '%', padLeft - 6, y + 3);
+                    ctx.fillText(lab, padLeft - 6, y + 3);
                 });
 
-                // Continuous wall-clock timestamp ticks across [tMin, tMax]
+                // Wall-clock ticks across [tMin, tMax]
                 const tickCount = 6;
                 for (let t = 0; t < tickCount; t++) {
                     const frac = t / (tickCount - 1);
@@ -532,57 +536,69 @@
                     ctx.fillText(label, x, padTop + chartH + 15);
                 }
 
-                // Continuous 0-baseline EKG waveforms + soft translucent area fills
+                if (!turns.length && !buckets.some(b => b.held)) {
+                    ctx.fillStyle = '#6e7681'; ctx.font = '11px monospace'; ctx.textAlign = 'center';
+                    ctx.fillText('No inference turns recorded yet.', padLeft + chartW / 2, padTop + chartH / 2);
+                    return;
+                }
+
+                // Hold-last step lines: each turn is a new level that persists until the next turn
                 Object.keys(seriesCfg).forEach(key => {
                     if (!window._inferenceSeriesEnabled || !window._inferenceSeriesEnabled[key]) return;
-                    const pts = seriesGeom[key];
-                    if (!pts || pts.length < 2) return;
                     const color = seriesCfg[key].color;
-
-                    ctx.beginPath();
-                    pts.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+                    const pts = [];
+                    buckets.forEach((b, i) => {
+                        const pc = pctOf(key, b[key]);
+                        if (pc == null) return;
+                        pts.push({ x: xOf(i), y: padTop + (1 - pc) * chartH });
+                    });
+                    if (pts.length < 1) return;
+                    const path = () => {
+                        ctx.moveTo(pts[0].x, pts[0].y);
+                        for (let i = 1; i < pts.length; i++) {
+                            ctx.lineTo(pts[i].x, pts[i - 1].y);   // hold previous level...
+                            ctx.lineTo(pts[i].x, pts[i].y);       // ...then step to the new turn's value
+                        }
+                    };
+                    ctx.beginPath(); path();
                     ctx.lineTo(pts[pts.length - 1].x, padTop + chartH);
                     ctx.lineTo(pts[0].x, padTop + chartH);
                     ctx.closePath();
-                    ctx.fillStyle = color + '14';
+                    ctx.fillStyle = color + '12';
                     ctx.fill();
-
-                    ctx.beginPath();
-                    ctx.strokeStyle = color;
-                    ctx.lineWidth = 1.7;
-                    ctx.lineJoin = 'round';
-                    pts.forEach((p, i) => { i === 0 ? ctx.moveTo(p.x, p.y) : ctx.lineTo(p.x, p.y); });
+                    ctx.beginPath(); path();
+                    ctx.strokeStyle = color; ctx.lineWidth = 1.6; ctx.lineJoin = 'round';
                     ctx.stroke();
                 });
 
-                if (totalActiveBuckets === 0) {
-                    ctx.fillStyle = '#484f58'; ctx.font = '10px monospace'; ctx.textAlign = 'right';
-                    ctx.fillText('IDLE WINDOW · 0 INFERENCE SAMPLES', padLeft + chartW - 6, padTop + 14);
-                }
+                // Turn-arrival ticks along the baseline (buckets that actually received a new turn)
+                ctx.strokeStyle = 'rgba(201,209,217,0.35)'; ctx.lineWidth = 1;
+                buckets.forEach((b, i) => {
+                    if (!b.count) return;
+                    const x = xOf(i);
+                    ctx.beginPath(); ctx.moveTo(x, padTop + chartH); ctx.lineTo(x, padTop + chartH - 5); ctx.stroke();
+                });
 
-                // Interactive crosshair + active dots ONLY at hovered bucket
+                // Crosshair + dots at hovered bucket
                 if (hoverIdx != null && hoverIdx >= 0 && hoverIdx < n) {
                     const hx = xOf(hoverIdx);
                     ctx.save();
-                    ctx.strokeStyle = 'rgba(201, 209, 217, 0.35)';
-                    ctx.lineWidth = 1;
-                    ctx.setLineDash([4, 3]);
+                    ctx.strokeStyle = 'rgba(201, 209, 217, 0.35)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
                     ctx.beginPath(); ctx.moveTo(hx, padTop); ctx.lineTo(hx, padTop + chartH); ctx.stroke();
                     ctx.restore();
-
                     Object.keys(seriesCfg).forEach(key => {
                         if (!window._inferenceSeriesEnabled || !window._inferenceSeriesEnabled[key]) return;
-                        const match = (seriesGeom[key] || [])[hoverIdx];
-                        if (!match) return;
+                        const pc = pctOf(key, buckets[hoverIdx][key]);
+                        if (pc == null) return;
                         ctx.fillStyle = seriesCfg[key].color;
-                        ctx.beginPath(); ctx.arc(match.x, match.y, 3.5, 0, Math.PI * 2); ctx.fill();
-                        ctx.strokeStyle = '#0d1117'; ctx.lineWidth = 1.2; ctx.stroke();
+                        ctx.beginPath(); ctx.arc(hx, padTop + (1 - pc) * chartH, 3.5, 0, Math.PI * 2); ctx.fill();
+                        ctx.strokeStyle = '#111217'; ctx.lineWidth = 1.2; ctx.stroke();
                     });
                 }
             };
 
             drawFrame(null);
-            canvas._blendState = { buckets, n, padLeft, chartW, drawFrame };
+            canvas._blendState = { buckets, n, padLeft, chartW, drawFrame, scale };
             if (canvas._blendHandler) return;
             canvas._blendHandler = ev => {
                 const st = canvas._blendState; if (!st || st.n < 2) return;
@@ -602,24 +618,25 @@
                 }
                 if (!b) { tip.style.display = 'none'; return; }
                 tip.style.display = 'block';
-                tip.style.left = Math.min(window.innerWidth - 380, ev.pageX + 14) + 'px';
+                tip.style.left = Math.min(window.innerWidth - 400, ev.pageX + 14) + 'px';
                 tip.style.top = (ev.pageY + 14) + 'px';
                 const t = new Date(b.tMid * 1000);
                 const tStr = t.toLocaleString([], {month:'2-digit', day:'2-digit', hour12:false, hour:'2-digit', minute:'2-digit'});
-                if (b.count === 0) {
-                    tip.innerHTML =
-                        'TIME: ' + tStr + ' &nbsp;|&nbsp; <span style="color:#6e7681;">IDLE (0 inference turns)</span>' +
-                        '<br><span style="color:#58a6ff;">TTFT:</span> 0 ms &nbsp;|&nbsp; <span style="color:#3fb950;">TOKENS:</span> 0' +
-                        '<br><span style="color:#f78166;">GPU:</span> 0 W &nbsp;|&nbsp; <span style="color:#d2a8ff;">JOULES:</span> 0 J &nbsp;|&nbsp; J/TOK: —';
-                } else {
-                    const jptStr = b.tokens > 0 ? (b.joules / b.tokens).toFixed(3) + ' J/tok' : '—';
-                    const nodesStr = Array.from(b.nodes).join(',') || '—';
-                    tip.innerHTML =
-                        'TIME: ' + tStr + ' &nbsp;|&nbsp; TURNS: ' + b.count + ' &nbsp;|&nbsp; NODES: ' + nodesStr +
-                        '<br><span style="color:#58a6ff;">TTFT (peak):</span> ' + b.ttft.toFixed(0) + ' ms &nbsp;|&nbsp; <span style="color:#3fb950;">TOKENS:</span> ' + Math.round(b.tokens).toLocaleString() +
-                        '<br><span style="color:#f78166;">GPU (peak):</span> ' + b.power.toFixed(0) + ' W &nbsp;|&nbsp; <span style="color:#d2a8ff;">JOULES:</span> ' + b.joules.toFixed(1) + ' J' +
-                        '<br><span style="color:#8b949e;">DERIVED:</span> ' + jptStr + ' &nbsp;|&nbsp; TCO: ' + b.tco_u.toFixed(2) + ' µ$';
+                if (!b.held) {
+                    tip.innerHTML = 'TIME: ' + tStr + ' &nbsp;|&nbsp; <span style="color:#6e7681;">no turn yet in this window</span>';
+                    return;
                 }
+                const h = b.held, sc = st.scale;
+                const pc = (v, k) => (sc[k] ? Math.round(100 * v / sc[k]) : 0) + '%' + (v > sc[k] ? '\u25b2' : '');
+                const ageMin = b.ageSec / 60;
+                const ageStr = b.count ? 'new turn this bucket' : (ageMin < 90 ? 'held ' + ageMin.toFixed(0) + ' min' : 'held ' + (ageMin / 60).toFixed(1) + ' h');
+                const jptStr = h.tokens > 0 ? (h.joules / h.tokens).toFixed(2) + ' J/tok' : '\u2014';
+                tip.innerHTML =
+                    'TIME: ' + tStr + ' &nbsp;|&nbsp; <span style="color:#8b949e;">' + ageStr + (b.count > 1 ? ' (' + b.count + ' turns, last shown)' : '') + '</span>' +
+                    '<br>LAST TURN: ' + new Date(h.ts * 1000).toLocaleTimeString([], {hour12:false}) + ' &nbsp;|&nbsp; NODE: ' + (h.node || '\u2014') +
+                    '<br><span style="color:#58a6ff;">TTFT:</span> ' + h.ttft.toFixed(0) + ' ms (' + pc(h.ttft, 'ttft') + ') &nbsp;|&nbsp; <span style="color:#3fb950;">TOKENS:</span> ' + Math.round(h.tokens).toLocaleString() + ' (' + pc(h.tokens, 'tokens') + ')' +
+                    '<br><span style="color:#f78166;">GPU:</span> ' + h.power.toFixed(0) + ' W (' + pc(h.power, 'power') + ') &nbsp;|&nbsp; <span style="color:#d2a8ff;">JOULES:</span> ' + h.joules.toFixed(1) + ' J (' + pc(h.joules, 'joules') + ')' +
+                    '<br><span style="color:#8b949e;">DERIVED:</span> ' + jptStr + ' &nbsp;|&nbsp; TCO: ' + h.tco_u.toFixed(2) + ' \u00b5$';
             };
             canvas.addEventListener('mousemove', canvas._blendHandler);
             canvas.addEventListener('mouseleave', () => {
@@ -628,6 +645,15 @@
                 const tip = document.getElementById('inference-blend-tooltip');
                 if (tip) tip.style.display = 'none';
             });
+            if (!window._inferenceResizeAttached) {
+                window._inferenceResizeAttached = true;
+                window.addEventListener('resize', () => {
+                    const kpiEl = document.getElementById('kpi-container');
+                    if (kpiEl && kpiEl.style.display !== 'none' && window._lastInferenceSamples) {
+                        drawInferenceBlendTimeline(window._lastInferenceSamples, window._lastInferenceHours);
+                    }
+                });
+            }
         }
 
         function updateTime(range) {
