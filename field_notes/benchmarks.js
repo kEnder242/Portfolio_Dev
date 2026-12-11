@@ -1069,6 +1069,152 @@ function renderSwarmTokenChart(runs) {
     ctx.fillText('Sprint Sequence (Chronological) ►', width - padRight, height - padBottom + 34);
 }
 
+function renderSwarmReliabilityChart(runs) {
+    const canvas = document.getElementById('swarm-reliability-chart');
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const width = canvas.width;
+    const height = canvas.height;
+    ctx.fillStyle = '#0d1117';
+    ctx.fillRect(0, 0, width, height);
+    const classify = (r) => {
+        const mode = String(r.mode || '').toLowerCase();
+        const tier = String(r.tier || '').toUpperCase();
+        if (mode === 'local' || tier.includes('LOCAL')) return 'local';
+        if (mode === 'agy' || tier.includes('AGY') || tier.includes('PRIMARY')) return 'agy';
+        if (mode === 'cloud' || mode === 'oracle' || tier.includes('CLOUD') || tier.includes('ORACLE') || tier.includes('HYBRID')) return 'cloud_oracle';
+        return null;
+    };
+    const tier = window.reliabilityTier || 'local';
+    const agg = {};
+    const newSprint = (s) => (agg[s] = { total: 0, cert: 0, esc: 0, abort: 0, wf: 0, raw: { dispatch_failed: 0, api_error: 0, other: 0 } });
+    (Array.isArray(runs) ? runs : []).forEach(r => {
+        const rawS = (r.sprint && String(r.sprint).trim()) ? String(r.sprint).trim() : '';
+        const cleanS = rawS.replace(/^SPR_/i, '').trim();
+        if (!cleanS || !/^\d+$/.test(cleanS) || Number(cleanS) < 10) return;
+        const tierKey = classify(r);
+        if (!tierKey) return;
+        if (tier === 'local' && tierKey !== 'local') return;
+        const state = classifySwarmStatus(r);
+        if (!agg[cleanS]) newSprint(cleanS);
+        const a = agg[cleanS];
+        a.total += 1;
+        const durS = Number(r.duration_s || 0);
+        if (state === 'CERTIFIED') a.cert += 1;
+        else if (state === 'ABORTED') {
+            a.abort += 1;
+            a.wf += durS / 60;
+            const st = String(r.status || '').toUpperCase();
+            if (st === 'DISPATCH_FAILED') a.raw.dispatch_failed += 1;
+            else if (st === 'API_ERROR') a.raw.api_error += 1;
+            else a.raw.other += 1;
+        }
+        else a.esc += 1;
+    });
+    const sprints = Object.keys(agg).sort((a, b) => Number(a) - Number(b));
+    if (!sprints.length) {
+        ctx.fillStyle = '#8b949e';
+        ctx.font = '12px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('🎯 No reliability telemetry recorded yet.', width / 2, height / 2);
+        return;
+    }
+    const padLeft = 50, padRight = 56, padTop = 40, padBottom = 45;
+    const chartW = width - padLeft - padRight;
+    const chartH = height - padTop - padBottom;
+    const maxCount = Math.max(1, ...sprints.map(s => agg[s].total));
+    const n = sprints.length;
+    const slotW = chartW / n;
+    const barW = Math.max(8, Math.min(26, slotW * 0.68));
+    const baseY = padTop + chartH;
+    const yLeft = (v) => padTop + chartH - (v / maxCount) * chartH;
+    const yPct = (p) => padTop + chartH - (p / 100) * chartH;
+    ctx.lineWidth = 1;
+    for (let i = 0; i <= 4; i++) {
+        const c = (maxCount / 4) * i;
+        const y = yLeft(c);
+        ctx.strokeStyle = '#1f242c';
+        ctx.beginPath();
+        ctx.moveTo(padLeft, y);
+        ctx.lineTo(width - padRight, y);
+        ctx.stroke();
+        ctx.fillStyle = '#8b949e';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.fillText(String(Math.round(c)), padLeft - 10, y + 3);
+        ctx.textAlign = 'left';
+        ctx.fillText((c * 25).toFixed(0) + '%', width - padRight + 10, y + 3);
+    }
+    const linePts = [];
+    canvas._reliabilityHits = [];
+    sprints.forEach((s, idx) => {
+        const a = agg[s];
+        const x = padLeft + slotW * idx + (slotW - barW) / 2;
+        const cx = x + barW / 2;
+        let cursorY = baseY;
+        const segs = [
+            { key: 'cert', val: a.cert, color: '#3fb950' },
+            { key: 'esc', val: a.esc, color: '#d29922' },
+            { key: 'abort', val: a.abort, color: '#f85149' }
+        ];
+        segs.forEach(seg => {
+            if (seg.val <= 0) return;
+            const h = (seg.val / maxCount) * chartH;
+            cursorY -= h;
+            ctx.fillStyle = seg.color;
+            ctx.fillRect(x, cursorY, barW, h);
+            ctx.strokeStyle = '#0d1117';
+            ctx.lineWidth = 0.5;
+            ctx.strokeRect(x, cursorY, barW, h);
+        });
+        canvas._reliabilityHits.push({ x, y: cursorY, w: barW, h: baseY - cursorY, cx, sprint: s, a });
+        if (a.total > 0) linePts.push({ x: cx, y: yPct((a.cert / a.total) * 100), pct: (a.cert / a.total) * 100, sprint: s });
+        ctx.fillStyle = '#c9d1d9';
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText(s, cx, height - padBottom + 18);
+    });
+    if (linePts.length > 1) {
+        ctx.strokeStyle = '#58a6ff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        linePts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
+        ctx.stroke();
+    }
+    linePts.forEach(p => {
+        ctx.fillStyle = '#58a6ff';
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
+        ctx.fill();
+    });
+    let tip = document.getElementById('swarm-reliability-tooltip');
+    if (!tip) {
+        tip = document.createElement('div');
+        tip.id = 'swarm-reliability-tooltip';
+        tip.style.cssText = 'position:fixed; z-index:9999; display:none; background:#161b22; border:1px solid #30363d; border-radius:6px; padding:8px 10px; font-family:"JetBrains Mono",monospace; font-size:11px; color:#e6edf3; pointer-events:none; box-shadow:0 4px 12px rgba(0,0,0,0.5);';
+        document.body.appendChild(tip);
+    }
+    canvas.onmousemove = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        const mx = (e.clientX - rect.left) * (width / rect.width);
+        const my = (e.clientY - rect.top) * (height / rect.height);
+        const hit = (canvas._reliabilityHits || []).find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
+        if (!hit) { tip.style.display = 'none'; return; }
+        const a = hit.a;
+        const pct = a.total > 0 ? (a.cert / a.total) * 100 : 0;
+        tip.innerHTML = '<b>Sprint #' + hit.sprint + '</b><br>Certified: <span style="color:#3fb950">' + a.cert + '/' + a.total + ' (' + pct.toFixed(0) + '%)</span><br>Escalated: <span style="color:#d29922">' + a.esc + '</span><br>Aborted: <span style="color:#f85149">' + a.abort + '</span> (DISPATCH_FAILED ' + a.raw.dispatch_failed + ' · API_ERROR ' + a.raw.api_error + (a.raw.other ? ' · other ' + a.raw.other : '') + ')<br>Wasted: <span style="color:#f85149">' + Math.floor(a.wf) + ' min wall</span>';
+        tip.style.display = 'block';
+        tip.style.left = Math.min(window.innerWidth - 300, e.clientX + 14) + 'px';
+        tip.style.top = (e.clientY + 14) + 'px';
+    };
+    canvas.onmouseleave = () => { tip.style.display = 'none'; };
+    ctx.fillStyle = '#8b949e';
+    ctx.font = '10px "JetBrains Mono", monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText('▲ Run Count (stacked) · ─ Success Rate %', padLeft, padTop - 12);
+}
+
 function formatTurnDate(ts, timeStr) {
     if (!ts) return timeStr || '';
     const d = new Date(ts > 1e11 ? ts : ts * 1000);
@@ -1234,6 +1380,7 @@ async function loadDelegationRuns() {
         renderDelegationSummary(data.summary || {});
         renderDelegationFilters(delegationRuns);
         renderSwarmTokenChart(delegationRuns);
+        renderSwarmReliabilityChart(delegationRuns);
         renderDelegationRuns(delegationRuns, delegationFilter);
     } catch (e) {
         console.warn('[Benchmarks] Delegation runs unreachable:', e);

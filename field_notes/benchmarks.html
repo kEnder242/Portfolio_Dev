@@ -804,6 +804,23 @@
                 </div>
             </div>
 
+            <div class="chart-block" style="margin: 18px 0;">
+                <div class="chart-title">🎯 Swarm Reliability &amp; Outcomes (Run Count &amp; Success Rate %)</div>
+                <div class="chart-subtitle" style="margin-bottom:8px;">Tracks local delegation stability sprint-over-sprint — Certified vs Escalated vs Red Aborts.</div>
+                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0 10px 0;">
+                    <button class="view-btn active" id="btn-rel-local" onclick="setReliabilityTier('local')">🟢 Local Silicon</button>
+                    <button class="view-btn" id="btn-rel-all" onclick="setReliabilityTier('all')">🌐 All Swarm</button>
+                </div>
+                <div style="display:flex; gap:18px; align-items:center; margin:0 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#3fb950; display:inline-block;"></span>Certified</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#d29922; display:inline-block;"></span>Escalated</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#f85149; display:inline-block;"></span>Aborted</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:2px; background:#58a6ff; display:inline-block;"></span>Success Rate %</span>
+                </div>
+                <canvas id="swarm-reliability-chart" width="1000" height="220" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
+                <div id="rel-agy-footnote" style="display:none; margin-top:8px; font-family:'JetBrains Mono', monospace; font-size:0.70rem; color:#8b949e;">Note: Fallback AGY 100% certification is a logging artifact (--log-agy only writes on completion); aborted durations are watchdog-censored lower bounds.</div>
+            </div>
+
 <div class="delegation-filter-row" id="delegation-sprint-filter">
                 <select id="delegation-sprint-select" onchange="filterDelegationRuns(this.value)"></select>
             </div>
@@ -1115,6 +1132,17 @@
         window.setThroughputView = setThroughputView;
         window.setDecodeEfficiencyView = setDecodeEfficiencyView;
         window.setDelegationView = setDelegationView;
+        window.setReliabilityTier = function(tier) {
+            const bl = document.getElementById('btn-rel-local');
+            const ba = document.getElementById('btn-rel-all');
+            if (bl) bl.classList.remove('active');
+            if (ba) ba.classList.remove('active');
+            if (tier === 'local') { if (bl) bl.classList.add('active'); } else { if (ba) ba.classList.add('active'); }
+            const fn = document.getElementById('rel-agy-footnote');
+            if (fn) fn.style.display = (tier === 'all') ? 'block' : 'none';
+            window.reliabilityTier = tier;
+            if (window._lastDelegationRuns && typeof renderSwarmReliabilityChart === 'function') renderSwarmReliabilityChart(window._lastDelegationRuns);
+        };
     </script>
     <script src="script.js?v=8652d164"></script>
     <script src="benchmarks.js?v=fe0e07eb"></script>
