@@ -18391,7 +18391,7 @@ Emits authoritative <code>daily_accountability_digest.json</code> using atomic t
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Mechanism</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Event listeners in <code>intercom_v2.js</code>, <code>POST /feedback</code> handler in <code>router.py</code>, and <code>step_trace_attribution()</code> in <code>cognitive_hub.py</code>.</p>
+                    <p>Event listeners in <code>intercom_v2.js</code>, <code>POST /feedback</code> handler in <code>router.py</code>, and <code>step_trace_attribution()</code> in <code>cognitive_hub.py</code> (hardened in Sprint 118.0 Phase 3 via bounded 20-entry <code>request_id</code>-keyed LRU turn-artifact cache <code>cache_turn_artifacts()</code> / <code>get_turn_artifacts()</code> eliminating cross-turn bleed, plus probe-isolated <code>cleanup_probe_exemplar()</code>; verified in <code>HomeLabAI/src/tests/test_step_trace_attribution.py</code> &amp; <code>HomeLabAI/src/tests/test_foyer_feedback.py</code>).</p>
                 </div>
             </div>     </div>
                             </details>
@@ -18639,7 +18639,7 @@ Emits authoritative <code>daily_accountability_digest.json</code> using atomic t
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Rationale</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Solves the L3 exploratory wandering failure mode by replacing static prompt injection with dynamic, tool-gated context delivery.</p>
+                    <p>Solves the L3 exploratory wandering failure mode by replacing static prompt injection with dynamic, tool-gated context delivery. Hardened in Sprint 118.0 Phase 5 (<code>HomeLabAI/src/mcp/clara_dna_mcp_server.py</code>, <code>HomeLabAI/src/tests/delegate.py</code>, <code>HomeLabAI/src/tests/test_harness_hardening.py</code>) with subrepo-canonical <code>jit_stage</code>/<code>jit_research</code> path keys + <code>append=True</code> multi-blueprint merging, explicit <code>safe_patch</code> block deletions (<code>new_pattern=""</code> for unique blocks <code>&gt;= 8</code> non-whitespace chars), retrospective-safe <code>_detect_active_blocker()</code>, and <code>--dir</code>-preserving <code>_resolve_verification_cwd()</code>.</p>
                 </div>
             </div>     </div>
                             </details>
@@ -19041,8 +19041,8 @@ Emits authoritative <code>daily_accountability_digest.json</code> using atomic t
                     <ol>
 <li><strong>The Agency &amp; Model Skepticism Paradox:</strong> Open-weights conductor models (e.g. Qwen 27B) often resist halting or admitting defeat via <code>[BLOCKER REPORT]</code> when faced with ambiguous specifications, conflicting test assertions, or missing domain schemas. Models perceive termination as failure/loss of control, often spiraling into endless bash wandering or hallucinated code searches.</li>
 <li><strong>Psychological Peer Escalation:</strong> Provides the model with an attractive, authoritative peer-consulting tool (<code>ask_oracle(question, current_hypothesis, code_inspected)</code>). The model believes it is consulting the Tier 1 Strategic Oracle (AGY) while maintaining conductor agency, rather than failing.</li>
-<li><strong>Clean-Kill Handback via Unix Harness:</strong> When Atlas executes <code>ask_oracle</code>, the MCP server persists the consultation structured payload. The execution harness (<code>delegate.py</code>) intercepts the tool call in its live telemetry polling loop, logs <code>ORACLE_CONSULTATION_REQUESTED</code>, prints the structured diagnostic report directly to standard out for AGY, cleanly frees resources/aborts the active model stream, and exits with code 3.</li>
-<li><strong>Resumption &amp; Session Reconnection:</strong> OpenCode preserves the conversation history on its REST endpoint. Tier 1 (AGY) evaluates the consultation report in its prompt, resolves the architectural ambiguity or corrects the contract, and can seamlessly reconnect to the paused session via <code>delegate.py --resume &lt;session_id&gt; --answer '&lt;guidance&gt;'</code> or re-dispatch with corrected context.</li>
+<li><strong>Clean-Kill Handback via Unix Harness:</strong> When Atlas executes <code>ask_oracle</code>, the MCP server persists the consultation structured payload. The execution harness (<code>delegate.py</code>) intercepts the tool call via session-scoped message polling plus an epoch- and agent-gated (<code>atlas</code>-only, <code>mtime &gt;= dispatch_start_time</code>) <code>.jit_cache/oracle_request.json</code> fallback — keeping parallel <code>--mode oracle</code>/<code>--mode cloud</code> workers immune to cross-kills and preserving <code>oracle_request.json</code> on disk until the next ask. On intercept, it logs <code>ORACLE_CONSULTATION_REQUESTED</code>, prints the structured diagnostic report, saves session-keyed pause metadata (<code>.jit_cache/paused_session_&lt;session_id&gt;.json</code> + latest pointer <code>.jit_cache/paused_session.json</code>), aborts the stream, and exits with code 3. Watchdog aborts (<code>_WATCHDOG_ABORT_TRIGGERED</code>) are explicitly guarded ahead of partial abort payloads so they always exit non-zero and skip verification.</li>
+<li><strong>Resumption &amp; Session Reconnection:</strong> OpenCode preserves the conversation history on its REST endpoint. Tier 1 (AGY) evaluates the consultation report and reconnects via <code>delegate.py --feedback '&lt;guidance&gt;'</code> or <code>delegate.py --resume &lt;session_id&gt; --feedback '&lt;guidance&gt;'</code>, loading strictly session-matched pause metadata while honoring explicit CLI flag overrides (<code>--story</code>, <code>--verification</code>, <code>--mode</code>).</li>
 </ol>
                 </div>
             </div>
@@ -20009,6 +20009,7 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
 <li><strong>Infrastructure Architecture:</strong> <a href="file:///home/jallred/Dev_Lab/HomeLabAI/docs/LAB_INFRASTRUCTURE.md"><code>HomeLabAI/docs/LAB_INFRASTRUCTURE.md:LAB-126</code></a></li>
 <li><strong>Historical Playbook Anchor:</strong> <a href="file:///home/jallred/Dev_Lab/Portfolio_Dev/docs/playbooks/OPENAGENT_HANDOVER_PLAYBOOK.md#L30"><code>Portfolio_Dev/docs/playbooks/OPENAGENT_HANDOVER_PLAYBOOK.md:Spr 108.10</code></a></li>
 <li><strong>Modprobe Power Config:</strong> <code>/etc/modprobe.d/iwlwifi.conf</code></li>
+<li><strong>Dual-Homed ARP Isolation Sysctl:</strong> <code>/etc/sysctl.d/99-dual-home-arp.conf</code></li>
 </ul>
                 </div>
             </div>
@@ -20499,13 +20500,13 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Sprint</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p>Sprint 117.0 (Phases 1–3) | <strong>Status:</strong> ACTIVE | <strong>Code:</strong> <code>HomeLabAI/src/logic/speculative_triage.py</code>, <code>HomeLabAI/src/logic/cognitive_hub.py</code>, <code>HomeLabAI/src/logic/traversal_dispatcher.py</code>, <code>HomeLabAI/config/infrastructure.json</code></p>
+                    <p>Sprint 110.0</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
                 <span class="field-label">Tags</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
-                    <p><code>[FEAT-586](#FEAT-586)</code>, <code>[FEAT-584](#FEAT-584)</code>, <code>[VIBE-020]</code>, <code>[BKM-103]</code>, <code>[BKM-015]</code>, <code>[BKM-068]</code></p>
+                    <p><code>#script_dna</code>, <code>#ambient_recall</code>, <code>#diagnostic_ledger</code>, <code>#chromadb</code>, <code>#physicians_catalog</code>, <code>[BKM-081]</code>, <code>[BKM-086]</code></p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">
@@ -20518,6 +20519,256 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
                 <span class="field-label">Logic</span>
                 <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
                     <p>Creates a first-class <code>SCRIPT</code> DNA domain (<code>[SCR-xxx]</code>) cataloging all 105 active and historical diagnostic instruments from <code>DIAGNOSTIC_SCRIPT_MAP.md</code> (Section 1–18). Ingests tools into ChromaDB collection <code>diagnostic_dna</code> on port 8001 with structured metadata (<code>script_id</code>, <code>name</code>, <code>path</code>, <code>status</code>, <code>goal</code>, <code>source</code>, <code>type: SCRIPT</code>). Wires the ambient recall sentinel in <code>ambient_recall.py</code> to recognize <code>SCR-xxx</code> identifiers and query <code>diagnostic_dna</code> vectors during prompt construction, ambiently surfacing relevant diagnostic harnesses into context when matching operational or forensic symptoms occur.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Rationale</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Eliminates tool amnesia across sprints by elevating ad-hoc test scripts and diagnostic gauntlets to first-class, semantically searchable CLaRa-DNA behavioral cards.</p>
+                </div>
+            </div>     </div>
+                            </details>
+                        </td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <span class="impact-badge impact-live">ACTIVE</span>
+                        </td>
+                    </tr>
+                    <tr id="FEAT-693">
+                        <td style="font-weight: bold; color: var(--accent-color); font-family: var(--font-stack); vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">FEAT-693</td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <details class="feature-details">
+                                <summary>
+                                    Hold-Last (`LOCF`) `p95`-Normalized Inference Step Timeline & Windowed Telemetry
+                                </summary>
+                                <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Sprint</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Sprint 118.0 (Phases 4–5)</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Tags</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>[FEAT-T20.2]</code>, <code>[FEAT-463](#FEAT-463)</code>, <code>[WIS-015]</code>, <code>[BKM-024]</code>, <code>#locf</code>, <code>#p95_scaling</code>, <code>#inference_telemetry</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Code</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/status.html#L368" style="color:var(--accent-color); text-decoration:none;">Portfolio_Dev/field_notes/status.html</a>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Logic</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Upgrades <code>/telemetry_kpi</code> with <code>?hours=</code> time-windowing (<code>0.1–168h</code>), plumbs ground-truth tokenizer <code>prompt_tokens</code> (<code>usage.prompt_tokens</code> / <code>prompt_eval_count</code>) into <code>TelemetrySample</code> / <code>telemetry_ledger.jsonl</code>, and renders a Grafana-sized (<code>400px</code>) Hold-Last (Last-Observation-Carried-Forward) step-plateau chart across 6 toggleable series (<code>TTFT (ms)</code>, <code>IN TOK</code>, <code>OUT TOK</code>, <code>TOK/S</code>, <code>GPU W</code>, <code>JOULES (J)</code>). Each turn establishes a persistent horizontal plateau until the next turn arrives (seeded at the left edge via <code>priorHeld</code>, with baseline ticks marking fresh turns), normalized linearly against each series's robust <code>p95</code> (<code>104%</code> soft headroom ceiling).</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Mechanism</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>buildInferenceBuckets()</code> and <code>drawInferenceBlendTimeline()</code> in <code>status.html</code>; <code>handle_telemetry_kpi</code> &amp; <code>handle_telemetry_ingest</code> in <code>router.py</code>; <code>test_telemetry_kpi_window.py</code> &amp; <code>test_telemetry_grounding.py</code>.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Rationale</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Sparse, heavy-tailed LLM inference events (<code>22×</code> max-to-median TTFT range) flatten traditional max-scaled or zero-filled line charts into unreadable spikes while failing to align with continuous Grafana sweeps (<code>1H</code> / <code>8H</code> / <code>24H</code> / <code>7D</code>). Hold-last <code>p95</code> plateaus make prefill (<code>TTFT</code> + <code>IN TOK</code>), decode (<code>OUT TOK</code> + <code>TOK/S</code>), and energy (<code>GPU W</code> + <code>JOULES</code>) step proportionally on one noise-free panel.</p>
+                </div>
+            </div>     </div>
+                            </details>
+                        </td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <span class="impact-badge impact-live">ACTIVE</span>
+                        </td>
+                    </tr>
+                    <tr id="FEAT-694">
+                        <td style="font-weight: bold; color: var(--accent-color); font-family: var(--font-stack); vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">FEAT-694</td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <details class="feature-details">
+                                <summary>
+                                    Unified Swarm Trajectory, Flame-Stacked Reliability & Δt1–Δt5 Round Table Scatters
+                                </summary>
+                                <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Sprint</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Sprint 118.0 (Phases 4–5)</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Tags</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>[FEAT-496](#FEAT-496)</code>, <code>[FEAT-525](#FEAT-525)</code>, <code>[SCR-082]</code>, <code>[BKM-024]</code>, <code>#swarm_reliability</code>, <code>#round_table_scatters</code>, <code>#grafana_triage</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Code</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/benchmarks.html#L785" style="color:var(--accent-color); text-decoration:none;">Portfolio_Dev/field_notes/benchmarks.html</a>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Logic</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Blends <code>Tokens per Sprint</code> (stacked by tier with solid <code>CERTIFIED</code> vs. hatched <code>ESCALATED</code> fills), <code>Local Reliability</code>, and <code>Swarm Reliability</code> (bottom→top <code>Aborted</code> Red → <code>Escalated</code> Amber → <code>Certified</code> Green flame-stacked run counts) into one unified <code>.chart-card</code> on <code>benchmarks.html</code>. Unifies <code>Live Round Table Telemetry</code> across monotonic log-scale <code>Elapsed Time</code> and live 7-day Δt1–Δt5-colored X/Y scatters (<code>Joules vs. Output Tokens</code>, <code>TTFT vs. Prompt Tokens</code> with <code>Output Tokens</code> fallback, and <code>GPU Power (W) vs. Output Tokens</code>), paired with Grafana <code>0–100%</code> <code>System Triage (%)</code> (<code>panelId=12</code>).</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Mechanism</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>setDelegationSubTab()</code>, <code>setRoundTableSubTab()</code>, and Canvas 2D renderers in <code>benchmarks.html</code> / <code>benchmarks.js</code>; Grafana <code>pinky_dashboard.json</code> Panel 12.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Rationale</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Consolidates scattered delegation and round-table charts into two cohesive multi-tab <code>.chart-card</code> workspaces while retiring the ephemeral 5s <code>/sys_metrics</code> browser poller in favor of persistent 7-day Prometheus/Grafana retention.</p>
+                </div>
+            </div>     </div>
+                            </details>
+                        </td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <span class="impact-badge impact-live">ACTIVE</span>
+                        </td>
+                    </tr>
+                    <tr id="FEAT-695">
+                        <td style="font-weight: bold; color: var(--accent-color); font-family: var(--font-stack); vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">FEAT-695</td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <details class="feature-details">
+                                <summary>
+                                    DNA Forge Collapsible Quality, Kabal Staging & Nested Registry HUD
+                                </summary>
+                                <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Sprint</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Sprint 118.0 (Phases 4–5)</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Tags</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>[FEAT-401](#FEAT-401)</code>, <code>[FEAT-596](#FEAT-596)</code>, <code>[FEAT-665](#FEAT-665)</code>, <code>[LOOP-004]</code>, <code>#dna_forge</code>, <code>#rag_eval</code>, <code>#judge_health</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Code</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <a href="https://github.com/kEnder242/Portfolio_Dev/blob/main/dna_forge/templates/dna_forge.html#L30" style="color:var(--accent-color); text-decoration:none;">Portfolio_Dev/dna_forge/templates/dna_forge.html</a>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Logic</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Relocates <code>RAG EVAL</code> to the top of DNA Forge while strictly partitioning <code>validation_ledger.jsonl</code> schemas (RAG <code>kender_audit</code> vs. LoRA training vs. fourth-wall feedback), surfacing live 24h Sovereign Judge health from <code>judge_backpressure.jsonl</code>, and dynamically discovering lakehouse draft years (<code>__LAKEHOUSE_YEARS__</code>). Organizes <code>#tab-review-view</code> into a 3-tier collapsible <code>&lt;details&gt;</code> stack: <code>🛡️ Quality &amp; RAG Health</code> (rolled up to a 1-line KPI strip by default) → <code>📑 Active Kabal Staging</code> (rolled up when empty, auto-expanding on <code>+ Stage</code>) → <code>🧬 Federated DNA Registry</code> (open by default, nesting the <code>#wisdom-container</code> card grid inside its roll-up body).</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Mechanism</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Collapsible <code>&lt;details&gt;</code> HUD templates in <code>dna_forge.html</code>, async JSONL evaluators in <code>dna_forge.js</code>, and build-time lakehouse injection in <code>dna_forge_build.py</code>.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Rationale</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Places RAG and Judge quality telemetry directly above DNA card curation while keeping staging and registry controls compact and non-intrusive.</p>
+                </div>
+            </div>     </div>
+                            </details>
+                        </td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <span class="impact-badge impact-live">ACTIVE</span>
+                        </td>
+                    </tr>
+                    <tr id="FEAT-696">
+                        <td style="font-weight: bold; color: var(--accent-color); font-family: var(--font-stack); vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">FEAT-696</td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <details class="feature-details">
+                                <summary>
+                                    Scheduled Standby / Maintenance Window Governance (`maintenance_window.json`)
+                                </summary>
+                                <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Sprint</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Sprint 118.0 (Phases 1–2)</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Tags</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>[FEAT-619](#FEAT-619)</code>, <code>[BKM-024]</code>, <code>[BKM-062]</code>, <code>#maintenance_window</code>, <code>#standby</code>, <code>#anti_green_lie</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Code</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <a href="https://github.com/kEnder242/HomeLabAI/blob/main/src/infra/standalone_accountability_watchdog.py#L1" style="color:var(--accent-color); text-decoration:none;">HomeLabAI/src/infra/standalone_accountability_watchdog.py</a>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Logic</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Implements a declarative, time-bounded <code>HomeLabAI/config/maintenance_window.json</code> (<code>--standby</code> / <code>--resume</code> CLI) that suppresses strictly remote-quorum (<code>Kender</code> / <code>M5 Air</code>) morning probe alarms (<code>MAINTENANCE_DEGRADED</code>) during planned travel while keeping all local <code>z87</code> VRAM, ReBAR, swap, sanitization, and dreaming checks 100% hard-enforced, surfacing amber <code>[MAINTENANCE]</code> badges across the restored 5-card <code>Live Lab Vitals</code> grid in <code>status.html</code>.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Mechanism</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Maintenance window loader and remote-quorum classifier in <code>standalone_accountability_watchdog.py</code>; 5-card health-badge renderer in <code>status.html</code>.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Rationale</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Prevents expected travel offline windows from generating false alarm fatigue without weakening anti-green-lie accountability on the always-on <code>z87</code> host.</p>
+                </div>
+            </div>     </div>
+                            </details>
+                        </td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <span class="impact-badge impact-live">ACTIVE</span>
+                        </td>
+                    </tr>
+                    <tr id="FEAT-697">
+                        <td style="font-weight: bold; color: var(--accent-color); font-family: var(--font-stack); vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">FEAT-697</td>
+                        <td style="vertical-align: top; padding: 4px 8px; border-bottom: 1px solid var(--border-color);">
+                            <details class="feature-details">
+                                <summary>
+                                    Conversational WYWO Overnight Vignette Synthesis & `BKM-092` Standup Framing
+                                </summary>
+                                <div style="margin-top: 6px; border-left: 2px solid var(--accent-dim); padding-left: 12px; padding-top: 2px; padding-bottom: 2px;">
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Sprint</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Sprint 117.0 (Phases 1–3) | <strong>Status:</strong> ACTIVE | <strong>Code:</strong> <code>HomeLabAI/src/logic/speculative_triage.py</code>, <code>HomeLabAI/src/logic/cognitive_hub.py</code>, <code>HomeLabAI/src/logic/traversal_dispatcher.py</code>, <code>HomeLabAI/config/infrastructure.json</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Tags</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>[FEAT-586](#FEAT-586)</code>, <code>[FEAT-584](#FEAT-584)</code>, <code>[VIBE-020]</code>, <code>[BKM-103]</code>, <code>[BKM-015]</code>, <code>[BKM-068]</code></p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Code</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <a href="https://github.com/kEnder242/HomeLabAI/blob/main/src/logic/cognitive_hub.py#L2345" style="color:var(--accent-color); text-decoration:none;">HomeLabAI/src/logic/cognitive_hub.py</a>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Logic</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p>Records dated <code>refined_topics</code> in <code>dream_cycle.py</code>, invokes the live vocal LLM in <code>nightly_forge.py</code> Stage 5 (<code>build_wywo_nightly_dialogue()</code>, <code>BKM-015</code>) to persist a warm 4-line Pinky &amp; The Brain overnight banter vignette above the G2 watchdog footer in <code>nightly_dialogue.json</code>, and wraps every WYWO source chunk in <code>cognitive_hub.py</code> with explicit <code>BKM-092</code> temporal provenance headers (<code>Overnight Mice Dialogue</code>, <code>Overnight Dream Excavation (from &lt;year&gt; archive)</code>, <code>Live Lab Runtime (2026)</code>) paired with an in-character WYWO catch-up <code>[MODE]: STANDUP</code> prompt.</p>
+                </div>
+            </div>
+            <div style="margin-bottom: 6px;">
+                <span class="field-label">Mechanism</span>
+                <div class="feature-body" style="font-size: 0.8rem; color: var(--text-color); line-height: 1.3; margin-left: 10px; margin-top: 2px;">
+                    <p><code>DreamManager.refined_topics</code> in <code>dream_cycle.py</code>, <code>build_wywo_nightly_dialogue()</code> in <code>nightly_forge.py</code>, and WYWO payload assembly in <code>cognitive_hub.py</code>.</p>
                 </div>
             </div>
             <div style="margin-bottom: 6px;">

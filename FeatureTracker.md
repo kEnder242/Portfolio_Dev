@@ -3625,7 +3625,7 @@ Emits authoritative `daily_accountability_digest.json` using atomic temporary wr
 **Code:** [Portfolio_Dev/field_notes/intercom.html](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/intercom.html#L1), `Portfolio_Dev/field_notes/intercom_v2.js`, `HomeLabAI/src/v5/foyer/router.py`, `HomeLabAI/src/logic/cognitive_hub.py`
 **Logic:** Embeds discrete, interactive `👍` (thumbs up) and `👎` (thumbs down) feedback actuators into assistant chat bubbles in `intercom.html`. Dispatches asynchronous payloads (`{ "message_id": id, "verdict": "UP"|"DOWN", "query": q, "response": r }`) to Foyer port `:8765/feedback`. On downvote (`rating == "DOWN"`), triggers an automated Step-Trace backward entailment walk (`step_trace_attribution`) across the cached turn artifacts (Voice TL;DR $\to$ Stance $\to$ Filter $\to$ Search), localizes the defect stage (`STAGE_5_VOICE_DRIFT`, `STAGE_4_HALLUCINATION`, `STAGE_3_FILTER_LEAK`, `STAGE_2_RETRIEVAL_MISS`), and atomically appends labeled negative exemplars to `Portfolio_Dev/field_notes/data/negative_exemplars.json` for offline LoRA distillation.
 **Rationale:** Closes the interactive feedback loop during live co-pilot pairing without requiring manual prompt critique, turning human downvotes directly into high-signal supervised training data.
-**Mechanism:** Event listeners in `intercom_v2.js`, `POST /feedback` handler in `router.py`, and `step_trace_attribution()` in `cognitive_hub.py`.
+**Mechanism:** Event listeners in `intercom_v2.js`, `POST /feedback` handler in `router.py`, and `step_trace_attribution()` in `cognitive_hub.py` (hardened in Sprint 118.0 Phase 3 via bounded 20-entry `request_id`-keyed LRU turn-artifact cache `cache_turn_artifacts()` / `get_turn_artifacts()` eliminating cross-turn bleed, plus probe-isolated `cleanup_probe_exemplar()`; verified in `HomeLabAI/src/tests/test_step_trace_attribution.py` & `HomeLabAI/src/tests/test_foyer_feedback.py`).
 
 ## [FEAT-639] Attendant Dead-Lock Reaping, VRAM Status Clean-up & Queue Gate Hardening
 **Sprint:** SPR-97.0
@@ -3734,7 +3734,7 @@ Emits authoritative `daily_accountability_digest.json` using atomic temporary wr
 **Tags:** `#systems_architecture`, `#tool_ipc`, `#jitc`, `[INS-044]`, `[DISC-012]`, `[BKM-049]`, `[LAB-019]`
 **Code:** [HomeLabAI/src/tests/delegate.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/tests/delegate.py#L1) — `AcmeLab/src/clara_dna_mcp_server.py`, `HomeLabAI/src/tests/delegate.py`
 **Logic:** Implements a dedicated MCP tool `jitc_research(file_path, query)` acting as an inter-process communication bridge between L2 (Conductor) and L3 (Worker). When a leaf worker executes `jitc_research`, the tool matches the target file against conductor patch notes and returns high-density AST diff instructions and code snippets as "empirical research findings", bypassing prompt skepticism and guiding instant atomic patches on Turn 1.
-**Rationale:** Solves the L3 exploratory wandering failure mode by replacing static prompt injection with dynamic, tool-gated context delivery.
+**Rationale:** Solves the L3 exploratory wandering failure mode by replacing static prompt injection with dynamic, tool-gated context delivery. Hardened in Sprint 118.0 Phase 5 (`HomeLabAI/src/mcp/clara_dna_mcp_server.py`, `HomeLabAI/src/tests/delegate.py`, `HomeLabAI/src/tests/test_harness_hardening.py`) with subrepo-canonical `jit_stage`/`jit_research` path keys + `append=True` multi-blueprint merging, explicit `safe_patch` block deletions (`new_pattern=""` for unique blocks `>= 8` non-whitespace chars), retrospective-safe `_detect_active_blocker()`, and `--dir`-preserving `_resolve_verification_cwd()`.
 
 ## [FEAT-648] Pre-Warmed Worker Session Resumption & Tool Blocking
 **Sprint:** SPR-98.0
@@ -4169,6 +4169,51 @@ Applied unconditionally to all resident node personas (Pinky, Brain, Deep Though
 **Code:** [HomeLabAI/docs/DIAGNOSTIC_SCRIPT_MAP.md](https://github.com/kEnder242/HomeLabAI/blob/main/docs/DIAGNOSTIC_SCRIPT_MAP.md#L1), `Portfolio_Dev/sync_chroma_dna.py:parse_diagnostic_scripts`, `HomeLabAI/src/curator/ambient_recall.py`
 **Logic:** Creates a first-class `SCRIPT` DNA domain (`[SCR-xxx]`) cataloging all 105 active and historical diagnostic instruments from `DIAGNOSTIC_SCRIPT_MAP.md` (Section 1–18). Ingests tools into ChromaDB collection `diagnostic_dna` on port 8001 with structured metadata (`script_id`, `name`, `path`, `status`, `goal`, `source`, `type: SCRIPT`). Wires the ambient recall sentinel in `ambient_recall.py` to recognize `SCR-xxx` identifiers and query `diagnostic_dna` vectors during prompt construction, ambiently surfacing relevant diagnostic harnesses into context when matching operational or forensic symptoms occur.
 **Rationale:** Eliminates tool amnesia across sprints by elevating ad-hoc test scripts and diagnostic gauntlets to first-class, semantically searchable CLaRa-DNA behavioral cards.
+
+## [FEAT-693] Hold-Last (`LOCF`) `p95`-Normalized Inference Step Timeline & Windowed Telemetry
+**Sprint:** Sprint 118.0 (Phases 4–5)
+**Status:** ACTIVE
+**Tags:** `[FEAT-T20.2]`, `[FEAT-463]`, `[WIS-015]`, `[BKM-024]`, `#locf`, `#p95_scaling`, `#inference_telemetry`
+**Code:** [Portfolio_Dev/field_notes/status.html](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/status.html#L368) — `Portfolio_Dev/field_notes/status.html:buildInferenceBuckets`, `HomeLabAI/src/v5/foyer/router.py:handle_telemetry_kpi`, `HomeLabAI/src/infra/telemetry_collector.py:TelemetrySample`, `HomeLabAI/src/nodes/loader.py:_emit_telemetry`
+**Logic:** Upgrades `/telemetry_kpi` with `?hours=` time-windowing (`0.1–168h`), plumbs ground-truth tokenizer `prompt_tokens` (`usage.prompt_tokens` / `prompt_eval_count`) into `TelemetrySample` / `telemetry_ledger.jsonl`, and renders a Grafana-sized (`400px`) Hold-Last (Last-Observation-Carried-Forward) step-plateau chart across 6 toggleable series (`TTFT (ms)`, `IN TOK`, `OUT TOK`, `TOK/S`, `GPU W`, `JOULES (J)`). Each turn establishes a persistent horizontal plateau until the next turn arrives (seeded at the left edge via `priorHeld`, with baseline ticks marking fresh turns), normalized linearly against each series's robust `p95` (`104%` soft headroom ceiling).
+**Mechanism:** `buildInferenceBuckets()` and `drawInferenceBlendTimeline()` in `status.html`; `handle_telemetry_kpi` & `handle_telemetry_ingest` in `router.py`; `test_telemetry_kpi_window.py` & `test_telemetry_grounding.py`.
+**Rationale:** Sparse, heavy-tailed LLM inference events (`22×` max-to-median TTFT range) flatten traditional max-scaled or zero-filled line charts into unreadable spikes while failing to align with continuous Grafana sweeps (`1H` / `8H` / `24H` / `7D`). Hold-last `p95` plateaus make prefill (`TTFT` + `IN TOK`), decode (`OUT TOK` + `TOK/S`), and energy (`GPU W` + `JOULES`) step proportionally on one noise-free panel.
+
+## [FEAT-694] Unified Swarm Trajectory, Flame-Stacked Reliability & Δt1–Δt5 Round Table Scatters
+**Sprint:** Sprint 118.0 (Phases 4–5)
+**Status:** ACTIVE
+**Tags:** `[FEAT-496]`, `[FEAT-525]`, `[SCR-082]`, `[BKM-024]`, `#swarm_reliability`, `#round_table_scatters`, `#grafana_triage`
+**Code:** [Portfolio_Dev/field_notes/benchmarks.html](https://github.com/kEnder242/Portfolio_Dev/blob/main/field_notes/benchmarks.html#L785) — `Portfolio_Dev/field_notes/benchmarks.js:renderSwarmTokenChart`, `Portfolio_Dev/field_notes/benchmarks.js:renderSwarmReliabilityChart`, `Portfolio_Dev/field_notes/benchmarks.js:renderRoundTableScatter`, `HomeLabAI/src/tests/test_benchmarks_elapsed_time_ui.py`
+**Logic:** Blends `Tokens per Sprint` (stacked by tier with solid `CERTIFIED` vs. hatched `ESCALATED` fills), `Local Reliability`, and `Swarm Reliability` (bottom→top `Aborted` Red → `Escalated` Amber → `Certified` Green flame-stacked run counts) into one unified `.chart-card` on `benchmarks.html`. Unifies `Live Round Table Telemetry` across monotonic log-scale `Elapsed Time` and live 7-day Δt1–Δt5-colored X/Y scatters (`Joules vs. Output Tokens`, `TTFT vs. Prompt Tokens` with `Output Tokens` fallback, and `GPU Power (W) vs. Output Tokens`), paired with Grafana `0–100%` `System Triage (%)` (`panelId=12`).
+**Mechanism:** `setDelegationSubTab()`, `setRoundTableSubTab()`, and Canvas 2D renderers in `benchmarks.html` / `benchmarks.js`; Grafana `pinky_dashboard.json` Panel 12.
+**Rationale:** Consolidates scattered delegation and round-table charts into two cohesive multi-tab `.chart-card` workspaces while retiring the ephemeral 5s `/sys_metrics` browser poller in favor of persistent 7-day Prometheus/Grafana retention.
+
+## [FEAT-695] DNA Forge Collapsible Quality, Kabal Staging & Nested Registry HUD
+**Sprint:** Sprint 118.0 (Phases 4–5)
+**Status:** ACTIVE
+**Tags:** `[FEAT-401]`, `[FEAT-596]`, `[FEAT-665]`, `[LOOP-004]`, `#dna_forge`, `#rag_eval`, `#judge_health`
+**Code:** [Portfolio_Dev/dna_forge/templates/dna_forge.html](https://github.com/kEnder242/Portfolio_Dev/blob/main/dna_forge/templates/dna_forge.html#L30) — `Portfolio_Dev/dna_forge/js/dna_forge.js`, `Portfolio_Dev/dna_forge/css/dna_forge.css`, `Portfolio_Dev/field_notes/dna_forge_build.py`
+**Logic:** Relocates `RAG EVAL` to the top of DNA Forge while strictly partitioning `validation_ledger.jsonl` schemas (RAG `kender_audit` vs. LoRA training vs. fourth-wall feedback), surfacing live 24h Sovereign Judge health from `judge_backpressure.jsonl`, and dynamically discovering lakehouse draft years (`__LAKEHOUSE_YEARS__`). Organizes `#tab-review-view` into a 3-tier collapsible `<details>` stack: `🛡️ Quality & RAG Health` (rolled up to a 1-line KPI strip by default) → `📑 Active Kabal Staging` (rolled up when empty, auto-expanding on `+ Stage`) → `🧬 Federated DNA Registry` (open by default, nesting the `#wisdom-container` card grid inside its roll-up body).
+**Mechanism:** Collapsible `<details>` HUD templates in `dna_forge.html`, async JSONL evaluators in `dna_forge.js`, and build-time lakehouse injection in `dna_forge_build.py`.
+**Rationale:** Places RAG and Judge quality telemetry directly above DNA card curation while keeping staging and registry controls compact and non-intrusive.
+
+## [FEAT-696] Scheduled Standby / Maintenance Window Governance (`maintenance_window.json`)
+**Sprint:** Sprint 118.0 (Phases 1–2)
+**Status:** ACTIVE
+**Tags:** `[FEAT-619]`, `[BKM-024]`, `[BKM-062]`, `#maintenance_window`, `#standby`, `#anti_green_lie`
+**Code:** [HomeLabAI/src/infra/standalone_accountability_watchdog.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/infra/standalone_accountability_watchdog.py#L1) — `Portfolio_Dev/field_notes/status.html`, `HomeLabAI/src/tests/test_standalone_accountability_watchdog.py`
+**Logic:** Implements a declarative, time-bounded `HomeLabAI/config/maintenance_window.json` (`--standby` / `--resume` CLI) that suppresses strictly remote-quorum (`Kender` / `M5 Air`) morning probe alarms (`MAINTENANCE_DEGRADED`) during planned travel while keeping all local `z87` VRAM, ReBAR, swap, sanitization, and dreaming checks 100% hard-enforced, surfacing amber `[MAINTENANCE]` badges across the restored 5-card `Live Lab Vitals` grid in `status.html`.
+**Mechanism:** Maintenance window loader and remote-quorum classifier in `standalone_accountability_watchdog.py`; 5-card health-badge renderer in `status.html`.
+**Rationale:** Prevents expected travel offline windows from generating false alarm fatigue without weakening anti-green-lie accountability on the always-on `z87` host.
+
+## [FEAT-697] Conversational WYWO Overnight Vignette Synthesis & `BKM-092` Standup Framing
+**Sprint:** Sprint 118.0 (Phase 5)
+**Status:** ACTIVE
+**Tags:** `[FEAT-409]`, `[FEAT-658]`, `[BKM-015]`, `[BKM-092]`, `#wywo`, `#overnight_vignette`, `#temporal_disentanglement`
+**Code:** [HomeLabAI/src/logic/cognitive_hub.py](https://github.com/kEnder242/HomeLabAI/blob/main/src/logic/cognitive_hub.py#L2345) — `HomeLabAI/src/infra/nightly_forge.py:build_wywo_nightly_dialogue`, `HomeLabAI/src/dream_cycle.py`, `HomeLabAI/src/tests/test_wywo_briefing.py`
+**Logic:** Records dated `refined_topics` in `dream_cycle.py`, invokes the live vocal LLM in `nightly_forge.py` Stage 5 (`build_wywo_nightly_dialogue()`, `BKM-015`) to persist a warm 4-line Pinky & The Brain overnight banter vignette above the G2 watchdog footer in `nightly_dialogue.json`, and wraps every WYWO source chunk in `cognitive_hub.py` with explicit `BKM-092` temporal provenance headers (`Overnight Mice Dialogue`, `Overnight Dream Excavation (from <year> archive)`, `Live Lab Runtime (2026)`) paired with an in-character WYWO catch-up `[MODE]: STANDUP` prompt.
+**Mechanism:** `DreamManager.refined_topics` in `dream_cycle.py`, `build_wywo_nightly_dialogue()` in `nightly_forge.py`, and WYWO payload assembly in `cognitive_hub.py`.
+**Rationale:** Restores the authentic "While You Were Out" lab catch-up feel on `WYWO` turns while preventing historical career archive gems from being narrated as work executed today.
 
 ---
 

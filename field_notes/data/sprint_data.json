@@ -1,5 +1,28 @@
 [
   {
+    "id": "SPR-118.0",
+    "title": ".0 \u2014 Scheduled Maintenance Window (Travel Mothball) & Watchdog Polish",
+    "origin": {
+      "text": "**Date:** `2026-12-10` **Status:** \u2705 CERTIFIED (AFK Paved Sprint \u2014 `BKM-086`, live `BKM-024` blocked-peer rehearsal & Post-Sprint Oracle Sweep `PASS_WITH_NOTES` closed) **Target Travel Window (Pre-Armed Future-Dated):** `2026-12-13T18:00:00-08:00` \u2192 `2027-01-02T23:59:59-08:00` (Dec 14 departure \u2192 Jan 1 return + pack/unpack buffer) **DNA / Feature A",
+      "source": "SPRINT_PLAN_SPR_118_0.md"
+    },
+    "synthesis": {
+      "narrative_context": "**Date:** `2026-12-10` **Status:** \u2705 CERTIFIED (AFK Paved Sprint \u2014 `BKM-086`, live `BKM-024` blocked-peer rehearsal & Post-Sprint Oracle Sweep `PASS_WITH_NOTES` closed) **Target Travel Window (Pre-Armed Future-Dated):** `2026-12-13T18:00:00-08:00` \u2192 `2027-01-02T23:59:59-08:00` (Dec 14 departure \u2192 Jan 1 return + pack/unpack buffer) **DNA / Feature Anchors:** `[FEAT-619]` / `[FEAT-641]` / `[FEAT-685",
+      "lab_anchors": [
+        "Portfolio_Dev/docs/sprints/active/SPRINT_PLAN_SPR_118_0.md"
+      ],
+      "review_notes": "Active sprint in execution."
+    },
+    "metadata": {
+      "tags": [
+        "sprint-118",
+        "sprint-plan"
+      ],
+      "status": "ACTIVE",
+      "bucket_id": "bucket_5_infra"
+    }
+  },
+  {
     "id": "SPR-117.0",
     "title": "SPRINT 117.0: Triage Two-Axis Unification, Evidence-Gated RAG Soft Floor & Configurable Multi-Node Triage Union",
     "origin": {
