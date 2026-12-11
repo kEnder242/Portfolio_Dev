@@ -782,9 +782,11 @@
                 </div>
             </div>
 
-            <div class="chart-block" style="margin: 18px 0;">
-                <div class="chart-title">🐝 Sovereign Swarm Token Trajectory (Tokens per Sprint)</div>
-                <div class="chart-subtitle" style="margin-bottom:8px;">Total tokens per sprint partitioned by tier — Local Silicon vs Opencode Cloud vs Fallback AGY.</div>
+            <div class="chart-card" style="margin-top: 20px;">
+                <div class="chart-title">
+                    <span>🐝 Sovereign Swarm Token Trajectory (Tokens per Sprint)</span>
+                </div>
+                <div class="chart-subtitle" style="margin: 0 0 10px 0;">Total tokens per sprint partitioned by tier — Local Silicon vs Opencode Cloud vs Fallback AGY.</div>
                 <div class="view-toggle-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin: 8px 0 12px 0;">
                     <div style="display:flex; gap:8px; align-items:center;">
                         <button class="view-btn active" id="btn-delg-bars" onclick="setDelegationView('bars')">📊 Stacked Bars</button>
@@ -794,7 +796,7 @@
                         <span>📊 Categorical (All Sprints · Stacked)</span>
                     </div>
                 </div>
-                <div style="display:flex; gap:18px; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
+                <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Local Silicon</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span><span data-seat-key="cloud_swarm">Opencode Cloud</span></span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>Fallback AGY</span>
@@ -817,14 +819,16 @@
                 </div>
             </div>
 
-            <div class="chart-block" style="margin: 18px 0;">
-                <div class="chart-title">🎯 Swarm Reliability &amp; Outcomes (Run Count)</div>
-                <div class="chart-subtitle" style="margin-bottom:8px;">Tracks delegation stability sprint-over-sprint — flame-stacked Red Aborts (bottom) → Amber Escalated → Green Certified (top).</div>
-                <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0 10px 0;">
+            <div class="chart-card" style="margin-top: 20px;">
+                <div class="chart-title">
+                    <span>🎯 Swarm Reliability &amp; Outcomes (Run Count)</span>
+                </div>
+                <div class="chart-subtitle" style="margin: 0 0 10px 0;">Tracks delegation stability sprint-over-sprint — flame-stacked Red Aborts (bottom) → Amber Escalated → Green Certified (top).</div>
+                <div class="view-toggle-bar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin: 8px 0 12px 0;">
                     <button class="view-btn active" id="btn-rel-local" onclick="setReliabilityTier('local')">🟢 Local Silicon</button>
                     <button class="view-btn" id="btn-rel-all" onclick="setReliabilityTier('all')">🌐 All Swarm</button>
                 </div>
-                <div style="display:flex; gap:18px; align-items:center; margin:0 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
+                <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#f85149; display:inline-block;"></span>Aborted (bottom)</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#d29922; display:inline-block;"></span>Escalated</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#3fb950; display:inline-block;"></span>Certified (top)</span>
@@ -833,26 +837,36 @@
                 <div id="rel-agy-footnote" style="display:none; margin-top:8px; font-family:'JetBrains Mono', monospace; font-size:0.70rem; color:#8b949e;">Note: Fallback AGY 100% certification is a logging artifact (--log-agy only writes on completion); aborted durations are watchdog-censored lower bounds.</div>
             </div>
 
-<div class="delegation-filter-row" id="delegation-sprint-filter">
-                <select id="delegation-sprint-select" onchange="filterDelegationRuns(this.value)"></select>
-            </div>
+            <div class="chart-card" style="margin-top: 20px;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+                    <div>
+                        <div class="chart-title" style="margin-bottom:4px;">
+                            <span>📋 Sprint Delegation Ledger</span>
+                        </div>
+                        <div class="chart-subtitle" style="margin:0;">Click any run row to expand reflection notes, verification status, and L3 sub-inference token receipts.</div>
+                    </div>
+                    <div class="delegation-filter-row" id="delegation-sprint-filter" style="margin:0;">
+                        <select id="delegation-sprint-select" onchange="filterDelegationRuns(this.value)"></select>
+                    </div>
+                </div>
 
-            <div class="table-wrap">
-                <table class="live-stream-table" id="delegation-runs-table">
-                    <thead>
-                        <tr>
-                            <th class="col-chevron"></th>
-                            <th class="col-sprint">Sprint</th>
-                            <th class="col-title">Story / Title</th>
-                            <th class="col-tier">Tier</th>
-                            <th class="col-status">Status</th>
-                            <th class="col-tokens">Tokens</th>
-                            <th class="col-duration">Duration</th>
-                            <th class="col-verified">Verified</th>
-                        </tr>
-                    </thead>
-                    <tbody id="delegation-runs-tbody"></tbody>
-                </table>
+                <div class="table-wrap" style="margin:0;">
+                    <table class="live-stream-table" id="delegation-runs-table">
+                        <thead>
+                            <tr>
+                                <th class="col-chevron"></th>
+                                <th class="col-sprint">Sprint</th>
+                                <th class="col-title">Story / Title</th>
+                                <th class="col-tier">Tier</th>
+                                <th class="col-status">Status</th>
+                                <th class="col-tokens">Tokens</th>
+                                <th class="col-duration">Duration</th>
+                                <th class="col-verified">Verified</th>
+                            </tr>
+                        </thead>
+                        <tbody id="delegation-runs-tbody"></tbody>
+                    </table>
+                </div>
             </div>
         </div>
     
