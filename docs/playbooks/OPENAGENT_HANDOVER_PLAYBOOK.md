@@ -227,7 +227,7 @@ OpenAgent workers perform file edits and execute test suites locally, but are **
 ### 5.4 Swarm Mechanics, Model Tool Limits & Upstream Bug Catalog
 * **Model Tool-Calling Limits (Node KENDER)**:
   * `qwen2.5-coder:14b` does NOT emit OpenAI-compatible `tool_calls` through Ollama's `/v1` endpoint.
-  * `qwen3-14b-16k:latest` DOES emit proper `tool_calls`. All KENDER categories route to `my-windows-4090/qwen3-14b-16k:latest`.
+  * `qwen3-14b-16k:latest` (historical Sprint 50s baseline; superseded in Sprint 100+ by `Qwen3.8-27B-GGUF:UD-Q3_K_XL` per §1) DOES emit proper `tool_calls`.
   * **Ollama Stream Interleaved Stalls:** Do NOT set `"interleaved": { "field": "reasoning_content" }` on Ollama provider models in `opencode.json` as it deadlocks the stream parser on tool calls.
 * **OmO `task()` Internal Mechanics**:
   * Sisyphus only routes work to KENDER when it emits an explicit `task(category="quick", ...)` tool call. Prose instructions without `task()` result in Sisyphus doing all work itself.

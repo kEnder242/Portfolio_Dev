@@ -152,7 +152,7 @@ Rule: Double-Write Protocol must always update workspace repos first before push
             <!-- TAB 3: REVIEW & CARDS VIEW [FEAT-593 / FEAT-598]           -->
             <!-- ========================================================= -->
             <div id="tab-review-view">
-                <!-- 1. Quality & RAG Evaluation Health (Above Census HUD, rolled up by default to 1-line KPI strip) -->
+                <!-- 1. Quality & RAG Evaluation Health (Top — rolled up by default to 1-line KPI strip) -->
                 <details id="forge-rag-eval-panel" class="forge-rag-eval-panel forge-rollup-panel">
                     <summary class="forge-rag-eval-summary">
                         <span class="forge-rag-title">🛡️ Quality &amp; RAG Evaluation Health</span>
@@ -169,7 +169,27 @@ Rule: Double-Write Protocol must always update workspace repos first before push
                     </div>
                 </details>
 
-                <!-- 2. Combined Collapsible Census & Mining Watchdog HUD Banner (Directly controls cards below) -->
+                <!-- 2. Collapsible Active Kabal Staging Dock (Above Registry; 1-line strip when empty, auto-expands on + Stage) -->
+                <details id="bone-rack" class="bone-rack-container kabal-staging-container forge-rollup-panel">
+                    <summary class="bone-rack-summary">
+                        <div class="bone-rack-title-row">
+                            <span class="bone-rack-badge kabal-staging-badge">📑 ACTIVE KABAL STAGING</span>
+                            <input type="text" id="boneCollectionName" class="bone-rack-name-input" onclick="event.stopPropagation();" onkeydown="if(event.key===' '||event.key==='Enter'){event.stopPropagation();}" placeholder="Working Kabal Title..." value="Active Working Caucus">
+                            <span id="boneCountBadge" class="bone-count-badge">0 Cards Staged</span>
+                        </div>
+                        <div class="bone-rack-actions" onclick="event.stopPropagation();">
+                            <button type="button" id="btnStageToWriter" class="studio-btn bone-btn-writer" style="background:rgba(56,189,248,0.15); border-color:#38bdf8; color:#38bdf8;" title="Send staged cards to Applied Writer review drawer">✍️ Open in Writer</button>
+                            <button type="button" id="btnSuggestBones" class="studio-btn bone-btn-suggest" title="Suggest Complementary Cards using vector gap analysis">🧠 Suggest Cards</button>
+                            <button type="button" id="btnSaveBoneCollection" class="studio-btn bone-btn-save" title="Export or save this staged working caucus">💾 Save Kabal</button>
+                            <button type="button" id="btnClearBoneRack" class="studio-btn bone-btn-clear" title="Clear active staged shelf">✖ Clear</button>
+                        </div>
+                    </summary>
+                    <div id="boneDockItems" class="bone-dock-items bone-rack-body">
+                        <div class="bone-dock-empty">No cards staged yet. Click <strong>+ Stage</strong> on any card below to build an active working caucus.</div>
+                    </div>
+                </details>
+
+                <!-- 3. Combined Collapsible Federated DNA Registry (HUD Controls + Watchdog + Cards Grid below roll up together) -->
                 <details class="dna-census-hud forge-rollup-panel" id="dna-census-hud" open>
                     <summary class="census-hud-summary">
                         <div class="census-total-group">
@@ -202,7 +222,7 @@ Rule: Double-Write Protocol must always update workspace repos first before push
                             <span class="census-domain-pill pill-archive" data-filter="archive" id="pillArchive" title="Archived / Rejected Cards">📦 Archived (53)</span>
                         </div>
 
-                        <div class="mining-watchdog-bar">
+                        <div class="mining-watchdog-bar" style="margin-bottom: 14px;">
                             <div class="watchdog-left">
                                 <span>🌙 <strong>Nightly Synthesis Watchdog:</strong></span>
                                 <span class="watchdog-timestamp">Last Sweep: Recent Synthesis Sweep (0d ago)</span>
@@ -212,31 +232,9 @@ Rule: Double-Write Protocol must always update workspace repos first before push
                                 <span style="font-size:0.7rem; opacity:0.85;">[Automated DNA Bridge &amp; Census HUD active.]</span>
                             </div>
                         </div>
-                    </div>
-                </details>
 
-                <!-- 3. Collapsible Active Kabal Staging Dock (1-line strip when empty; auto-expands on + Stage) -->
-                <details id="bone-rack" class="bone-rack-container kabal-staging-container forge-rollup-panel">
-                    <summary class="bone-rack-summary">
-                        <div class="bone-rack-title-row">
-                            <span class="bone-rack-badge kabal-staging-badge">📑 ACTIVE KABAL STAGING</span>
-                            <input type="text" id="boneCollectionName" class="bone-rack-name-input" onclick="event.stopPropagation();" onkeydown="if(event.key===' '||event.key==='Enter'){event.stopPropagation();}" placeholder="Working Kabal Title..." value="Active Working Caucus">
-                            <span id="boneCountBadge" class="bone-count-badge">0 Cards Staged</span>
-                        </div>
-                        <div class="bone-rack-actions" onclick="event.stopPropagation();">
-                            <button type="button" id="btnStageToWriter" class="studio-btn bone-btn-writer" style="background:rgba(56,189,248,0.15); border-color:#38bdf8; color:#38bdf8;" title="Send staged cards to Applied Writer review drawer">✍️ Open in Writer</button>
-                            <button type="button" id="btnSuggestBones" class="studio-btn bone-btn-suggest" title="Suggest Complementary Cards using vector gap analysis">🧠 Suggest Cards</button>
-                            <button type="button" id="btnSaveBoneCollection" class="studio-btn bone-btn-save" title="Export or save this staged working caucus">💾 Save Kabal</button>
-                            <button type="button" id="btnClearBoneRack" class="studio-btn bone-btn-clear" title="Clear active staged shelf">✖ Clear</button>
-                        </div>
-                    </summary>
-                    <div id="boneDockItems" class="bone-dock-items bone-rack-body">
-                        <div class="bone-dock-empty">No cards staged yet. Click <strong>+ Stage</strong> on any card below to build an active working caucus.</div>
-                    </div>
-                </details>
-
-                <!-- Cards Grid View -->
-                <div id="wisdom-container" class="wisdom-grid">
+                        <!-- Cards Grid View (Nested inside Federated DNA Registry roll-up) -->
+                        <div id="wisdom-container" class="wisdom-grid">
 
     <div class="dna-card feat flagged " id="card-FEAT-581" data-card-id="FEAT-581" data-domain="feat" data-kabal-slug="" data-json="{&quot;id&quot;: &quot;FEAT-581&quot;, &quot;title&quot;: &quot;Paper Dataset Architecture &amp; Discrete Storage&quot;, &quot;origin&quot;: {&quot;author&quot;: &quot;Federated Lab&quot;, &quot;text&quot;: &quot;Eliminates concurrent write collisions between human operators and autonomous agents while providing clean git diff tracking for evolving manuscripts.&quot;, &quot;source&quot;: &quot;FeatureTracker.md&quot;, &quot;immutable&quot;: true}, &quot;synthesis&quot;: {&quot;narrative_context&quot;: &quot;Establishes discrete JSON document storage under `Portfolio_Dev/papers/` indexed by `manifest.json`. Papers own structural hierarchy (Sections and Paragraphs with UUIDs) and prose (\&quot;cached word collections\&quot;), decoupling compositional essays from atomic DNA vector stores.\n\n`Portfolio_Dev/papers/manifest.json`, `Portfolio_Dev/papers/paper_jitc_intuition.json`, and Foyer REST API `/paper/*`.&quot;, &quot;lab_anchors&quot;: [&quot;[Portfolio_Dev/papers/manifest.json](https://github.com/kEnder242/Portfolio_Dev/blob/main/papers/manifest.json) \u2014 Discrete Paper Dataset Storage.&quot;], &quot;review_notes&quot;: &quot;Status: PROPOSED&quot;, &quot;refinement_version&quot;: 1}, &quot;metadata&quot;: {&quot;tags&quot;: [&quot;feature&quot;, &quot;code-anchor&quot;, &quot;proposed&quot;], &quot;status&quot;: &quot;PROPOSED&quot;, &quot;bucket_id&quot;: &quot;bucket_5_infra&quot;}, &quot;_sourceCollection&quot;: &quot;feature&quot;}">
         <div class="card-header">
@@ -47231,7 +47229,9 @@ With the breakthrough of the **Unified 3B Base**, we now have the VRAM headroom 
         </div>
     </div>
     
-                </div>
+                        </div>
+                    </div>
+                </details>
             </div>
 
             <!-- ========================================================= -->
