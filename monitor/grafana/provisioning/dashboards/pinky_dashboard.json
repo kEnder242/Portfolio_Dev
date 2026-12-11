@@ -446,6 +446,48 @@
       "title": "Network Bandwidth (Mbps)",
       "type": "timeseries"
     }
+  ,
+  {
+    "datasource": "Prometheus",
+    "fieldConfig": {
+      "defaults": {
+        "color": { "mode": "palette-classic" },
+        "custom": {
+          "drawStyle": "line",
+          "lineInterpolation": "smooth",
+          "lineWidth": 2,
+          "fillOpacity": 8,
+          "spanNulls": true,
+          "showPoints": "never"
+        },
+        "mappings": [],
+        "min": 0,
+        "max": 100,
+        "unit": "percent"
+      },
+      "overrides": []
+    },
+    "gridPos": { "h": 9, "w": 24, "x": 0, "y": 26 },
+    "id": 12,
+    "options": {
+      "legend": { "calcs": [], "displayMode": "list", "placement": "bottom", "showLegend": true },
+      "tooltip": { "mode": "multi", "sort": "desc" }
+    },
+    "pluginVersion": "7.5.2",
+    "targets": [
+      { "expr": "hw_cpu_load_percent", "interval": "", "legendFormat": "CPU Load %", "refId": "A" },
+      { "expr": "DCGM_FI_DEV_GPU_UTIL", "interval": "", "legendFormat": "GPU Util %", "refId": "B" },
+      { "expr": "DCGM_FI_DEV_MEM_COPY_UTIL", "interval": "", "legendFormat": "GPU Mem Copy %", "refId": "C" },
+      { "expr": "(1 - (node_memory_MemAvailable_bytes / node_memory_MemTotal_bytes)) * 100", "interval": "", "legendFormat": "RAM Used %", "refId": "D" },
+      { "expr": "(DCGM_FI_DEV_FB_USED / (DCGM_FI_DEV_FB_USED + DCGM_FI_DEV_FB_FREE)) * 100", "interval": "", "legendFormat": "VRAM Used %", "refId": "E" },
+      { "expr": "((node_memory_SwapTotal_bytes - node_memory_SwapFree_bytes) / clamp_min(node_memory_SwapTotal_bytes, 1)) * 100", "interval": "", "legendFormat": "Swap Used %", "refId": "F" },
+      { "expr": "clamp_max(rate(node_pressure_memory_waiting_seconds_total[1m]) * 100, 100)", "interval": "", "legendFormat": "Mem PSI %", "refId": "G" },
+      { "expr": "clamp_max(rate(node_pressure_cpu_waiting_seconds_total[1m]) * 100, 100)", "interval": "", "legendFormat": "CPU PSI %", "refId": "H" },
+      { "expr": "clamp_max(rate(node_pressure_io_waiting_seconds_total[1m]) * 100, 100)", "interval": "", "legendFormat": "IO PSI %", "refId": "I" }
+    ],
+    "title": "System Triage (%)",
+    "type": "timeseries"
+  }
   ],
   "schemaVersion": 27,
   "style": "dark",
