@@ -277,7 +277,7 @@
                 </div>
             </div>
             <div class="telemetry-box">
-                <iframe id="grafana-main" src="/grafana/d-solo/pinky-status-01/neural-uplink-status?orgId=1&panelId=8&from=now-8h&to=now&theme=dark"></iframe>
+                <iframe id="grafana-main" src="about:blank"></iframe>
                 <div id="kpi-container" style="display:none; min-height:460px; max-height:700px; overflow-y:auto; padding:15px; background:#000;"></div>
                 <!-- rageval-container removed (Sprint 118.17) -->
                 <div style="margin-top: 10px; text-align: center; font-size: 0.8rem; color: #666;">
@@ -348,6 +348,9 @@
         function getStatusGrafanaBase() {
             const isLocal = window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
             return isLocal ? `http://${window.location.hostname}:3000/grafana` : `${window.location.origin}/grafana`;
+        }
+        if (iframeMain) {
+            iframeMain.src = `${getStatusGrafanaBase()}/d-solo/pinky-status-01/neural-uplink-status?orgId=1&panelId=${currentPanelId}&from=now-${currentTimeRange}&to=now&theme=dark`;
         }
 
         function updatePanel(id, btn) {
@@ -802,7 +805,7 @@
                         reasonEl.textContent = data.vitals.reason ? `[${data.vitals.reason.toUpperCase()}]` : '-';
                         
                         intercom.innerHTML = `<span class="status-led ${data.vitals.intercom === 'ONLINE' ? 'led-online' : 'led-offline'}"></span>${data.vitals.intercom}`;
-                        vram.textContent = data.vitals.vram;
+                        if (vram) vram.textContent = data.vitals.vram;
                         if (ram) ram.textContent = data.vitals.ram;
                     }
 
