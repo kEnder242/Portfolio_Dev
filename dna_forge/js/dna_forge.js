@@ -319,6 +319,12 @@
 
         if (badge) badge.textContent = activeBones.length + ' Cards Staged';
 
+        // Auto-expand collapsible Active Kabal Staging dock whenever cards are staged
+        var rackPanel = document.getElementById('bone-rack');
+        if (rackPanel && rackPanel.tagName === 'DETAILS' && activeBones.length > 0) {
+            rackPanel.open = true;
+        }
+
         // Update card button states in DOM
         var stagedIds = new Set(activeBones.map(function(b){ return b.id; }));
         document.querySelectorAll('.btn-card-stage, .btn-card-rack').forEach(function(btn) {
@@ -687,6 +693,10 @@
                 document.querySelectorAll('.census-domain-pill').forEach(function(p){ p.classList.remove('active'); });
                 this.classList.add('active');
                 currentFilter = this.dataset.filter;
+                var filterBadge = document.getElementById('censusActiveFilterBadge');
+                if (filterBadge) {
+                    filterBadge.textContent = 'Filter: ' + (currentFilter === 'all' ? 'ALL' : this.textContent.trim());
+                }
                 if (kabalDropdown) {
                     if (currentFilter === 'kabals') {
                         kabalDropdown.style.display = 'inline-block';

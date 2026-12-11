@@ -577,3 +577,19 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 3. **`delegate.py` false `[BLOCKER_DETECTED]` regex on reflection text (`Story 118.16`):** Atlas's handover reflection quoted its earlier resolved `[BLOCKER REPORT: EMPTY_CONTRACT]` retry, which triggered `delegate.py`'s exit-1 blocker detector even though all 4 edits and `node --check` passed.
 4. **`delegate.py --verification` working directory (`Story 118.17`):** `--verification` executes from `Dev_Lab` root rather than `--dir` (`Portfolio_Dev`), requiring explicit repo-relative paths or `cd` in verification commands.
 5. **Pre-existing `status.html` console errors fixed during live `BKM-024` sweep (`Story 118.18`):** Fixed missing `if (vram)` null guard on `status.html:805` and initial `<iframe id="grafana-main" src="about:blank">` localhost resolution (`getStatusGrafanaBase()`) so `status.html` achieves strict `0` console/page errors in headless Playwright.
+
+---
+
+## Phase 5: Delegation Harness Hardening & DNA Forge Collapsible HUD Ergonomics (`2026-12-10 21:26 PST`)
+
+### §14. Phase 5 Execution Log (`BKM-081` — Direct Non-Delegated Harness Fix + Forge UX Iteration)
+
+1. **Delegation Harness Hardening (`HomeLabAI` `26d6394` — Direct `[AGY:PRIMARY]` per Sprint 117 no-delegation-to-fix-delegation rule):**
+   - `delegate.py`: Extracted `_detect_active_blocker()` (ignores retrospective quotes inside `[HANDOVER REFLECTION]` and inline backticks; matches only top-level start-of-line blocker reports) and `_resolve_verification_cwd()` (matches only relative `(?:Portfolio_Dev|HomeLabAI|www_deploy)/` tokens so absolute `.venv` paths never override explicit `--dir`).
+   - `clara_dna_mcp_server.py`: Canonicalized `jit_stage`/`jit_research` path keys across subrepo prefixes, added `append=True` multi-blueprint merge + overwrite warning + richest/newest recall selection; changed `safe_patch` `new_pattern` default to `None` + `allow_delete: bool = False`, permitting explicit `new_pattern=""` deletions for unique blocks `>= 8` non-whitespace chars while preserving omitted-parameter protection.
+   - Added hermetic unit suite `HomeLabAI/src/tests/test_harness_hardening.py` (`6/6 PASSED` in `0.98s`).
+   - Updated `OPENAGENT_HANDOVER_PLAYBOOK.md` (§2.2 `safe_patch` + `jit_stage` contract sync; appended Sprint 118.0 Ph5 row to §7 Operational Calibration Ledger; §0/`BKM-071` verified already in sync).
+2. **DNA Forge Collapsible HUD Stack (`Portfolio_Dev` — `dna_forge/templates/dna_forge.html`, `dna_forge/css/dna_forge.css`, `dna_forge/js/dna_forge.js`):**
+   - Moved `🛡️ Quality & RAG Evaluation Health` (`#forge-rag-eval-panel`) **above** `dna-census-hud` and defaulted it rolled-up (1-line live KPI summary strip + Refresh button) so card controls sit directly above the cards.
+   - Converted `🧬 Federated DNA Registry` (`#dna-census-hud`) into a matching collapsible `<details>` HUD (open by default) keeping total count, sprint delta, active filter pill badge (`#censusActiveFilterBadge`), compact watchdog status, and live `#dnaSearchInput` accessible even when rolled up.
+   - Converted `📑 ACTIVE KABAL STAGING` (`#bone-rack`) directly above the card grid into a matching collapsible `<details>` dock (collapsed to a slim 1-line action bar when `0 Cards Staged`, auto-expanding in `updateBoneRackUi()` whenever cards are staged).

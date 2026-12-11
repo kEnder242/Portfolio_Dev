@@ -1237,9 +1237,22 @@
 .split-diff-pane.proposed h4 { color: #3fb950; }
 .split-diff-pane pre { white-space: pre-wrap; word-break: break-word; font-family: inherit; margin: 0; outline: none; }
 
-/* [Sprint 118.17] Quality & RAG Evaluation Health Panel (relocated from status.html RAG EVAL tab) */
-.forge-rag-eval-panel { background: #090d13; border: 1px solid #30363d; border-radius: 8px; margin: 12px 0; overflow: hidden; }
-.forge-rag-eval-summary { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 10px 14px; cursor: pointer; background: #0d1117; list-style: none; }
+/* [Sprint 118.17 / Ph5] Unified Collapsible Forge Roll-Up Panels (Quality/RAG, Census HUD, Kabal Staging) */
+.forge-rollup-panel > summary { list-style: none; cursor: pointer; user-select: none; }
+.forge-rollup-panel > summary::-webkit-details-marker { display: none; }
+.forge-rollup-panel > summary::before { content: "▸"; color: #58a6ff; font-size: 0.85rem; margin-right: 4px; display: inline-block; transition: transform 0.15s ease; flex-shrink: 0; }
+.forge-rollup-panel[open] > summary::before { transform: rotate(90deg); }
+
+.dna-census-hud.forge-rollup-panel { padding: 0; overflow: hidden; margin-bottom: 12px; }
+.census-hud-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; padding: 10px 14px; background: #0d1117; }
+.census-hud-body { padding: 12px 16px 14px; border-top: 1px solid #21262d; }
+
+.bone-rack-container.forge-rollup-panel { padding: 0; overflow: hidden; margin-bottom: 16px; }
+.bone-rack-summary { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; background: #0d1117; }
+.bone-rack-body { padding: 12px 16px 14px; border-top: 1px solid #21262d; }
+
+.forge-rag-eval-panel { background: #090d13; border: 1px solid #30363d; border-top: 3px solid #3fb950; border-radius: 8px; margin: 0 0 12px 0; overflow: hidden; }
+.forge-rag-eval-summary { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 14px; cursor: pointer; background: #0d1117; list-style: none; }
 .forge-rag-eval-summary::-webkit-details-marker { display: none; }
 .forge-rag-title { font-size: 0.92rem; font-weight: 700; color: #e6edf3; letter-spacing: 0.3px; }
 .forge-rag-pills { display: flex; gap: 8px; flex-wrap: wrap; flex: 1; }

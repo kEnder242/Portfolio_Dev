@@ -152,49 +152,8 @@ Rule: Double-Write Protocol must always update workspace repos first before push
             <!-- TAB 3: REVIEW & CARDS VIEW [FEAT-593 / FEAT-598]           -->
             <!-- ========================================================= -->
             <div id="tab-review-view">
-                <!-- Top Census & Mining Watchdog HUD Banner -->
-                <div class="dna-census-hud" id="dna-census-hud">
-                    <div class="census-top-row">
-                        <div class="census-total-group">
-                            <span class="census-main-title">🧬 Federated DNA Registry: <strong id="censusTotalCount">__TOTAL_CENSUS__ Cards</strong></span>
-                            <span class="census-delta-badge" title="Verified card growth in active sprint">__SPRINT_DELTA__ Sprint Delta</span>
-                        </div>
-                        <div class="census-search-group">
-                            <input type="text" id="dnaSearchInput" class="census-search-input" placeholder="🔍 Search DNA cards, tags, anchors (__TOTAL_CENSUS__ total)...">
-                        </div>
-                    </div>
-
-                    <div class="census-pills-row">
-                        <span class="census-domain-pill active" data-filter="all" title="Universal Browse (All Domains)">ALL __TOTAL_CENSUS__</span>
-                        <span class="census-domain-pill" data-filter="feature" style="border-color:#58a6ff; color:#58a6ff;" title="Feature DNA">__FEAT_COUNT__ FEAT</span>
-                        <span class="census-domain-pill" data-filter="sprint" style="border-color:#d2a8ff; color:#d2a8ff;" title="Sprint Ledger DNA">__SPRINT_COUNT__ SPRINT</span>
-                        <span class="census-domain-pill" data-filter="behavioral" style="border-color:#3fb950; color:#3fb950;" title="Behavioral Protocols (BKM)">__BKM_COUNT__ BKM</span>
-                        <span class="census-domain-pill" data-filter="philosophy" style="border-color:#a371f7; color:#a371f7;" title="Inspirations &amp; Philosophy">__INS_COUNT__ INS / PHL</span>
-                        <span class="census-domain-pill" data-filter="wisdom" style="border-color:#e3b341; color:#e3b341;" title="War Stories &amp; Empirical Wisdom">__WIS_COUNT__ WIS</span>
-                        <span class="census-domain-pill" data-filter="discovery" style="border-color:#f0883e; color:#f0883e;" title="Discoveries &amp; Timeline">__DISC_COUNT__ DISC</span>
-                        <span class="census-domain-pill" data-filter="rdna" style="border-color:#56d364; color:#56d364;" title="Reverse DNA Question Bank">__RDNA_COUNT__ RDNA</span>
-                        <span class="census-domain-pill" data-filter="gems" style="border-color:#ec4899; color:#ec4899;" title="Synthesized Gems">__GEMS_COUNT__ GEMS</span>
-                        <span class="census-domain-pill" data-filter="kabals" id="pillKabals" style="border-color:#38bdf8; color:#38bdf8;" title="Polymorphic Kabal Collections">📜 KABALS (__KABALS_COUNT__)</span>
-                        <select id="kabalSelectorDropdown" class="kabal-select-dropdown" style="display:none; background:#0d1117; color:#38bdf8; border:1px solid #38bdf8; border-radius:6px; padding:2px 8px; font-size:0.75rem; cursor:pointer;" title="Filter by Specific Kabal">
-                            __KABAL_OPTIONS__
-                        </select>
-                        <span class="census-domain-pill pill-review" data-filter="needs_review" id="pillNeedsReview" title="Needs Operator Review / Flagged Candidates">🚨 Needs Review (__NEEDS_REVIEW__)</span>
-                        <span class="census-domain-pill pill-archive" data-filter="archive" id="pillArchive" title="Archived / Rejected Cards">📦 Archived (__ARCHIVED_COUNT__)</span>
-                    </div>
-
-                    <div class="mining-watchdog-bar">
-                        <div class="watchdog-left">
-                            <span>🌙 <strong>Nightly Synthesis Watchdog:</strong></span>
-                            <span class="watchdog-timestamp">Last Sweep: __LAST_RUN_DISPLAY__ (__DAYS_AGO__d ago)</span>
-                        </div>
-                        <div class="watchdog-alert __STALLED_CLASS__" title="__STALL_REASON__">
-                            <span>__STALL_STATUS_TEXT__</span>
-                            <span style="font-size:0.7rem; opacity:0.85;">[__STALL_REASON_SNIPPET__]</span>
-                        </div>
-                    </div>
-                </div>
-
-                <details id="forge-rag-eval-panel" class="forge-rag-eval-panel" open>
+                <!-- 1. Quality & RAG Evaluation Health (Above Census HUD, rolled up by default to 1-line KPI strip) -->
+                <details id="forge-rag-eval-panel" class="forge-rag-eval-panel forge-rollup-panel">
                     <summary class="forge-rag-eval-summary">
                         <span class="forge-rag-title">🛡️ Quality &amp; RAG Evaluation Health</span>
                         <div class="forge-rag-pills">
@@ -210,25 +169,71 @@ Rule: Double-Write Protocol must always update workspace repos first before push
                     </div>
                 </details>
 
-                <!-- Persistent Active Kabal Staging Shelf (Builder Shelf) -->
-                <div id="bone-rack" class="bone-rack-container kabal-staging-container">
-                    <div class="bone-rack-header">
+                <!-- 2. Combined Collapsible Census & Mining Watchdog HUD Banner (Directly controls cards below) -->
+                <details class="dna-census-hud forge-rollup-panel" id="dna-census-hud" open>
+                    <summary class="census-hud-summary">
+                        <div class="census-total-group">
+                            <span class="census-main-title">🧬 Federated DNA Registry: <strong id="censusTotalCount">__TOTAL_CENSUS__ Cards</strong></span>
+                            <span class="census-delta-badge" title="Verified card growth in active sprint">__SPRINT_DELTA__ Sprint Delta</span>
+                            <span class="forge-rag-pill" id="censusActiveFilterBadge" title="Active domain filter">Filter: ALL</span>
+                            <span class="watchdog-alert __STALLED_CLASS__" style="font-size:0.68rem; padding:2px 7px;" title="__STALL_REASON__">__STALL_STATUS_TEXT__</span>
+                        </div>
+                        <div class="census-search-group" onclick="event.stopPropagation();">
+                            <input type="text" id="dnaSearchInput" class="census-search-input" onclick="event.stopPropagation();" onkeydown="if(event.key===' '||event.key==='Enter'){event.stopPropagation();}" placeholder="🔍 Search DNA cards, tags, anchors (__TOTAL_CENSUS__ total)...">
+                        </div>
+                    </summary>
+
+                    <div class="census-hud-body">
+                        <div class="census-pills-row">
+                            <span class="census-domain-pill active" data-filter="all" title="Universal Browse (All Domains)">ALL __TOTAL_CENSUS__</span>
+                            <span class="census-domain-pill" data-filter="feature" style="border-color:#58a6ff; color:#58a6ff;" title="Feature DNA">__FEAT_COUNT__ FEAT</span>
+                            <span class="census-domain-pill" data-filter="sprint" style="border-color:#d2a8ff; color:#d2a8ff;" title="Sprint Ledger DNA">__SPRINT_COUNT__ SPRINT</span>
+                            <span class="census-domain-pill" data-filter="behavioral" style="border-color:#3fb950; color:#3fb950;" title="Behavioral Protocols (BKM)">__BKM_COUNT__ BKM</span>
+                            <span class="census-domain-pill" data-filter="philosophy" style="border-color:#a371f7; color:#a371f7;" title="Inspirations &amp; Philosophy">__INS_COUNT__ INS / PHL</span>
+                            <span class="census-domain-pill" data-filter="wisdom" style="border-color:#e3b341; color:#e3b341;" title="War Stories &amp; Empirical Wisdom">__WIS_COUNT__ WIS</span>
+                            <span class="census-domain-pill" data-filter="discovery" style="border-color:#f0883e; color:#f0883e;" title="Discoveries &amp; Timeline">__DISC_COUNT__ DISC</span>
+                            <span class="census-domain-pill" data-filter="rdna" style="border-color:#56d364; color:#56d364;" title="Reverse DNA Question Bank">__RDNA_COUNT__ RDNA</span>
+                            <span class="census-domain-pill" data-filter="gems" style="border-color:#ec4899; color:#ec4899;" title="Synthesized Gems">__GEMS_COUNT__ GEMS</span>
+                            <span class="census-domain-pill" data-filter="kabals" id="pillKabals" style="border-color:#38bdf8; color:#38bdf8;" title="Polymorphic Kabal Collections">📜 KABALS (__KABALS_COUNT__)</span>
+                            <select id="kabalSelectorDropdown" class="kabal-select-dropdown" style="display:none; background:#0d1117; color:#38bdf8; border:1px solid #38bdf8; border-radius:6px; padding:2px 8px; font-size:0.75rem; cursor:pointer;" title="Filter by Specific Kabal">
+                                __KABAL_OPTIONS__
+                            </select>
+                            <span class="census-domain-pill pill-review" data-filter="needs_review" id="pillNeedsReview" title="Needs Operator Review / Flagged Candidates">🚨 Needs Review (__NEEDS_REVIEW__)</span>
+                            <span class="census-domain-pill pill-archive" data-filter="archive" id="pillArchive" title="Archived / Rejected Cards">📦 Archived (__ARCHIVED_COUNT__)</span>
+                        </div>
+
+                        <div class="mining-watchdog-bar">
+                            <div class="watchdog-left">
+                                <span>🌙 <strong>Nightly Synthesis Watchdog:</strong></span>
+                                <span class="watchdog-timestamp">Last Sweep: __LAST_RUN_DISPLAY__ (__DAYS_AGO__d ago)</span>
+                            </div>
+                            <div class="watchdog-alert __STALLED_CLASS__" title="__STALL_REASON__">
+                                <span>__STALL_STATUS_TEXT__</span>
+                                <span style="font-size:0.7rem; opacity:0.85;">[__STALL_REASON_SNIPPET__]</span>
+                            </div>
+                        </div>
+                    </div>
+                </details>
+
+                <!-- 3. Collapsible Active Kabal Staging Dock (1-line strip when empty; auto-expands on + Stage) -->
+                <details id="bone-rack" class="bone-rack-container kabal-staging-container forge-rollup-panel">
+                    <summary class="bone-rack-summary">
                         <div class="bone-rack-title-row">
                             <span class="bone-rack-badge kabal-staging-badge">📑 ACTIVE KABAL STAGING</span>
-                            <input type="text" id="boneCollectionName" class="bone-rack-name-input" placeholder="Working Kabal Title..." value="Active Working Caucus">
+                            <input type="text" id="boneCollectionName" class="bone-rack-name-input" onclick="event.stopPropagation();" onkeydown="if(event.key===' '||event.key==='Enter'){event.stopPropagation();}" placeholder="Working Kabal Title..." value="Active Working Caucus">
                             <span id="boneCountBadge" class="bone-count-badge">0 Cards Staged</span>
                         </div>
-                        <div class="bone-rack-actions">
-                            <button id="btnStageToWriter" class="studio-btn bone-btn-writer" style="background:rgba(56,189,248,0.15); border-color:#38bdf8; color:#38bdf8;" title="Send staged cards to Applied Writer review drawer">✍️ Open in Writer</button>
-                            <button id="btnSuggestBones" class="studio-btn bone-btn-suggest" title="Suggest Complementary Cards using vector gap analysis">🧠 Suggest Cards</button>
-                            <button id="btnSaveBoneCollection" class="studio-btn bone-btn-save" title="Export or save this staged working caucus">💾 Save Kabal</button>
-                            <button id="btnClearBoneRack" class="studio-btn bone-btn-clear" title="Clear active staged shelf">✖ Clear</button>
+                        <div class="bone-rack-actions" onclick="event.stopPropagation();">
+                            <button type="button" id="btnStageToWriter" class="studio-btn bone-btn-writer" style="background:rgba(56,189,248,0.15); border-color:#38bdf8; color:#38bdf8;" title="Send staged cards to Applied Writer review drawer">✍️ Open in Writer</button>
+                            <button type="button" id="btnSuggestBones" class="studio-btn bone-btn-suggest" title="Suggest Complementary Cards using vector gap analysis">🧠 Suggest Cards</button>
+                            <button type="button" id="btnSaveBoneCollection" class="studio-btn bone-btn-save" title="Export or save this staged working caucus">💾 Save Kabal</button>
+                            <button type="button" id="btnClearBoneRack" class="studio-btn bone-btn-clear" title="Clear active staged shelf">✖ Clear</button>
                         </div>
-                    </div>
-                    <div id="boneDockItems" class="bone-dock-items">
+                    </summary>
+                    <div id="boneDockItems" class="bone-dock-items bone-rack-body">
                         <div class="bone-dock-empty">No cards staged yet. Click <strong>+ Stage</strong> on any card below to build an active working caucus.</div>
                     </div>
-                </div>
+                </details>
 
                 <!-- Cards Grid View -->
                 <div id="wisdom-container" class="wisdom-grid">
