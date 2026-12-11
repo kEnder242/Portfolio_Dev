@@ -1120,7 +1120,7 @@ function renderSwarmReliabilityChart(runs) {
         ctx.fillText('🎯 No reliability telemetry recorded yet.', width / 2, height / 2);
         return;
     }
-    const padLeft = 50, padRight = 56, padTop = 40, padBottom = 45;
+    const padLeft = 50, padRight = 24, padTop = 40, padBottom = 45;
     const chartW = width - padLeft - padRight;
     const chartH = height - padTop - padBottom;
     const maxCount = Math.max(1, ...sprints.map(s => agg[s].total));
@@ -1129,7 +1129,6 @@ function renderSwarmReliabilityChart(runs) {
     const barW = Math.max(8, Math.min(26, slotW * 0.68));
     const baseY = padTop + chartH;
     const yLeft = (v) => padTop + chartH - (v / maxCount) * chartH;
-    const yPct = (p) => padTop + chartH - (p / 100) * chartH;
     ctx.lineWidth = 1;
     for (let i = 0; i <= 4; i++) {
         const c = (maxCount / 4) * i;
@@ -1143,20 +1142,18 @@ function renderSwarmReliabilityChart(runs) {
         ctx.font = '10px "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
         ctx.fillText(String(Math.round(c)), padLeft - 10, y + 3);
-        ctx.textAlign = 'left';
-        ctx.fillText((c * 25).toFixed(0) + '%', width - padRight + 10, y + 3);
     }
-    const linePts = [];
     canvas._reliabilityHits = [];
     sprints.forEach((s, idx) => {
         const a = agg[s];
         const x = padLeft + slotW * idx + (slotW - barW) / 2;
         const cx = x + barW / 2;
         let cursorY = baseY;
+        // Flame stack bottom -> top: Red Aborted -> Orange/Amber Escalated -> Green Certified
         const segs = [
-            { key: 'cert', val: a.cert, color: '#3fb950' },
+            { key: 'abort', val: a.abort, color: '#f85149' },
             { key: 'esc', val: a.esc, color: '#d29922' },
-            { key: 'abort', val: a.abort, color: '#f85149' }
+            { key: 'cert', val: a.cert, color: '#3fb950' }
         ];
         segs.forEach(seg => {
             if (seg.val <= 0) return;
@@ -1169,24 +1166,10 @@ function renderSwarmReliabilityChart(runs) {
             ctx.strokeRect(x, cursorY, barW, h);
         });
         canvas._reliabilityHits.push({ x, y: cursorY, w: barW, h: baseY - cursorY, cx, sprint: s, a });
-        if (a.total > 0) linePts.push({ x: cx, y: yPct((a.cert / a.total) * 100), pct: (a.cert / a.total) * 100, sprint: s });
         ctx.fillStyle = '#c9d1d9';
         ctx.font = '10px "JetBrains Mono", monospace';
         ctx.textAlign = 'center';
         ctx.fillText(s, cx, height - padBottom + 18);
-    });
-    if (linePts.length > 1) {
-        ctx.strokeStyle = '#58a6ff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        linePts.forEach((p, i) => { if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); });
-        ctx.stroke();
-    }
-    linePts.forEach(p => {
-        ctx.fillStyle = '#58a6ff';
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, 3.5, 0, Math.PI * 2);
-        ctx.fill();
     });
     let tip = document.getElementById('swarm-reliability-tooltip');
     if (!tip) {
@@ -1202,8 +1185,7 @@ function renderSwarmReliabilityChart(runs) {
         const hit = (canvas._reliabilityHits || []).find(b => mx >= b.x && mx <= b.x + b.w && my >= b.y && my <= b.y + b.h);
         if (!hit) { tip.style.display = 'none'; return; }
         const a = hit.a;
-        const pct = a.total > 0 ? (a.cert / a.total) * 100 : 0;
-        tip.innerHTML = '<b>Sprint #' + hit.sprint + '</b><br>Certified: <span style="color:#3fb950">' + a.cert + '/' + a.total + ' (' + pct.toFixed(0) + '%)</span><br>Escalated: <span style="color:#d29922">' + a.esc + '</span><br>Aborted: <span style="color:#f85149">' + a.abort + '</span> (DISPATCH_FAILED ' + a.raw.dispatch_failed + ' · API_ERROR ' + a.raw.api_error + (a.raw.other ? ' · other ' + a.raw.other : '') + ')<br>Wasted: <span style="color:#f85149">' + Math.floor(a.wf) + ' min wall</span>';
+        tip.innerHTML = '<b>Sprint #' + hit.sprint + '</b> (' + a.total + ' runs)<br>Aborted: <span style="color:#f85149">' + a.abort + '</span> (DISPATCH_FAILED ' + a.raw.dispatch_failed + ' · API_ERROR ' + a.raw.api_error + (a.raw.other ? ' · other ' + a.raw.other : '') + ')<br>Escalated: <span style="color:#d29922">' + a.esc + '</span><br>Certified: <span style="color:#3fb950">' + a.cert + '</span><br>Wasted: <span style="color:#f85149">' + Math.floor(a.wf) + ' min wall</span>';
         tip.style.display = 'block';
         tip.style.left = Math.min(window.innerWidth - 300, e.clientX + 14) + 'px';
         tip.style.top = (e.clientY + 14) + 'px';
@@ -1212,7 +1194,7 @@ function renderSwarmReliabilityChart(runs) {
     ctx.fillStyle = '#8b949e';
     ctx.font = '10px "JetBrains Mono", monospace';
     ctx.textAlign = 'left';
-    ctx.fillText('▲ Run Count (stacked) · ─ Success Rate %', padLeft, padTop - 12);
+    ctx.fillText('▲ Run Count (stacked: Aborted → Escalated → Certified)', padLeft, padTop - 12);
 }
 
 function formatTurnDate(ts, timeStr) {
@@ -1567,14 +1549,23 @@ async function renderRoundTableScatter(mode) {
     ctx.fillStyle = '#0d1117';
     ctx.fillRect(0, 0, width, height);
 
-    const palette = { pinky: '#bc8cff', brain: '#f778ba', thought: '#f85149', lab: '#58a6ff' };
+    // Exact Δt1–Δt5 palette matching Live Elapsed Time chart (Blue -> Pink -> Red -> Purple -> Green)
+    const palette = {
+        lab: '#58a6ff',
+        triage: '#58a6ff',
+        brain: '#f778ba',
+        thought: '#f85149',
+        deep_thought: '#f85149',
+        pinky: '#bc8cff',
+        critic: '#3fb950',
+        judge: '#3fb950',
+        sovereign_critic: '#3fb950'
+    };
     const fallback = '#8b949e';
     const nodeColor = (node) => palette[String(node || 'unknown').toLowerCase()] || fallback;
 
     let xLabel = 'Output Tokens ►';
     let yLabel = '▲ Total Energy (Joules)';
-    let rayUnit = 'J/tok';
-    let rayDecimals = 3;
 
     const pts = [];
     samples.forEach(s => {
@@ -1582,16 +1573,16 @@ async function renderRoundTableScatter(mode) {
         if (mode === 'ttft') {
             x = Number(s.total_tokens);
             y = Number(s.ttft_ms);
-            xLabel = 'Output Tokens ►'; yLabel = '▲ TTFT (ms)'; rayUnit = 'ms/tok'; rayDecimals = 2;
+            xLabel = 'Output Tokens ►'; yLabel = '▲ TTFT (ms)';
         } else if (mode === 'watts') {
             x = Number(s.gpu_power_w);
             y = Number(s.tokens_per_sec);
-            xLabel = 'GPU Power Draw (W) ►'; yLabel = '▲ Decode Throughput (tok/s)'; rayUnit = 'tok/s/W'; rayDecimals = 2;
+            xLabel = 'GPU Power Draw (W) ►'; yLabel = '▲ Decode Throughput (tok/s)';
         } else { // joules
             x = Number(s.total_tokens);
             const jpt = Number(s.joules_per_token);
             y = (jpt > 0 && x > 0) ? jpt * x : (Number(s.gpu_power_w) * Number(s.duration_s));
-            xLabel = 'Output Tokens ►'; yLabel = '▲ Total Energy (Joules)'; rayUnit = 'J/tok'; rayDecimals = 3;
+            xLabel = 'Output Tokens ►'; yLabel = '▲ Total Energy (Joules)';
         }
         if (!isFinite(x) || !isFinite(y) || x <= 0 || y <= 0) return;
         pts.push({ x, y, s });
@@ -1623,87 +1614,42 @@ async function renderRoundTableScatter(mode) {
     const clampY = (v) => Math.min(Math.max(v, 0), maxY);
     const px = (x) => padLeft + (clampX(x) / maxX) * chartW;
     const py = (y) => padTop + chartH - (clampY(y) / maxY) * chartH;
+    const fmtTick = (v) => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : (v >= 10 ? v.toFixed(0) : v.toFixed(1));
 
     ctx.strokeStyle = '#1f242c'; ctx.lineWidth = 1;
+    ctx.font = '10px "JetBrains Mono", monospace';
     const ySteps = 5;
     for (let i = 0; i <= ySteps; i++) {
         const val = (maxY / ySteps) * i;
         const y = py(val);
+        ctx.strokeStyle = '#1f242c';
         ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(width - padRight, y); ctx.stroke();
+        ctx.fillStyle = '#8b949e'; ctx.textAlign = 'right';
+        ctx.fillText(fmtTick(val), padLeft - 8, y + 3);
     }
     const xSteps = 6;
     for (let i = 0; i <= xSteps; i++) {
         const val = (maxX / xSteps) * i;
         const x = px(val);
+        ctx.strokeStyle = '#161b22';
         ctx.beginPath(); ctx.moveTo(x, padTop); ctx.lineTo(x, height - padBottom); ctx.stroke();
+        ctx.fillStyle = '#8b949e'; ctx.textAlign = 'center';
+        ctx.fillText(fmtTick(val), x, height - padBottom + 16);
     }
 
     ctx.fillStyle = '#8b949e'; ctx.font = '10px "JetBrains Mono", monospace';
-    ctx.textAlign = 'right'; ctx.fillText(yLabel, padLeft - 10, padTop + 12);
-    ctx.textAlign = 'center'; ctx.fillText(xLabel, width / 2, height - padBottom + 18);
-
-    const medianOf = (arr) => {
-        const sv = arr.slice().sort((a, b) => a - b);
-        const mid = Math.floor(sv.length / 2);
-        return sv.length % 2 ? sv[mid] : (sv[mid - 1] + sv[mid]) / 2;
-    };
-
-    const byNode = {};
-    pts.forEach(p => {
-        const key = String(p.s.node || 'unknown').toLowerCase();
-        if (!byNode[key]) byNode[key] = [];
-        byNode[key].push(p);
-    });
-
-    const rayConfigs = [];
-    Object.keys(byNode).forEach(key => {
-        const group = byNode[key];
-        if (group.length < 3) return;
-        const slope = medianOf(group.map(p => p.y / p.x));
-        const endXv = maxX;
-        const endYv = slope * endXv;
-        let ex = px(endXv), ey = py(endYv);
-        if (endYv > maxY) {
-            ey = py(maxY);
-            ex = px(maxY / slope);
-        }
-        rayConfigs.push({ key, slope, color: nodeColor(key), endX: ex, endY: ey, n: group.length });
-    });
-
-    rayConfigs.forEach(ray => {
-        ctx.setLineDash([6, 4]);
-        ctx.strokeStyle = ray.color; ctx.lineWidth = 1.6;
-        ctx.beginPath(); ctx.moveTo(px(0), py(0)); ctx.lineTo(ray.endX, ray.endY); ctx.stroke();
-        ctx.setLineDash([]);
-    });
-
-    ctx.font = 'bold 9.5px "JetBrains Mono", monospace';
-    const labels = rayConfigs.map(ray => ({
-        text: ray.key.charAt(0).toUpperCase() + ray.key.slice(1) + ': ' + ray.slope.toFixed(rayDecimals) + ' ' + rayUnit + ' (n=' + ray.n + ')',
-        ray
-    }));
-    labels.sort((a, b) => a.ray.endY - b.ray.endY);
-    labels.forEach(l => {
-        const textW = ctx.measureText(l.text).width;
-        let x = Math.max(padLeft + 6, Math.min(width - padRight - textW - 4, l.ray.endX - textW / 2));
-        let y = Math.max(padTop + 11, Math.min(height - padBottom - 6, l.ray.endY - 6));
-        labels.forEach(prev => {
-            if (prev !== l && prev.labelY != null && Math.abs(prev.labelY - y) < 13) y = prev.labelY + 13;
-        });
-        l.labelY = y;
-        ctx.fillStyle = l.ray.color;
-        ctx.fillText(l.text, x, y);
-    });
+    ctx.textAlign = 'left'; ctx.fillText(yLabel, padLeft, padTop - 10);
+    ctx.textAlign = 'right'; ctx.fillText(xLabel, width - padRight, height - padBottom + 36);
 
     pts.forEach(p => {
         const out = p.x > maxX || p.y > maxY;
         ctx.fillStyle = nodeColor(p.s.node);
         ctx.beginPath();
-        ctx.arc(px(p.x), py(p.y), out ? 3.2 : 2.6, 0, Math.PI * 2);
+        ctx.arc(px(p.x), py(p.y), out ? 3.8 : 3.2, 0, Math.PI * 2);
         ctx.fill();
-        if (out) {
-            ctx.strokeStyle = '#f0f3f6'; ctx.lineWidth = 1.2; ctx.stroke();
-        }
+        ctx.strokeStyle = out ? '#f0f3f6' : 'rgba(13, 17, 23, 0.7)';
+        ctx.lineWidth = out ? 1.3 : 0.7;
+        ctx.stroke();
     });
 
     if (meta) {

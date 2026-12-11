@@ -699,10 +699,11 @@
                     <div class="legend-pill"><div class="legend-color" style="background:#3fb950;"></div><span>&Delta;t5: Sovereign Critic (Entailment Audit)</span></div>
                 </div>
                 <div class="delta-t-legend" id="rt-scatter-legend" style="display:none;">
-                    <div class="legend-pill"><div class="legend-color" style="background:#bc8cff;"></div><span>Pinky</span></div>
-                    <div class="legend-pill"><div class="legend-color" style="background:#f778ba;"></div><span>Brain</span></div>
-                    <div class="legend-pill"><div class="legend-color" style="background:#f85149;"></div><span>Deep Thought</span></div>
-                    <div class="legend-pill"><div class="legend-color" style="background:#58a6ff;"></div><span>Lab</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#58a6ff;"></div><span>&Delta;t1: Lab / Triage</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#f778ba;"></div><span>&Delta;t2: Brain</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#f85149;"></div><span>&Delta;t3: Deep Thought</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#bc8cff;"></div><span>&Delta;t4: Pinky</span></div>
+                    <div class="legend-pill"><div class="legend-color" style="background:#3fb950;"></div><span>&Delta;t5: Sovereign Critic</span></div>
                     <span id="rt-scatter-meta" style="color:#8b949e; margin-left:auto; font-size:0.72rem; font-family:JetBrains Mono,monospace;"></span>
                 </div>
                 <div class="view-toggle-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin: 10px 0 12px 0;">
@@ -817,17 +818,16 @@
             </div>
 
             <div class="chart-block" style="margin: 18px 0;">
-                <div class="chart-title">🎯 Swarm Reliability &amp; Outcomes (Run Count &amp; Success Rate %)</div>
-                <div class="chart-subtitle" style="margin-bottom:8px;">Tracks local delegation stability sprint-over-sprint — Certified vs Escalated vs Red Aborts.</div>
+                <div class="chart-title">🎯 Swarm Reliability &amp; Outcomes (Run Count)</div>
+                <div class="chart-subtitle" style="margin-bottom:8px;">Tracks delegation stability sprint-over-sprint — flame-stacked Red Aborts (bottom) → Amber Escalated → Green Certified (top).</div>
                 <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin:8px 0 10px 0;">
                     <button class="view-btn active" id="btn-rel-local" onclick="setReliabilityTier('local')">🟢 Local Silicon</button>
                     <button class="view-btn" id="btn-rel-all" onclick="setReliabilityTier('all')">🌐 All Swarm</button>
                 </div>
                 <div style="display:flex; gap:18px; align-items:center; margin:0 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#3fb950; display:inline-block;"></span>Certified</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#f85149; display:inline-block;"></span>Aborted (bottom)</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#d29922; display:inline-block;"></span>Escalated</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#f85149; display:inline-block;"></span>Aborted</span>
-                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:14px; height:2px; background:#58a6ff; display:inline-block;"></span>Success Rate %</span>
+                    <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#3fb950; display:inline-block;"></span>Certified (top)</span>
                 </div>
                 <canvas id="swarm-reliability-chart" width="1000" height="220" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
                 <div id="rel-agy-footnote" style="display:none; margin-top:8px; font-family:'JetBrains Mono', monospace; font-size:0.70rem; color:#8b949e;">Note: Fallback AGY 100% certification is a logging artifact (--log-agy only writes on completion); aborted durations are watchdog-censored lower bounds.</div>
@@ -1063,9 +1063,9 @@
                     watts: '\uD83D\uDCCA Perf-per-Watt: Decode Throughput (tok/s) vs. GPU Power (W)'
                 };
                 const subtitles = {
-                    joules: 'Live 7-day telemetry scatter colored by silicon node with Theil-Sen median energy rays (y = median(J/tok) \u00B7 x).',
-                    ttft: 'Live 7-day time-to-first-token scatter colored by silicon node with median slope rays.',
-                    watts: 'Live 7-day decode throughput vs. GPU power draw scatter colored by silicon node with median tok/s/W rays.'
+                    joules: 'Live 7-day telemetry scatter colored by Round Table stage (\u0394t1\u2013\u0394t5 palette).',
+                    ttft: 'Live 7-day time-to-first-token scatter colored by Round Table stage (\u0394t1\u2013\u0394t5 palette).',
+                    watts: 'Live 7-day decode throughput vs. GPU power draw scatter colored by Round Table stage (\u0394t1\u2013\u0394t5 palette).'
                 };
                 if (title) title.textContent = titles[mode];
                 if (subtitle) subtitle.textContent = subtitles[mode];
@@ -1183,6 +1183,6 @@
         };
     </script>
     <script src="script.js?v=8652d164"></script>
-    <script src="benchmarks.js?v=77f70f31"></script>
+    <script src="benchmarks.js?v=1cc73dc8"></script>
 </body>
 </html>
