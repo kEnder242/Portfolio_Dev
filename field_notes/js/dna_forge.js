@@ -783,15 +783,236 @@
     }
     window.loadCardIntoDraft = loadCardIntoDraft;
 
+    // [Sprint 118.17] Quality & RAG Evaluation Health (relocated from status.html RAG EVAL tab)
+    function loadForgeQualityHealth() {
+        var body = document.getElementById('forge-rag-eval-body');
+        if (!body) return Promise.resolve();
+        function esc(s) {
+            return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+                return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+            });
+        }
+        function tsNum(row) {
+            if (!row) return null;
+            var t = (row.timestamp != null ? row.timestamp : (row.ts != null ? row.ts : (row.time != null ? row.time : row.date)));
+            if (t == null) return null;
+            if (typeof t === 'number' && isFinite(t)) return t > 1e12 ? t / 1000 : t;
+            var ms = Date.parse(String(t));
+            return isNaN(ms) ? null : ms / 1000;
+        }
+        function fmtTime(sec) {
+            if (sec == null) return '--';
+            var d = new Date(sec * 1000);
+            return isNaN(d.getTime()) ? '--' : d.toLocaleString();
+        }
+        function scoreOf(row) {
+            if (!row) return null;
+            var s = (row.score != null ? row.score : (row.judge_score != null ? row.judge_score : row.evaluated_score));
+            return (typeof s === 'number' && isFinite(s)) ? s : null;
+        }
+        function pctOf(x) {
+            if (x == null || isNaN(x)) return '--';
+            return (x <= 1 ? x * 100 : x).toFixed(1) + '%';
+        }
+        function parseJsonl(text) {
+            var out = [];
+            String(text || '').split('\n').forEach(function (line) {
+                var s = line.trim();
+                if (!s) return;
+                try { var o = JSON.parse(s); if (o && typeof o === 'object') out.push(o); } catch (e) { /* skip malformed line */ }
+            });
+            return out;
+        }
+        function setPill(id, txt) { var el = document.getElementById(id); if (el) el.textContent = txt; }
+        function metricCard(label, value, accent) {
+            return '<div class="forge-rag-metric-card" style="border-left-color:' + accent + ';"><div class="forge-rag-metric-label">' + esc(label) + '</div><div class="forge-rag-metric-value">' + esc(value) + '</div></div>';
+        }
+        function sectionShell(id, title) {
+            return '<div class="forge-rag-section"><h4 class="forge-rag-section-title">' + title + '</h4><div id="' + id + '-body"><div class="forge-rag-notice">Loading...</div></div></div>';
+        }
+        function setSection(id, html) { var el = document.getElementById(id + '-body'); if (el) el.innerHTML = html; }
+        function setSectionError(id, msg) { setSection(id, '<div class="forge-rag-notice forge-rag-notice-error">' + esc(msg) + '</div>'); }
+
+        body.innerHTML =
+            sectionShell('forge-rag-judge', '⚖️ Live Judge Backpressure') +
+            sectionShell('forge-rag-ledger', '🛡️ Partitioned Validation Ledger (Pure RAG Eval)') +
+            sectionShell('forge-rag-drafts', '📝 Pending Draft Insights (Rank &lt; 4)');
+
+        async function loadJudge() {
+            try {
+                const r = await fetch('data/judge_backpressure.jsonl?t=' + Date.now());
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const rows = parseJsonl(await r.text());
+                const cutoff = Date.now() / 1000 - 86400;
+                const counts = { VERIFIED_PASS: 0, ONLINE_EVALUATED: 0, STANDBY_STUB: 0, UNPARSED_REFUSAL: 0, OTHER: 0 };
+                let last24 = 0, liveSum = 0, liveCount = 0;
+                rows.forEach(function (row) {
+                    var st = String(row.status || row.state || row.verdict || 'OTHER').toUpperCase();
+                    if (Object.prototype.hasOwnProperty.call(counts, st)) counts[st]++; else counts.OTHER++;
+                    var t = tsNum(row);
+                    if (t != null && t >= cutoff) last24++;
+                    if (st === 'VERIFIED_PASS' || st === 'ONLINE_EVALUATED') {
+                        var sc = scoreOf(row);
+                        if (sc != null) { liveSum += sc; liveCount++; }
+                    }
+                });
+                const avgLive = liveCount > 0 ? liveSum / liveCount : null;
+                if (avgLive != null) setPill('rag-pill-judge', 'Judge: ' + pctOf(avgLive) + ' live (' + last24 + ' 24h)');
+                else setPill('rag-pill-judge', 'Judge: no live rows (' + rows.length + ' total)');
+                const liveRows = rows.filter(function (row) {
+                    var st = String(row.status || row.state || row.verdict || '').toUpperCase();
+                    return st === 'VERIFIED_PASS' || st === 'ONLINE_EVALUATED';
+                }).sort(function (a, b) { return (tsNum(b) || 0) - (tsNum(a) || 0); }).slice(0, 8);
+                let html = '<div class="forge-rag-grid">' +
+                    metricCard('TOTAL JUDGE ROWS', rows.length, '#58a6ff') +
+                    metricCard('LAST 24H', last24, '#58a6ff') +
+                    metricCard('LIVE AVG SCORE', avgLive != null ? pctOf(avgLive) : '--', '#3fb950') +
+                    metricCard('LIVE EVALUATED', liveCount, '#3fb950') +
+                    metricCard('VERIFIED_PASS', counts.VERIFIED_PASS, '#3fb950') +
+                    metricCard('ONLINE_EVALUATED', counts.ONLINE_EVALUATED, '#58a6ff') +
+                    metricCard('STANDBY_STUB (EXCLUDED)', counts.STANDBY_STUB, '#8b949e') +
+                    metricCard('UNPARSED_REFUSAL', counts.UNPARSED_REFUSAL, '#f85149') +
+                    '</div>';
+                html += '<div class="forge-rag-note">Live avg strictly across VERIFIED_PASS + ONLINE_EVALUATED rows; STANDBY_STUB 0.0 stubs excluded.</div>';
+                if (liveRows.length) {
+                    html += '<details class="forge-rag-subdetails"><summary>Newest Live Judge Critiques (' + liveRows.length + ')</summary>' +
+                        '<table class="forge-rag-table"><thead><tr><th>Time</th><th>Source</th><th>Score</th><th>Status</th><th>Retort</th></tr></thead><tbody>';
+                    liveRows.forEach(function (row) {
+                        var retort = String(row.retort || row.critique || row.reasoning || row.explanation || '');
+                        if (retort.length > 240) retort = retort.slice(0, 240) + '...';
+                        var sc2 = scoreOf(row);
+                        html += '<tr><td>' + esc(fmtTime(tsNum(row))) + '</td><td>' + esc(row.source || '--') + '</td><td>' +
+                            esc(sc2 != null ? pctOf(sc2) : '--') + '</td><td>' + esc(String(row.status || row.state || row.verdict || '--').toUpperCase()) +
+                            '</td><td>' + esc(retort) + '</td></tr>';
+                    });
+                    html += '</tbody></table></details>';
+                } else {
+                    html += '<div class="forge-rag-notice">No live (VERIFIED_PASS / ONLINE_EVALUATED) judge rows yet.</div>';
+                }
+                setSection('forge-rag-judge', html);
+            } catch (e) {
+                setPill('rag-pill-judge', 'Judge: offline');
+                setSectionError('forge-rag-judge', 'Judge backpressure ledger unavailable: ' + e.message);
+            }
+        }
+
+        async function loadLedger() {
+            try {
+                const r = await fetch('data/validation_ledger.jsonl?t=' + Date.now());
+                if (!r.ok) throw new Error('HTTP ' + r.status);
+                const entries = parseJsonl(await r.text());
+                const rag = [], lora = [], feedback = [], raw = [];
+                entries.forEach(function (en) {
+                    if (en.kender_audit != null) rag.push(en);
+                    else if (en.final_loss != null || en.adapter_dir != null) lora.push(en);
+                    else if (en.source === 'CO_PILOT_FOURTH_WALL' || en.previous_full_turn != null) feedback.push(en);
+                    else raw.push(en);
+                });
+                let pass = 0, recallSum = 0, recallN = 0;
+                rag.forEach(function (en) {
+                    var verdict = (en.kender_audit && en.kender_audit.verdict) || 'UNKNOWN';
+                    if (String(verdict).toUpperCase() === 'PASS') pass++;
+                    var rec = (en.keyword_recall != null ? en.keyword_recall : en.recall);
+                    if (typeof rec === 'number' && isFinite(rec)) { recallSum += rec; recallN++; }
+                });
+                const passRate = rag.length ? (pass / rag.length) * 100 : null;
+                const avgRecall = recallN ? recallSum / recallN : null;
+                setPill('rag-pill-pass', 'RAG Pass: ' + (passRate != null ? passRate.toFixed(1) + '%' : '--'));
+                setPill('rag-pill-recall', 'Avg Recall: ' + (avgRecall != null ? pctOf(avgRecall) : '--'));
+                const newest = rag.slice().sort(function (a, b) { return (tsNum(b) || 0) - (tsNum(a) || 0); }).slice(0, 12);
+                let html = '<div class="forge-rag-grid">' +
+                    metricCard('RAG EVALUATIONS RUN', rag.length, '#58a6ff') +
+                    metricCard('PASS RATE', passRate != null ? passRate.toFixed(1) + '%' : '--', '#3fb950') +
+                    metricCard('AVG RECALL', avgRecall != null ? pctOf(avgRecall) : '--', '#d29922') +
+                    metricCard('FAIL / ERRORS', rag.length - pass, '#f85149') +
+                    '</div>';
+                html += '<div class="forge-rag-note">Siblings excluded from RAG Pass % — LoRA Training: <strong>' + lora.length +
+                    '</strong> · 4th-Wall Feedback: <strong>' + feedback.length + '</strong> · Raw: <strong>' + raw.length + '</strong></div>';
+                if (newest.length) {
+                    html += '<details class="forge-rag-subdetails"><summary>Newest Pure RAG Eval Entries (' + newest.length + ')</summary>' +
+                        '<table class="forge-rag-table"><thead><tr><th>Date</th><th>Verdict</th><th>Recall</th><th>Query</th></tr></thead><tbody>';
+                    newest.forEach(function (en) {
+                        var verdict = (en.kender_audit && en.kender_audit.verdict) || 'UNKNOWN';
+                        var rec = (en.keyword_recall != null ? en.keyword_recall : en.recall);
+                        var q = String(en.query || en.prompt || (en.kender_audit && en.kender_audit.query) || '');
+                        if (q.length > 100) q = q.slice(0, 100) + '...';
+                        html += '<tr><td>' + esc(fmtTime(tsNum(en))) + '</td><td>' + esc(verdict) + '</td><td>' +
+                            esc(typeof rec === 'number' ? pctOf(rec) : '--') + '</td><td>' + esc(q) + '</td></tr>';
+                    });
+                    html += '</tbody></table></details>';
+                } else {
+                    html += '<div class="forge-rag-notice">No pure RAG eval rows (kender_audit != null) in ledger yet.</div>';
+                }
+                setSection('forge-rag-ledger', html);
+            } catch (e) {
+                setPill('rag-pill-pass', 'RAG Pass: --');
+                setPill('rag-pill-recall', 'Avg Recall: --');
+                setSectionError('forge-rag-ledger', 'Validation ledger unavailable: ' + e.message);
+            }
+        }
+
+        async function loadDrafts() {
+            try {
+                const years = window.__LAKEHOUSE_YEARS__ || [];
+                if (!years.length) {
+                    setPill('rag-pill-drafts', 'Pending Drafts: 0');
+                    setSection('forge-rag-drafts', '<div class="forge-rag-notice">No lakehouse year files discovered by build.</div>');
+                    return;
+                }
+                const drafts = [];
+                for (const y of years) {
+                    try {
+                        const ry = await fetch('data/' + y + '.json');
+                        if (!ry.ok) continue;
+                        const data = await ry.json();
+                        const arr = Array.isArray(data) ? data : (data.events || data.gems || []);
+                        arr.forEach(function (ev) {
+                            if (ev && (ev.rank === undefined || ev.rank < 4)) drafts.push(ev);
+                        });
+                    } catch (e2) { /* skip unreadable year file */ }
+                }
+                setPill('rag-pill-drafts', 'Pending Drafts: ' + drafts.length);
+                if (!drafts.length) {
+                    setSection('forge-rag-drafts', '<div class="forge-rag-notice">No pending low-rank drafts. All events are Diamond-refined (Rank 4+).</div>');
+                    return;
+                }
+                drafts.sort(function (a, b) { return String(b.date || '').localeCompare(String(a.date || '')); });
+                const top = drafts.slice(0, 25);
+                let html = '<details class="forge-rag-subdetails"><summary>Pending Drafts — Rank &lt; 4 (' + drafts.length + ' total, showing ' + top.length + ' newest)</summary>' +
+                    '<table class="forge-rag-table"><thead><tr><th>GEM</th><th>Date</th><th>Rank</th><th>Summary</th><th>Evidence</th><th>Tags</th></tr></thead><tbody>';
+                top.forEach(function (d) {
+                    var tags = Array.isArray(d.tags) ? d.tags.join(', ') : String(d.tags || '');
+                    html += '<tr><td>' + esc(d.id || 'GEM-unknown') + '</td><td>' + esc(d.date || '--') + '</td><td>' +
+                        esc(d.rank === undefined ? '(none)' : d.rank) + '</td><td>' + esc(d.summary || '') +
+                        '</td><td>' + esc(d.evidence || 'None') + '</td><td>' + esc(tags) + '</td></tr>';
+                });
+                html += '</tbody></table></details>';
+                setSection('forge-rag-drafts', html);
+            } catch (e) {
+                setPill('rag-pill-drafts', 'Pending Drafts: --');
+                setSectionError('forge-rag-drafts', 'Pending drafts unavailable: ' + e.message);
+            }
+        }
+
+        return (async function () {
+            await loadJudge();
+            await loadLedger();
+            await loadDrafts();
+        })();
+    }
+    window.loadForgeQualityHealth = loadForgeQualityHealth;
+
     if (document.readyState === 'loading') {
         document.addEventListener('DOMContentLoaded', function() {
             wireControls();
             updateBoneRackUi();
             applyFilterAndSearch();
+            loadForgeQualityHealth();
         });
     } else {
         wireControls();
         updateBoneRackUi();
         applyFilterAndSearch();
+        loadForgeQualityHealth();
     }
 })();

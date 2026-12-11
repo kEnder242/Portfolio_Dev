@@ -559,6 +559,10 @@ def build_page():
     page_html = page_html.replace("__STALL_REASON_SNIPPET__", stall_reason_snippet)
     page_html = page_html.replace("__CARDS_HTML__", cards_html)
 
+    lakehouse_years = sorted(
+        [p.stem for p in DATA_DIR.glob("*.json") if p.stem.isdigit() and len(p.stem) == 4],
+        reverse=True,
+    )
     page_html = page_html.replace("__MANIFEST_JSON__", json.dumps(manifest))
     page_html = page_html.replace(
         "__BONE_COLLECTIONS_JSON__", json.dumps(bone_collections)
@@ -569,6 +573,9 @@ def build_page():
     page_html = page_html.replace("__DECISIONS_JSON__", json.dumps(decisions))
     page_html = page_html.replace(
         "__SYNAPSE_GRAPH_JSON__", json.dumps(connections_graph)
+    )
+    page_html = page_html.replace(
+        "__LAKEHOUSE_YEARS_JSON__", json.dumps(lakehouse_years)
     )
 
     with open(OUTPUT_FORGE, "w", encoding="utf-8") as f:

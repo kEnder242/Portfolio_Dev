@@ -194,6 +194,22 @@ Rule: Double-Write Protocol must always update workspace repos first before push
                     </div>
                 </div>
 
+                <details id="forge-rag-eval-panel" class="forge-rag-eval-panel" open>
+                    <summary class="forge-rag-eval-summary">
+                        <span class="forge-rag-title">🛡️ Quality &amp; RAG Evaluation Health</span>
+                        <div class="forge-rag-pills">
+                            <span class="forge-rag-pill" id="rag-pill-judge">Judge: loading...</span>
+                            <span class="forge-rag-pill" id="rag-pill-pass">RAG Pass: --</span>
+                            <span class="forge-rag-pill" id="rag-pill-recall">Avg Recall: --</span>
+                            <span class="forge-rag-pill" id="rag-pill-drafts">Pending Drafts: --</span>
+                        </div>
+                        <button type="button" id="btnRefreshRagEval" class="studio-btn" onclick="event.stopPropagation(); if (window.loadForgeQualityHealth) window.loadForgeQualityHealth();" title="Reload Live Judge, RAG Eval &amp; Pending Drafts">↻ Refresh</button>
+                    </summary>
+                    <div id="forge-rag-eval-body" class="forge-rag-eval-body">
+                        <div style="color:#8b949e; font-size:0.78rem; font-family:monospace; padding:8px;">[LOADING LIVE JUDGE BACKPRESSURE &amp; PARTITIONED VALIDATION LEDGER...]</div>
+                    </div>
+                </details>
+
                 <!-- Persistent Active Kabal Staging Shelf (Builder Shelf) -->
                 <div id="bone-rack" class="bone-rack-container kabal-staging-container">
                     <div class="bone-rack-header">
@@ -259,6 +275,7 @@ __CARDS_HTML__
         window.__MINING_TELEMETRY__ = __MINING_TELEMETRY_JSON__;
         window.__DECISIONS__ = __DECISIONS_JSON__;
         window.__SYNAPSE_GRAPH__ = __SYNAPSE_GRAPH_JSON__;
+        window.__LAKEHOUSE_YEARS__ = __LAKEHOUSE_YEARS_JSON__;
     </script>
     <script src="js/dna_forge.js"></script>
     <script src="js/synapse_graph.js"></script>
