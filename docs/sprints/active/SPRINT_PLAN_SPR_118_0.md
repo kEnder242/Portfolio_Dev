@@ -505,7 +505,7 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 #### 12.3 Phase 4 AFK Operational Checklist (`BKM-086 §1.1`)
 - [x] Pre-AFK Grounding Gap Resolution (`17:05 PST` — Ambiguity 1: `prompt_tokens` deferred to Dropped Thread `A:`; Ambiguity 2: live `/attendant/telemetry_kpi?hours=168` confirmed for internal `benchmarks.html`; Ambiguity 3: Story `118.10` Oracle to weigh 5th tab vs. inside Review Cards for `dna_forge.html`)
 - [x] Silicon Reachability Pre-Check (`17:06 PST` — Kender `:11434` `124ms`, M5 Air `:8002` `31ms`, OpenCode `:4097` `1ms`, ChromaDB `:8001` `1ms`, Prometheus `:9090` `7ms`, Grafana `:3000` `2ms`, Foyer `:8765` `1ms` — all 7/7 `HTTP 200`)
-- [ ] Story `118.10`: Pre-Implementation Cloud Oracle Sweep — Phase 4 Plan + `3.4` (`RAG EVAL` → DNA Forge) Architecture (`[SWARM:ORACLE]`)
+- [x] Story `118.10`: Pre-Implementation Cloud Oracle Sweep — Phase 4 Plan + `3.4` (`RAG EVAL` → DNA Forge) Architecture (`[SWARM:ORACLE]` — `ORACLE_REVIEW_SPRINT_118_PH4.md`, Verdict: `PASS_WITH_MODIFICATIONS`, `ses_d9d5cb906ffeuIzEg30MF8tvtM`, `195.4s`; recommends top-of-Review-Cards placement for contextual adjacency + strict `validation_ledger.jsonl` type partitioning + verified `0–100%` PromQL)
 - [ ] Story `118.11`: Backend `/telemetry_kpi?hours=` Time-Windowing & `prompt_tokens` Plumbing (`[SWARM:LOCAL]` — `HomeLabAI`)
 - [ ] Story `118.12`: Lane `1` — Stacked Sovereign Swarm Token Trajectory + Deprecate Continuous Trend (`[SWARM:LOCAL]` — `Portfolio_Dev`)
 - [ ] Story `118.13`: Lane `2` — Paired Local Swarm Reliability & Outcomes Chart with Red Aborts & Success Rate % (`[SWARM:LOCAL]` — `Portfolio_Dev`)
