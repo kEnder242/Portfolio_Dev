@@ -503,8 +503,8 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 5. **Grafana Container Provisioning Reload (`BKM-057` / `BKM-024`):** Editing `pinky_dashboard.json` on disk requires restarting `field_grafana` (and verifying live `HTTP 200` + Playwright `0` console errors on both `status.html` and `benchmarks.html`).
 
 #### 12.3 Phase 4 AFK Operational Checklist (`BKM-086 §1.1`)
-- [ ] Pre-AFK Grounding Gap Resolution (confirm 3 minor ambiguities with operator before dispatch)
-- [ ] Silicon Reachability Pre-Check (`Kender :11434`, `M5 Air :8002`, `OpenCode :4097`, `ChromaDB :8001`, `Prometheus :9090`, `Grafana :3000`, `Foyer :8765`)
+- [x] Pre-AFK Grounding Gap Resolution (`17:05 PST` — Ambiguity 1: `prompt_tokens` deferred to Dropped Thread `A:`; Ambiguity 2: live `/attendant/telemetry_kpi?hours=168` confirmed for internal `benchmarks.html`; Ambiguity 3: Story `118.10` Oracle to weigh 5th tab vs. inside Review Cards for `dna_forge.html`)
+- [x] Silicon Reachability Pre-Check (`17:06 PST` — Kender `:11434` `124ms`, M5 Air `:8002` `31ms`, OpenCode `:4097` `1ms`, ChromaDB `:8001` `1ms`, Prometheus `:9090` `7ms`, Grafana `:3000` `2ms`, Foyer `:8765` `1ms` — all 7/7 `HTTP 200`)
 - [ ] Story `118.10`: Pre-Implementation Cloud Oracle Sweep — Phase 4 Plan + `3.4` (`RAG EVAL` → DNA Forge) Architecture (`[SWARM:ORACLE]`)
 - [ ] Story `118.11`: Backend `/telemetry_kpi?hours=` Time-Windowing & `prompt_tokens` Plumbing (`[SWARM:LOCAL]` — `HomeLabAI`)
 - [ ] Story `118.12`: Lane `1` — Stacked Sovereign Swarm Token Trajectory + Deprecate Continuous Trend (`[SWARM:LOCAL]` — `Portfolio_Dev`)
@@ -519,9 +519,9 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
 
 * **Story `118.10` (`[SWARM:ORACLE]`):** Pre-Flight Adversarial Cloud Oracle Audit (`BKM-061`) on Phase 4 (`Stories 118.11–118.18`) with dedicated third-eye deep dive on **Lane `3.4`** (`validation_ledger.jsonl` vs. `judge_backpressure.jsonl` vs. `evaluate_rag.py` lifecycle, top-of-Forge UX placement, and cross-page consistency). Output: `Portfolio_Dev/docs/sprints/active/ORACLE_REVIEW_SPRINT_118_PH4.md`.
 * **Story `118.11` (`[SWARM:LOCAL]` — Backend Plumbing for `3.2` & `3.3`):**
-  * *Anchor 1:* `HomeLabAI/src/v5/foyer/router.py` (`L4490-4515` `handle_telemetry_kpi`), `HomeLabAI/src/infra/telemetry_collector.py` (`L37-73` `TelemetrySample`), `HomeLabAI/src/logic/cognitive_hub.py` (telemetry sample emission sites), `HomeLabAI/src/tests/test_telemetry_kpi_window.py` (new unit tests).
+  * *Anchor 1:* `HomeLabAI/src/v5/foyer/router.py` (`L4490-4515` `handle_telemetry_kpi`), `HomeLabAI/src/tests/test_telemetry_kpi_window.py` (new unit tests). *(Note: `prompt_tokens` plumbing deferred to Dropped Thread `A:` per operator directive.)*
   * *Anchor 2:* `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest HomeLabAI/src/tests/test_telemetry_kpi_window.py -v`
-  * *Anchor 3:* Extend `handle_telemetry_kpi` to accept optional `?hours=<float>` (`1..168`, returning all samples with `timestamp >= now - hours*3600`, capped at `max_rows=1000`, backward-compatible with `?n=`); add `prompt_tokens: int = 0` to `TelemetrySample` and populate from provider `usage.prompt_tokens` where available.
+  * *Anchor 3:* Extend `handle_telemetry_kpi` to accept optional `?hours=<float>` (`0.1..168`, returning all samples with `timestamp >= now - hours*3600`, capped at `max_rows=1000`, backward-compatible with `?n=`).
   * *Anchor 4:* `[FEAT-T20.3]`, `[FEAT-641]`, `[BKM-024]`, `[WIS-015]`
 * **Story `118.12` (`[SWARM:LOCAL]` — Lane `1`):**
   * *Anchor 1:* `Portfolio_Dev/field_notes/benchmarks.html` (`L772-795`, `L1077-1115`), `Portfolio_Dev/field_notes/benchmarks.js` (`L919-1115`).
