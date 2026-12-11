@@ -784,57 +784,34 @@
 
             <div class="chart-card" style="margin-top: 20px;">
                 <div class="chart-title">
-                    <span>🐝 Sovereign Swarm Token Trajectory (Tokens per Sprint)</span>
+                    <span id="delg-chart-title">🐝 Sovereign Swarm Token Trajectory (Tokens per Sprint)</span>
                 </div>
-                <div class="chart-subtitle" style="margin: 0 0 10px 0;">Total tokens per sprint partitioned by tier — Local Silicon vs Opencode Cloud vs Fallback AGY.</div>
-                <div class="view-toggle-bar" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin: 8px 0 12px 0;">
-                    <div style="display:flex; gap:8px; align-items:center;">
-                        <button class="view-btn active" id="btn-delg-bars" onclick="setDelegationView('bars')">📊 Stacked Bars</button>
-                        <button class="view-btn" id="btn-delg-grafana" onclick="setDelegationView('grafana')">⚡ Grafana Panel</button>
-                    </div>
-                    <div class="time-nav-strip" id="time-nav-delg" style="display:none; font-family:'JetBrains Mono', monospace; font-size:0.70rem; color:#8b949e; padding:4px 8px;">
-                        <span>📊 Categorical (All Sprints · Stacked)</span>
-                    </div>
+                <div class="chart-subtitle" id="delg-chart-subtitle" style="margin: 0 0 10px 0;">Total tokens per sprint partitioned by tier — Local Silicon vs Opencode Cloud vs Fallback AGY.</div>
+                <div class="view-toggle-bar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin: 8px 0 12px 0;">
+                    <button class="view-btn active" id="btn-delg-tokens" onclick="setDelegationSubTab('tokens')">📊 Tokens per Sprint</button>
+                    <button class="view-btn" id="btn-delg-local" onclick="setDelegationSubTab('local')">🟢 Local Reliability</button>
+                    <button class="view-btn" id="btn-delg-swarm" onclick="setDelegationSubTab('swarm')">🌐 Swarm Reliability</button>
                 </div>
-                <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
+                <div id="delg-tokens-legend" style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#3fb950; display:inline-block;"></span>Local Silicon</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#f778ba; display:inline-block;"></span><span data-seat-key="cloud_swarm">Opencode Cloud</span></span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:50%; background:#bc8cff; display:inline-block;"></span>Fallback AGY</span>
                     <span style="display:inline-flex; align-items:center; gap:6px; color:#8b949e;"><span style="width:12px; height:12px; background:repeating-linear-gradient(45deg, #30363d 0px, #30363d 2px, #8b949e 2px, #8b949e 4px); display:inline-block;"></span>Solid = Certified · Hatched = Escalated</span>
                 </div>
-                <div id="delg-display-container" class="dual-view-container">
-                    <div id="delg-canvas-wrap">
-                        <canvas id="swarm-token-chart" width="1000" height="260" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
-                    </div>
-                    <div id="delg-grafana-wrap" style="display:none; width:100%; border-radius:6px; overflow:hidden; border:1px solid #1f242c;">
-                        <iframe id="delg-grafana-frame" name="delg-grafana-frame" src="about:blank" width="100%" height="280" frameborder="0" style="background:#0d1117;"></iframe>
-                        <div style="padding:4px 8px; background:#161b22; text-align:right; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
-                            <a id="delg-grafana-link" href="https://notes.jason-lab.dev/grafana/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-1h&to=now&theme=dark" target="_blank" style="color:#58a6ff; text-decoration:none;">↗ Secure (HTTPS)</a>
-                            <span style="color:#484f58; margin: 0 6px;">|</span>
-                            <a id="delg-grafana-link-lan" href="http://z87-linux:3000/grafana/d-solo/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&panelId=9&from=now-1h&to=now&theme=dark" target="_blank" style="color:#8b949e; text-decoration:none;">LAN HTTP (:3000)</a>
-                            <span style="color:#484f58; margin: 0 6px;">|</span>
-                            <a id="delg-dash-link" href="https://notes.jason-lab.dev/grafana/d/federated-benchmarks-01/federated-silicon-benchmarks-and-swarm-telemetry?orgId=1&theme=dark" target="_blank" style="color:#79c0ff; text-decoration:none;">Full Dashboard</a>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="chart-card" style="margin-top: 20px;">
-                <div class="chart-title">
-                    <span>🎯 Swarm Reliability &amp; Outcomes (Run Count)</span>
-                </div>
-                <div class="chart-subtitle" style="margin: 0 0 10px 0;">Tracks delegation stability sprint-over-sprint — flame-stacked Red Aborts (bottom) → Amber Escalated → Green Certified (top).</div>
-                <div class="view-toggle-bar" style="display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin: 8px 0 12px 0;">
-                    <button class="view-btn active" id="btn-rel-local" onclick="setReliabilityTier('local')">🟢 Local Silicon</button>
-                    <button class="view-btn" id="btn-rel-all" onclick="setReliabilityTier('all')">🌐 All Swarm</button>
-                </div>
-                <div style="display:flex; gap:18px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
+                <div id="delg-reliability-legend" style="display:none; gap:18px; flex-wrap:wrap; align-items:center; margin:6px 0 10px 0; font-family:'JetBrains Mono', monospace; font-size:0.72rem;">
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#f85149; display:inline-block;"></span>Aborted (bottom)</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#d29922; display:inline-block;"></span>Escalated</span>
                     <span style="display:inline-flex; align-items:center; gap:6px;"><span style="width:10px; height:10px; border-radius:2px; background:#3fb950; display:inline-block;"></span>Certified (top)</span>
                 </div>
-                <canvas id="swarm-reliability-chart" width="1000" height="220" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
-                <div id="rel-agy-footnote" style="display:none; margin-top:8px; font-family:'JetBrains Mono', monospace; font-size:0.70rem; color:#8b949e;">Note: Fallback AGY 100% certification is a logging artifact (--log-agy only writes on completion); aborted durations are watchdog-censored lower bounds.</div>
+                <div id="delg-display-container" class="dual-view-container">
+                    <div id="delg-tokens-wrap">
+                        <canvas id="swarm-token-chart" width="1000" height="260" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
+                    </div>
+                    <div id="delg-reliability-wrap" style="display:none;">
+                        <canvas id="swarm-reliability-chart" width="1000" height="260" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #1f242c; border-radius:6px;"></canvas>
+                        <div id="rel-agy-footnote" style="display:none; margin-top:8px; font-family:'JetBrains Mono', monospace; font-size:0.70rem; color:#8b949e;">Note: Fallback AGY 100% certification is a logging artifact (--log-agy only writes on completion); aborted durations are watchdog-censored lower bounds.</div>
+                    </div>
+                </div>
             </div>
 
             <div class="chart-card" style="margin-top: 20px;">
@@ -904,8 +881,12 @@
                     }
                 }, 50);
             }
-            if (tabId === 'tab-delegation' && typeof renderSwarmTokenChart === 'function' && window.cachedDelegationRuns) {
-                setTimeout(() => renderSwarmTokenChart(window.cachedDelegationRuns), 50);
+            if (tabId === 'tab-delegation') {
+                setTimeout(() => {
+                    if (typeof setDelegationSubTab === 'function') {
+                        setDelegationSubTab(window.delegationSubTab || 'tokens');
+                    }
+                }, 50);
             }
         }
 
@@ -1143,33 +1124,62 @@
             }
         }
 
-        function setDelegationView(mode) {
-            const canvasWrap = document.getElementById('delg-canvas-wrap');
-            const grafanaWrap = document.getElementById('delg-grafana-wrap');
-            const nav = document.getElementById('time-nav-delg');
-            ['btn-delg-bars', 'btn-delg-grafana'].forEach(id => {
+        function setDelegationSubTab(mode) {
+            const target = (mode === 'local' || mode === 'swarm') ? mode : 'tokens';
+            window.delegationSubTab = target;
+            const tokensWrap = document.getElementById('delg-tokens-wrap');
+            const relWrap = document.getElementById('delg-reliability-wrap');
+            const tokensLegend = document.getElementById('delg-tokens-legend');
+            const relLegend = document.getElementById('delg-reliability-legend');
+            const title = document.getElementById('delg-chart-title');
+            const subtitle = document.getElementById('delg-chart-subtitle');
+            const footnote = document.getElementById('rel-agy-footnote');
+            const tipTok = document.getElementById('swarm-token-tooltip');
+            const tipRel = document.getElementById('swarm-reliability-tooltip');
+            if (tipTok) tipTok.style.display = 'none';
+            if (tipRel) tipRel.style.display = 'none';
+
+            ['btn-delg-tokens', 'btn-delg-local', 'btn-delg-swarm'].forEach(id => {
                 const btn = document.getElementById(id);
                 if (btn) btn.classList.remove('active');
             });
-            if (mode === 'bars') {
-                const b = document.getElementById('btn-delg-bars');
-                if (b) b.classList.add('active');
+            const activeBtn = document.getElementById('btn-delg-' + target);
+            if (activeBtn) activeBtn.classList.add('active');
+
+            const runs = window._lastDelegationRuns || window.cachedDelegationRuns;
+            if (target === 'tokens') {
                 window.swarmChartMode = 'bar';
-                if (canvasWrap) canvasWrap.style.display = 'block';
-                if (grafanaWrap) grafanaWrap.style.display = 'none';
-                if (nav) nav.style.display = 'none';
-                if (window._lastDelegationRuns && typeof renderSwarmTokenChart === 'function') renderSwarmTokenChart(window._lastDelegationRuns);
-            } else if (mode === 'grafana') {
-                const b = document.getElementById('btn-delg-grafana');
-                if (b) b.classList.add('active');
-                if (canvasWrap) canvasWrap.style.display = 'none';
-                if (nav) nav.style.display = 'inline-flex';
-                if (grafanaWrap) {
-                    grafanaWrap.style.display = 'block';
-                    const st = timeState.delg;
-                    applyTimeWindow('delg', st.from, st.to, st.range);
+                if (tokensWrap) tokensWrap.style.display = 'block';
+                if (relWrap) relWrap.style.display = 'none';
+                if (tokensLegend) tokensLegend.style.display = 'flex';
+                if (relLegend) relLegend.style.display = 'none';
+                if (footnote) footnote.style.display = 'none';
+                if (title) title.textContent = '\uD83D\uDC1D Sovereign Swarm Token Trajectory (Tokens per Sprint)';
+                if (subtitle) subtitle.textContent = 'Total tokens per sprint partitioned by tier \u2014 Local Silicon vs Opencode Cloud vs Fallback AGY.';
+                if (runs && typeof renderSwarmTokenChart === 'function') renderSwarmTokenChart(runs);
+            } else {
+                window.reliabilityTier = (target === 'local') ? 'local' : 'all';
+                if (tokensWrap) tokensWrap.style.display = 'none';
+                if (relWrap) relWrap.style.display = 'block';
+                if (tokensLegend) tokensLegend.style.display = 'none';
+                if (relLegend) relLegend.style.display = 'flex';
+                if (footnote) footnote.style.display = (target === 'swarm') ? 'block' : 'none';
+                if (title) {
+                    title.textContent = (target === 'local')
+                        ? '\uD83C\uDFAF Local Reliability & Outcomes (Run Count)'
+                        : '\uD83C\uDFAF Swarm Reliability & Outcomes (Run Count)';
                 }
+                if (subtitle) {
+                    subtitle.textContent = (target === 'local')
+                        ? 'Tracks Local Silicon delegation stability sprint-over-sprint \u2014 flame-stacked Red Aborts (bottom) \u2192 Amber Escalated \u2192 Green Certified (top).'
+                        : 'Tracks full-swarm delegation stability across all tiers \u2014 flame-stacked Red Aborts (bottom) \u2192 Amber Escalated \u2192 Green Certified (top).';
+                }
+                if (runs && typeof renderSwarmReliabilityChart === 'function') renderSwarmReliabilityChart(runs);
             }
+        }
+
+        function setDelegationView(mode) {
+            return setDelegationSubTab('tokens');
         }
 
         // Bind directly to window
@@ -1183,17 +1193,10 @@
         window.setRoundTableView = setRoundTableView;
         window.setThroughputView = setThroughputView;
         window.setDecodeEfficiencyView = setDecodeEfficiencyView;
+        window.setDelegationSubTab = setDelegationSubTab;
         window.setDelegationView = setDelegationView;
         window.setReliabilityTier = function(tier) {
-            const bl = document.getElementById('btn-rel-local');
-            const ba = document.getElementById('btn-rel-all');
-            if (bl) bl.classList.remove('active');
-            if (ba) ba.classList.remove('active');
-            if (tier === 'local') { if (bl) bl.classList.add('active'); } else { if (ba) ba.classList.add('active'); }
-            const fn = document.getElementById('rel-agy-footnote');
-            if (fn) fn.style.display = (tier === 'all') ? 'block' : 'none';
-            window.reliabilityTier = tier;
-            if (window._lastDelegationRuns && typeof renderSwarmReliabilityChart === 'function') renderSwarmReliabilityChart(window._lastDelegationRuns);
+            return setDelegationSubTab(tier === 'local' ? 'local' : 'swarm');
         };
     </script>
     <script src="script.js?v=8652d164"></script>
