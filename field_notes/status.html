@@ -267,7 +267,7 @@
                     <button class="telemetry-tab" onclick="updatePanel(10, this)">NETWORK</button>
                     <button class="telemetry-tab" onclick="updatePanel(2, this)" style="display:none">LOAD</button>
                     <button class="telemetry-tab" id="sys-graph-tab" onclick="updatePanel(12, this)">SYSTEM</button>
-<button class="telemetry-tab" onclick="showKpi(this)">KPI</button>                    <button class="telemetry-tab" onclick="showRagEval(this)">RAG EVAL</button>
+<button class="telemetry-tab" id="inference-tab-btn" onclick="showInference(this)">INFERENCE</button>                    <button class="telemetry-tab" onclick="showRagEval(this)">RAG EVAL</button>
                 </div>
                 <div style="display: flex; gap: 10px;">
                     <button class="icon-btn" onclick="updateTime('1h')">1H</button>
@@ -278,7 +278,7 @@
             </div>
             <div class="telemetry-box">
                 <iframe id="grafana-main" src="/grafana/d-solo/pinky-status-01/neural-uplink-status?orgId=1&panelId=8&from=now-8h&to=now&theme=dark"></iframe>
-                <div id="kpi-container" style="display:none; height:400px; overflow-y:auto; padding:15px; background:#000;"></div>
+                <div id="kpi-container" style="display:none; min-height:460px; max-height:700px; overflow-y:auto; padding:15px; background:#000;"></div>
                 <div id="rageval-container" style="display:none; height:400px; overflow-y:auto; padding:15px; background:#000; font-family:monospace;"></div>
                 <div style="margin-top: 10px; text-align: center; font-size: 0.8rem; color: #666;">
                     Full dashboard: <a href="/grafana/" target="_blank" style="color: var(--accent-color); text-decoration: underline;">Open Grafana (/grafana/)</a>
@@ -525,7 +525,7 @@
             }
         }
 
-        async function showKpi(btn) {
+        async function showInference(btn) {
             hideAllContainers();
             const kpi = document.getElementById('kpi-container');
             kpi.style.display = 'block';
@@ -538,7 +538,8 @@
             const attendantBase = isLocal ? 'http://localhost:8765' : window.location.origin + '/attendant';
 
             try {
-                const r = await fetch(`${attendantBase}/telemetry_kpi?n=100&t=${Date.now()}`, { credentials: 'include' });
+                const hours = ({'1h':1,'8h':8,'24h':24,'7d':168})[currentTimeRange] || 8;
+    const r = await fetch(`${attendantBase}/telemetry_kpi?hours=${hours}&t=${Date.now()}`, { credentials: 'include' });
                 if (!r.ok) throw new Error(`Attendant unreachable (${r.status}). Is the Lab running?`);
                 const payload = await r.json();
                 const samples = payload.samples || [];
@@ -579,7 +580,7 @@
                         <span style="color:#8b949e;">ENGINE:</span> ${latestEngine} &nbsp;|&nbsp;
                         <span style="color:#8b949e;">MODEL:</span> ${latestModel} &nbsp;|&nbsp;
                         <span style="color:#8b949e;">QUERIES:</span> ${totalQueries} &nbsp;|&nbsp;
-                        <span style="color:#8b949e;">TOTAL TOKENS:</span> ${totalTokens.toLocaleString()}
+                        <span style="color:#8b949e;">TOTAL TOKENS:</span> ${totalTokens.toLocaleString()} &nbsp;|&nbsp; <span style="color:#8b949e;">WINDOW:</span> ${currentTimeRange.toUpperCase()}
                     </div>`;
 
                 const cardsHtml = `<div style="display:flex; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
@@ -590,32 +591,115 @@
                     ${tcoVals.length ? kpiCard('SYNTHETIC TCO', avg(active.filter(s=>s.tco_usd>0).map(s=>({tco_usd:s.tco_usd*1e6})),'tco_usd').toFixed(2), 'µ$', tcoVals, '#ffa657', 0) : ''}
                 </div>`;
 
-                // Recent query table
-                const recent = [...active].reverse().slice(0, 15);
-                let tableHtml = `<div style="font-size:0.65rem; color:#666; letter-spacing:0.1em; margin-bottom:8px;">RECENT GENERATIONS</div>
-                    <table style="width:100%; font-size:0.75rem; border-collapse:collapse; color:#8b949e;">
-                    <tr style="color:#58a6ff; text-align:left; border-bottom:1px solid #21262d;">
-                        <th style="padding:6px 8px;">TIME</th><th>NODE</th><th>TTFT</th><th>TOK/S</th><th>TOKENS</th><th>POWER</th><th>J/TOK</th>
-                    </tr>`;
-                recent.forEach(s => {
-                    const ts = new Date(s.timestamp * 1000).toLocaleTimeString([], {hour12:false, hour:'2-digit', minute:'2-digit', second:'2-digit'});
-                    tableHtml += `<tr style="border-bottom:1px solid #161b22;">
-                        <td style="padding:5px 8px; color:#444;">${ts}</td>
-                        <td style="color:#e6edf3;">${s.node || '—'}</td>
-                        <td>${s.ttft_ms ? s.ttft_ms.toFixed(0)+'ms' : '—'}</td>
-                        <td style="color:#3fb950;">${s.tokens_per_sec ? s.tokens_per_sec.toFixed(1) : '—'}</td>
-                        <td>${s.total_tokens || '—'}</td>
-                        <td style="color:#f78166;">${s.gpu_power_w ? s.gpu_power_w.toFixed(0)+'W' : '—'}</td>
-                        <td style="color:#d2a8ff;">${s.joules_per_token ? s.joules_per_token.toFixed(4) : '—'}</td>
-                    </tr>`;
+                const seriesCfg = { ttft:{label:'TTFT (ms)',color:'#58a6ff'}, tps:{label:'TOK/S',color:'#3fb950'}, power:{label:'GPU W',color:'#f78166'}, jpt:{label:'J/TOK',color:'#d2a8ff'}, tco:{label:'TCO µ$',color:'#ffa657'} };
+                window._inferenceSeriesEnabled = window._inferenceSeriesEnabled || { ttft:true, tps:true, power:true, jpt:true, tco:true };
+                const seriesVals = { ttft: ttftVals, tps: tpsVals, power: pwrVals, jpt: jtVals, tco: tcoVals };
+                let pillsHtml = '';
+                Object.keys(seriesCfg).forEach(key => {
+                    const vals = seriesVals[key];
+                    const mn = vals.length ? Math.min(...vals) : 0, mx = vals.length ? Math.max(...vals) : 1;
+                    const on = window._inferenceSeriesEnabled[key];
+                    pillsHtml += `<button type="button" class="inf-pill" data-key="${key}" style="display:inline-flex;align-items:center;gap:6px;background:#0d1117;border:1px solid #30363d;border-radius:999px;padding:4px 10px;font-family:monospace;font-size:0.65rem;color:#8b949e;cursor:pointer;opacity:${on?1:0.5};" onclick="window._inferenceSeriesEnabled['${key}'] = !window._inferenceSeriesEnabled['${key}']; this.style.opacity = window._inferenceSeriesEnabled['${key}'] ? 1 : 0.5; drawInferenceBlendTimeline(window._lastInferenceSamples, window._lastInferenceHours);"><span style="width:10px;height:10px;border-radius:2px;background:${seriesCfg[key].color};display:inline-block;"></span>${seriesCfg[key].label} ${mn.toFixed(mn<10?2:0)}–${mx.toFixed(mx<10?2:0)}</button>`;
                 });
-                tableHtml += '</table>';
+                const timelineHtml = `<div style="margin-bottom:10px;"><div style="font-family:monospace; font-size:0.7rem; color:#8b949e; letter-spacing:0.1em; margin-bottom:8px;">📈 LIVE INFERENCE SPIKE TIMELINE (INDEPENDENT Y-SCALES)</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${pillsHtml}</div></div><canvas id="inference-blend-canvas" width="1000" height="240" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #21262d; border-radius:6px; display:block;"></canvas>`;
 
-                kpi.innerHTML = headerHtml + cardsHtml + tableHtml;
+                kpi.innerHTML = headerHtml + cardsHtml + timelineHtml;
+                requestAnimationFrame(() => drawInferenceBlendTimeline(samples, hours));
 
             } catch(err) {
                 kpi.innerHTML = `<div style='color:#f85149; padding:20px; font-family:monospace;'>[ERROR] ${err.message}</div>`;
             }
+        }
+
+        const showKpi = showInference;
+
+        function drawInferenceBlendTimeline(samples, hours) {
+            window._lastInferenceSamples = samples; window._lastInferenceHours = hours;
+            const canvas = document.getElementById('inference-blend-canvas'); if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            const W = canvas.width, H = canvas.height, padLeft = 46, padTop = 10, padRight = 12, padBottom = 26;
+            const chartW = W - padLeft - padRight, chartH = H - padTop - padBottom;
+            const winEnd = Date.now() / 1000, winStart = winEnd - hours * 3600;
+            const tx = t => padLeft + ((t - winStart) / (winEnd - winStart)) * chartW;
+            const active = (samples || []).filter(s => s.total_tokens > 0);
+            const gpu = (samples || []).filter(s => s.gpu_power_w > 0);
+            const seriesCfg = { ttft:{label:'TTFT (ms)',color:'#58a6ff'}, tps:{label:'TOK/S',color:'#3fb950'}, power:{label:'GPU W',color:'#f78166'}, jpt:{label:'J/TOK',color:'#d2a8ff'}, tco:{label:'TCO µ$',color:'#ffa657'} };
+            const seriesPts = {
+                ttft: active.map(s => ({ts: s.timestamp, v: s.ttft_ms})),
+                tps: active.map(s => ({ts: s.timestamp, v: s.tokens_per_sec})),
+                power: gpu.map(s => ({ts: s.timestamp, v: s.gpu_power_w})),
+                jpt: active.filter(s => s.joules_per_token > 0).map(s => ({ts: s.timestamp, v: s.joules_per_token})),
+                tco: active.filter(s => s.tco_usd > 0).map(s => ({ts: s.timestamp, v: s.tco_usd * 1e6}))
+            };
+            ctx.clearRect(0, 0, W, H);
+            [0,50,100].forEach(pct => {
+                const y = padTop + (1 - pct/100) * chartH;
+                ctx.strokeStyle = '#21262d'; ctx.lineWidth = 1;
+                ctx.beginPath(); ctx.moveTo(padLeft, y); ctx.lineTo(padLeft + chartW, y); ctx.stroke();
+                ctx.fillStyle = '#444'; ctx.font = '9px monospace'; ctx.textAlign = 'right';
+                ctx.fillText(pct + '%', padLeft - 6, y + 3);
+            });
+            const pad2 = n => String(n).padStart(2, '0');
+            for (let i = 0; i < 5; i++) {
+                const t = winStart + (i/4) * (winEnd - winStart);
+                const x = tx(t);
+                ctx.strokeStyle = '#30363d'; ctx.beginPath(); ctx.moveTo(x, padTop + chartH); ctx.lineTo(x, padTop + chartH + 4); ctx.stroke();
+                const d = new Date(t * 1000);
+                const label = hours <= 24 ? pad2(d.getHours()) + ':' + pad2(d.getMinutes()) : pad2(d.getMonth()+1) + '/' + pad2(d.getDate()) + ' ' + pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+                ctx.fillStyle = '#555'; ctx.font = '9px monospace'; ctx.textAlign = 'center';
+                ctx.fillText(label, x, padTop + chartH + 14);
+            }
+            Object.keys(seriesCfg).forEach(key => {
+                if (!window._inferenceSeriesEnabled || !window._inferenceSeriesEnabled[key]) return;
+                const pts = (seriesPts[key] || []).filter(p => p.ts >= winStart && p.ts <= winEnd && p.v > 0).sort((a,b) => a.ts - b.ts);
+                if (!pts.length) return;
+                const vals = pts.map(p => p.v);
+                const mn = Math.min(...vals), mx = Math.max(...vals);
+                const norm = v => mn === mx ? 0.5 : (v - mn) / (mx - mn);
+                const color = seriesCfg[key].color;
+                ctx.strokeStyle = color; ctx.lineWidth = 1.5; ctx.beginPath();
+                pts.forEach((p, i) => {
+                    const x = tx(p.ts), y = padTop + (1 - norm(p.v)) * chartH;
+                    if (i === 0) ctx.moveTo(x, y);
+                    else if (p.ts - pts[i-1].ts <= hours * 3600 * 0.12) ctx.lineTo(x, y);
+                    else ctx.moveTo(x, y);
+                });
+                ctx.stroke();
+                pts.forEach(p => {
+                    const x = tx(p.ts), y = padTop + (1 - norm(p.v)) * chartH;
+                    ctx.globalAlpha = 0.15; ctx.strokeStyle = color;
+                    ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x, padTop + chartH); ctx.stroke();
+                    ctx.globalAlpha = 1; ctx.fillStyle = color;
+                    ctx.beginPath(); ctx.arc(x, y, 2.5, 0, Math.PI * 2); ctx.fill();
+                });
+            });
+            canvas._blendData = { samples, winStart, winEnd, padLeft, padTop, chartW, chartH };
+            if (canvas._blendHandler) return;
+            canvas._blendHandler = ev => {
+                const d = canvas._blendData; if (!d) return;
+                const rect = canvas.getBoundingClientRect();
+                const scaleX = rect.width ? (canvas.width / rect.width) : 1;
+                const mx = (ev.clientX - rect.left) * scaleX;
+                let best = null, bd = 18;
+                (d.samples || []).forEach(s => {
+                    const x = d.padLeft + ((s.timestamp - d.winStart) / (d.winEnd - d.winStart)) * d.chartW;
+                    const dist = Math.abs(x - mx);
+                    if (dist <= bd) { bd = dist; best = s; }
+                });
+                let tip = document.getElementById('inference-blend-tooltip');
+                if (!tip) {
+                    tip = document.createElement('div'); tip.id = 'inference-blend-tooltip';
+                    tip.style.cssText = 'position:absolute; display:none; background:#161b22; border:1px solid #30363d; border-radius:6px; padding:8px 10px; font-family:monospace; font-size:0.7rem; color:#e6edf3; z-index:9999; pointer-events:none; white-space:nowrap;';
+                    document.body.appendChild(tip);
+                }
+                if (!best) { tip.style.display = 'none'; return; }
+                tip.style.display = 'block';
+                tip.style.left = (ev.pageX + 14) + 'px'; tip.style.top = (ev.pageY + 14) + 'px';
+                const t = new Date(best.timestamp * 1000);
+                tip.innerHTML = 'TIME: ' + t.toLocaleTimeString([], {hour12:false}) + ' &nbsp;|&nbsp; NODE: ' + (best.node || '—') + ' &nbsp;|&nbsp; MODEL: ' + (best.model || '—') + '<br>TTFT: ' + (best.ttft_ms ? best.ttft_ms.toFixed(0)+' ms' : '—') + ' &nbsp;|&nbsp; TOK/S: ' + (best.tokens_per_sec ? best.tokens_per_sec.toFixed(1) : '—') + '<br>GPU: ' + (best.gpu_power_w ? best.gpu_power_w.toFixed(0)+' W' : '—') + ' &nbsp;|&nbsp; J/TOK: ' + (best.joules_per_token ? best.joules_per_token.toFixed(4) : '—') + ' &nbsp;|&nbsp; TCO: ' + (best.tco_usd ? (best.tco_usd*1e6).toFixed(2)+' µ$' : '—');
+            };
+            canvas.addEventListener('mousemove', canvas._blendHandler);
+            canvas.addEventListener('mouseleave', () => { const tip = document.getElementById('inference-blend-tooltip'); if (tip) tip.style.display = 'none'; });
         }
 
         function updateTime(range) {
@@ -628,6 +712,8 @@
                 const isMatch = btn.textContent.toLowerCase() === range.toLowerCase();
                 btn.classList.toggle('active', isMatch);
             });
+            const kpiEl = document.getElementById('kpi-container');
+            if (kpiEl && kpiEl.style.display !== 'none') { showInference(document.getElementById('inference-tab-btn')); }
         }
 
         async function triggerLabAction(action) {
