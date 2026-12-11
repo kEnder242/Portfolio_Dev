@@ -275,7 +275,7 @@
             </div>
             <div class="telemetry-box">
                 <iframe id="grafana-main" src="about:blank"></iframe>
-                <div id="kpi-container" style="display:none; min-height:460px; max-height:700px; overflow-y:auto; padding:15px; background:#000;"></div>
+                <div id="kpi-container" style="display:none; width:100%; height:400px; padding:0; background:#111217; border:1px solid #21262d; border-radius:4px; overflow:hidden; flex-direction:column; box-sizing:border-box;"></div>
                 <!-- rageval-container removed (Sprint 118.17) -->
                 <div style="margin-top: 10px; text-align: center; font-size: 0.8rem; color: #666;">
                     Full dashboard: <a href="/grafana/" target="_blank" style="color: var(--accent-color); text-decoration: underline;">Open Grafana (/grafana/)</a>
@@ -418,7 +418,7 @@
         async function showInference(btn) {
             hideAllContainers();
             const kpi = document.getElementById('kpi-container');
-            kpi.style.display = 'block';
+            kpi.style.display = 'flex';
             kpi.innerHTML = "<div style='color:var(--accent-color); padding:20px; font-family:monospace;'>[LOADING INFERENCE SAMPLES...]</div>";
             document.querySelectorAll('.telemetry-tab').forEach(t => t.classList.remove('active'));
             btn.classList.add('active');
@@ -434,21 +434,7 @@
                 const payload = await r.json();
                 const samples = payload.samples || [];
 
-                const active = samples.filter(s => (s.total_tokens || 0) > 0);
-                const latestModel = active.length ? active[active.length-1].model || '—' : 'IDLE';
-                const latestEngine = active.length ? active[active.length-1].engine_type || '—' : 'IDLE';
-                const totalTokens = active.reduce((a,b) => a + (b.total_tokens||0), 0);
-                const totalQueries = active.length;
-
                 const { buckets } = buildInferenceBuckets(samples, hours);
-
-                const headerHtml = `
-                    <div style="font-family:monospace; font-size:0.7rem; color:#555; margin-bottom:14px; border-bottom:1px solid #21262d; padding-bottom:8px;">
-                        <span style="color:#8b949e;">ENGINE:</span> ${latestEngine} &nbsp;|&nbsp;
-                        <span style="color:#8b949e;">MODEL:</span> ${latestModel} &nbsp;|&nbsp;
-                        <span style="color:#8b949e;">QUERIES:</span> ${totalQueries} &nbsp;|&nbsp;
-                        <span style="color:#8b949e;">TOTAL TOKENS:</span> ${totalTokens.toLocaleString()} &nbsp;|&nbsp; <span style="color:#8b949e;">WINDOW:</span> ${currentTimeRange.toUpperCase()}
-                    </div>`;
 
                 const seriesCfg = {
                     ttft:   { label:'TTFT (ms)',  color:'#58a6ff' },
@@ -465,11 +451,13 @@
                     const mx = Math.max(0, ...buckets.map(b => b[key] || 0));
                     const on = window._inferenceSeriesEnabled[key];
                     const fmtMax = (key === 'tokens') ? Math.round(mx).toLocaleString() : (mx >= 10 || mx === 0 ? mx.toFixed(0) : mx.toFixed(1));
-                    pillsHtml += `<button type="button" class="inf-pill" data-key="${key}" style="display:inline-flex;align-items:center;gap:6px;background:#0d1117;border:1px solid #30363d;border-radius:999px;padding:4px 10px;font-family:monospace;font-size:0.65rem;color:#8b949e;cursor:pointer;opacity:${on?1:0.5};" onclick="window._inferenceSeriesEnabled['${key}'] = !window._inferenceSeriesEnabled['${key}']; this.style.opacity = window._inferenceSeriesEnabled['${key}'] ? 1 : 0.5; drawInferenceBlendTimeline(window._lastInferenceSamples, window._lastInferenceHours);"><span style="width:10px;height:10px;border-radius:2px;background:${seriesCfg[key].color};display:inline-block;"></span>${seriesCfg[key].label} 0–${fmtMax}</button>`;
+                    pillsHtml += `<button type="button" class="inf-pill" data-key="${key}" style="display:inline-flex;align-items:center;gap:6px;background:#181b1f;border:1px solid #2c3235;border-radius:999px;padding:3px 10px;font-family:monospace;font-size:0.68rem;color:#c9d1d9;cursor:pointer;opacity:${on?1:0.45};" onclick="window._inferenceSeriesEnabled['${key}'] = !window._inferenceSeriesEnabled['${key}']; this.style.opacity = window._inferenceSeriesEnabled['${key}'] ? 1 : 0.45; drawInferenceBlendTimeline(window._lastInferenceSamples, window._lastInferenceHours);"><span style="width:9px;height:9px;border-radius:2px;background:${seriesCfg[key].color};display:inline-block;"></span>${seriesCfg[key].label} 0–${fmtMax}</button>`;
                 });
-                const timelineHtml = `<div style="margin-bottom:10px;"><div style="font-family:monospace; font-size:0.7rem; color:#8b949e; letter-spacing:0.1em; margin-bottom:8px;">📈 CONTINUOUS INFERENCE WAVEFORM (0-BASELINE WALL-CLOCK · INDEPENDENT 0–MAX SCALES)</div><div style="display:flex; gap:8px; flex-wrap:wrap;">${pillsHtml}</div></div><canvas id="inference-blend-canvas" width="1000" height="290" style="width:100%; max-width:1000px; height:auto; background:#0d1117; border:1px solid #21262d; border-radius:6px; display:block;"></canvas>`;
-
-                kpi.innerHTML = headerHtml + timelineHtml;
+                kpi.innerHTML =
+                    `<div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center; padding:8px 12px 4px 12px; flex-shrink:0;">${pillsHtml}</div>` +
+                    `<div id="inference-canvas-wrap" style="flex:1; min-height:0; width:100%; position:relative;">` +
+                    `<canvas id="inference-blend-canvas" style="width:100%; height:100%; display:block; background:#111217;"></canvas>` +
+                    `</div>`;
                 requestAnimationFrame(() => drawInferenceBlendTimeline(samples, hours));
 
             } catch(err) {
@@ -482,8 +470,13 @@
         function drawInferenceBlendTimeline(samples, hours) {
             window._lastInferenceSamples = samples; window._lastInferenceHours = hours;
             const canvas = document.getElementById('inference-blend-canvas'); if (!canvas) return;
+            const wrap = document.getElementById('inference-canvas-wrap');
+            const cssW = Math.max(320, Math.round((wrap && wrap.clientWidth) || canvas.clientWidth || 1000));
+            const cssH = Math.max(200, Math.round((wrap && wrap.clientHeight) || canvas.clientHeight || 360));
+            if (canvas.width !== cssW) canvas.width = cssW;
+            if (canvas.height !== cssH) canvas.height = cssH;
             const ctx = canvas.getContext('2d');
-            const W = canvas.width, H = canvas.height, padLeft = 46, padTop = 14, padRight = 14, padBottom = 26;
+            const W = canvas.width, H = canvas.height, padLeft = 44, padTop = 12, padRight = 14, padBottom = 26;
             const chartW = W - padLeft - padRight, chartH = H - padTop - padBottom;
 
             const { buckets, tMin, tMax } = buildInferenceBuckets(samples, hours);
@@ -510,7 +503,7 @@
             const pad2 = v => String(v).padStart(2, '0');
             const drawFrame = (hoverIdx) => {
                 ctx.clearRect(0, 0, W, H);
-                ctx.fillStyle = '#0d1117';
+                ctx.fillStyle = '#111217';
                 ctx.fillRect(0, 0, W, H);
 
                 // Subtle horizontal percentage gridlines (0% baseline -> 100% window peak)
