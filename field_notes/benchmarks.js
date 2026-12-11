@@ -1567,13 +1567,24 @@ async function renderRoundTableScatter(mode) {
     let xLabel = 'Output Tokens ►';
     let yLabel = '▲ Total Energy (Joules)';
 
+    const hasPromptTokens = (mode === 'ttft') && samples.some(s => Number(s.prompt_tokens) > 0 && Number(s.ttft_ms) > 0);
+    if (mode === 'ttft') {
+        const titleEl = document.getElementById('rt-chart-title');
+        if (titleEl) {
+            titleEl.textContent = hasPromptTokens
+                ? '\u23F1\uFE0F Prefill Latency: TTFT (ms) vs. Prompt Tokens'
+                : '\u23F1\uFE0F Latency vs. Output Volume: TTFT (ms) vs. Output Tokens';
+        }
+    }
+
     const pts = [];
     samples.forEach(s => {
         let x, y;
         if (mode === 'ttft') {
-            x = Number(s.total_tokens);
+            x = hasPromptTokens ? Number(s.prompt_tokens) : Number(s.total_tokens);
             y = Number(s.ttft_ms);
-            xLabel = 'Output Tokens ►'; yLabel = '▲ TTFT (ms)';
+            xLabel = hasPromptTokens ? 'Prompt Tokens (Input Context) ►' : 'Output Tokens (awaiting prompt_tokens) ►';
+            yLabel = '▲ TTFT (ms)';
         } else if (mode === 'watts') {
             x = Number(s.total_tokens);
             y = Number(s.gpu_power_w);
@@ -1682,7 +1693,8 @@ async function renderRoundTableScatter(mode) {
                 '<div style="color:#8b949e;">TS: ' + ts + '</div>' +
                 '<div>Model: ' + (s.model || '—') + '</div>' +
                 '<div>X: ' + best.x.toFixed(2) + ' &nbsp; Y: ' + best.y.toFixed(2) + '</div>' +
-                '<div>Tokens: ' + (Number.isFinite(s.total_tokens) ? s.total_tokens.toLocaleString() : '—') + '</div>' +
+                (Number(s.prompt_tokens) > 0 ? '<div>Prompt tok: ' + Number(s.prompt_tokens).toLocaleString() + '</div>' : '') +
+                '<div>Output tok: ' + (Number.isFinite(s.total_tokens) ? s.total_tokens.toLocaleString() : '—') + '</div>' +
                 '<div>J/tok: ' + (Number.isFinite(s.joules_per_token) ? s.joules_per_token.toFixed(4) : '—') + '</div>' +
                 '<div>GPU W: ' + (Number.isFinite(s.gpu_power_w) ? s.gpu_power_w.toFixed(0) : '—') + '</div>' +
                 '<div>TTFT ms: ' + (Number.isFinite(s.ttft_ms) ? s.ttft_ms.toFixed(0) : '—') + '</div>' +
