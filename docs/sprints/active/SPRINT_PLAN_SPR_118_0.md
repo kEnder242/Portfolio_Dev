@@ -478,3 +478,79 @@ Rather than mutating inference routing in `infrastructure.json` (which would sac
   * Originally built to display `evaluate_rag.py` (`kender_audit` pass rate & keyword recall from `validation_ledger.jsonl`) plus "Pending Draft Insights (Rank < 4)" from `2022–2024.json`.
   * **Live Schema Pollution Discovery:** `validation_ledger.jsonl` (`296` rows) now mixes `55` legacy `kender_audit` RAG eval rows (mostly July 2026), **`166` LoRA training rows** (`final_loss`, `adapter_dir`), **`45` Fourth-Wall feedback intercepts**, and `30` raw rows — so `status.html:494` falsely counts all `211` non-RAG rows as `FAIL/ERRORS` (inflating error count to `249/296` and crushing Pass Rate to `5.7%`!).
   * Belongs out of `status.html` (operational uptime): strong fit for **`dna_forge.html`** (alongside Rank < 4 Draft Insights & DNA quality metrics) or **`research.html`** (alongside RSI Loops `LOOP-001`–`LOOP-006`) after filtering strictly by record type.
+
+---
+
+### §12. Phase 4 Roll-Up Audit (`BKM-097` / `BKM-077` / `BKM-086`) — Staged for AFK Approval
+
+#### 12.1 Authoritative `ANCHOR_TRACK` Reconciliation Table (`BKM-077 §2` — 1:1 Swim Lane Parity)
+
+| Swim Lane | Origin Prompt Summary | Agreed Architecture & Decisions | Mapped Story | Owner Tag | Status |
+| :--- | :--- | :--- | :--- | :---: | :---: |
+| **Phase 4: `#0`** | Open Phase 4 narrative; forgo stories until roll-up | Phase 4 narrative logged in §11; rolled up into Stories `118.10`–`118.18` on explicit roll-up command (`BKM-097`). | `§11–§12` | `[AGY:PRIMARY]` | `DONE` |
+| **Phase 4: `#1`** | Stack Sovereign Swarm Token Trajectory like Grafana; deprecate Continuous Trend | Mirror Grafana Panel 9 (`stacking: normal`, bottom→top `Local` → `Cloud` → `AGY`) on Canvas `renderSwarmTokenChart()`, solid (`CERTIFIED`) vs. diagonal hatch (`ESCALATED`), deprecate `📈 Continuous Trend` toggle. | **Story `118.12`** | `[SWARM:LOCAL]` | `STAGED` |
+| **Phase 4: `#2`** | Portray/stack aborts (red) & track local success rate improvement/degradation | Add paired `Local Swarm Reliability & Outcomes` chart directly below sharing the Sprint X-axis (`Local Silicon` default / `All Swarm` toggle): Green `CERTIFIED` / Amber `ESCALATED` / Red `ABORTED` stacked count bars + `0–100%` Success Rate overlay line + wasted-min tooltips + `--log-agy` footnote (grounded in Oracle `118.9`). | **Story `118.13`** | `[SWARM:LOCAL]` | `STAGED` |
+| **Phase 4: `#3.1`** | Fix `status.html` `SYSTEM` tab (no 5s client-only polling; match Prometheus/Grafana; `PERCENT` unification) | Replace ephemeral 5s client `<canvas>` with persisted Grafana `0–100%` `"System Triage (%)"` panel on `pinky-status-01` combining `CPU Load %`, `GPU Util %`, `GPU Mem Copy %`, `RAM %`, `VRAM %`, `Swap %`, and `PSI %` on one unified `%` axis across `1H/8H/24H/7D` with full hover. | **Story `118.14`** | `[SWARM:LOCAL]` | `STAGED` |
+| **Phase 4: `#3.2`** | Pivot `LEDGER` to `Decode Generation Efficiency`-style X/Y scatters under `benchmarks.html` Round Table tab | Rename `"Live Round Table Elapsed Time"` → `"Live Round Table Telemetry"`, quietly hide choppy Grafana Round Table panel (Canvas takes over), add sub-tabs: **`Elapsed Time`** (existing Canvas unchanged, default) \| **`Joules`** (`Total Joules vs. Output Tokens`, J/tok ray) \| **`TTFT`** (`TTFT ms vs. Prompt/Output Tokens`, prefill ray) \| **`Watts`** (`tok/s vs. GPU Watts`, tok/J ray); retire redundant `LEDGER` tab from `status.html`; update `SCR-082` Playwright test. | **Story `118.11`** (backend) + **Story `118.15`** (UI) | `[SWARM:LOCAL]` / `[SWARM:CLOUD]` | `STAGED` |
+| **Phase 4: `#3.3`** | Keep spikey `1H–7D` blended multi-Y-axis timeline on `status.html`; rename `KPI` → `INFERENCE` | Rename `KPI` tab → **`INFERENCE`**, keep 5 sparkline cards, drop duplicate 15-row `RECENT GENERATIONS` table, add spikey wall-clock `1H–7D` blended multi-Y-axis timeline graph synced to `1H/8H/24H/7D` controls via `/telemetry_kpi?hours=`. | **Story `118.11`** (backend) + **Story `118.16`** (UI) | `[SWARM:LOCAL]` | `STAGED` |
+| **Phase 4: `#3.4`** | Move `RAG EVAL` to top of `dna_forge.html`; fix schema/draft bugs; run Oracle sweep | Dedicated Pre-Implementation Cloud Oracle sweep (`Story 118.10`); relocate to top of `dna_forge/templates/dna_forge.html` (source template!), fix `validation_ledger.jsonl` schema collision (splitting RAG vs. LoRA vs. feedback), surface live `judge_backpressure.jsonl` (`4,827` rows), fix hardcoded `2022–2024` draft scan, inline expandable rows, normalize `validation_ledger.jsonl` perms (`600→644`), remove `RAG EVAL` tab from `status.html`. | **Story `118.10`** (`[ORACLE]`) + **Story `118.17`** (UI) | `[SWARM:ORACLE]` / `[SWARM:CLOUD]` | `STAGED` |
+
+#### 12.2 Pre-Flight Mistakes Avoided Ledger (`BKM-081` / `BKM-082`)
+1. **Compiled Template Clobber Trap (`dna_forge.html`):** `Portfolio_Dev/field_notes/dna_forge.html` is compiled by `dna_forge_build.py` from `Portfolio_Dev/dna_forge/templates/dna_forge.html` (`+ dna_forge/js/dna_forge.js` & `dna_forge/css/dna_forge.css`). Editing the compiled output directly would be overwritten on the next `build_site.py` run.
+2. **Stale vs. Live Telemetry Ledger Path:** Active `/telemetry_kpi` reads `HomeLabAI/logs/telemetry_ledger.jsonl` (`14,412` rows; `387` rows in trailing `7d`), NOT stale `HomeLabAI/data/telemetry_ledger.jsonl` (frozen June 2026).
+3. **`SCR-082` Playwright Regression Trap:** `HomeLabAI/src/tests/test_benchmarks_elapsed_time_ui.py:29` asserts `button.tab-btn:has-text('LIVE ROUND TABLE ELAPSED TIME')`. Renaming the tab to `"Live Round Table Telemetry"` MUST update `SCR-082` in lockstep.
+4. **Oracle `118.9` Data Pitfalls:** Never derive pass-rate from `summary.successful_runs` (`451` conflates `SUCCESS` + `COMPLETED_UNVERIFIED`), never put watchdog-censored `1800s` durations on a chart axis (tooltip-only), and always annotate `--log-agy`'s completion-only `100%` artifact.
+5. **Grafana Container Provisioning Reload (`BKM-057` / `BKM-024`):** Editing `pinky_dashboard.json` on disk requires restarting `field_grafana` (and verifying live `HTTP 200` + Playwright `0` console errors on both `status.html` and `benchmarks.html`).
+
+#### 12.3 Phase 4 AFK Operational Checklist (`BKM-086 §1.1`)
+- [ ] Pre-AFK Grounding Gap Resolution (confirm 3 minor ambiguities with operator before dispatch)
+- [ ] Silicon Reachability Pre-Check (`Kender :11434`, `M5 Air :8002`, `OpenCode :4097`, `ChromaDB :8001`, `Prometheus :9090`, `Grafana :3000`, `Foyer :8765`)
+- [ ] Story `118.10`: Pre-Implementation Cloud Oracle Sweep — Phase 4 Plan + `3.4` (`RAG EVAL` → DNA Forge) Architecture (`[SWARM:ORACLE]`)
+- [ ] Story `118.11`: Backend `/telemetry_kpi?hours=` Time-Windowing & `prompt_tokens` Plumbing (`[SWARM:LOCAL]` — `HomeLabAI`)
+- [ ] Story `118.12`: Lane `1` — Stacked Sovereign Swarm Token Trajectory + Deprecate Continuous Trend (`[SWARM:LOCAL]` — `Portfolio_Dev`)
+- [ ] Story `118.13`: Lane `2` — Paired Local Swarm Reliability & Outcomes Chart with Red Aborts & Success Rate % (`[SWARM:LOCAL]` — `Portfolio_Dev`)
+- [ ] Story `118.14`: Lane `3.1` — Persisted Grafana `0–100%` `System Triage (%)` Panel Replacing 5s Canvas (`[SWARM:LOCAL]` — `Portfolio_Dev`)
+- [ ] Story `118.15`: Lane `3.2` — `Live Round Table Telemetry` Sub-Tabs (`Elapsed Time` / `Joules` / `TTFT` / `Watts` Scatters) + Retire `LEDGER` + Update `SCR-082` (`[SWARM:CLOUD]` — `Portfolio_Dev` + `HomeLabAI`)
+- [ ] Story `118.16`: Lane `3.3` — Rename `KPI` → `INFERENCE` + Spikey `1H–7D` Multi-Axis Blended Timeline (`[SWARM:LOCAL]` — `Portfolio_Dev`)
+- [ ] Story `118.17`: Lane `3.4` — Relocate & Repair `RAG EVAL` at Top of DNA Forge + Retire `status.html` Tab (`[SWARM:CLOUD]` — `Portfolio_Dev`)
+- [ ] Story `118.18`: Live Silicon & Daemon Certification (`lab-attendant`, `field_grafana`, Playwright DOM/Zero-Error Sweep, `build_site.py`, `sprint_dna` sync, `BKM-007` Heads-Up Report) (`[AGY:PRIMARY]`)
+
+#### 12.4 Phase 4 Sprint Stories (4-Anchor Specification — `BKM-043`)
+
+* **Story `118.10` (`[SWARM:ORACLE]`):** Pre-Flight Adversarial Cloud Oracle Audit (`BKM-061`) on Phase 4 (`Stories 118.11–118.18`) with dedicated third-eye deep dive on **Lane `3.4`** (`validation_ledger.jsonl` vs. `judge_backpressure.jsonl` vs. `evaluate_rag.py` lifecycle, top-of-Forge UX placement, and cross-page consistency). Output: `Portfolio_Dev/docs/sprints/active/ORACLE_REVIEW_SPRINT_118_PH4.md`.
+* **Story `118.11` (`[SWARM:LOCAL]` — Backend Plumbing for `3.2` & `3.3`):**
+  * *Anchor 1:* `HomeLabAI/src/v5/foyer/router.py` (`L4490-4515` `handle_telemetry_kpi`), `HomeLabAI/src/infra/telemetry_collector.py` (`L37-73` `TelemetrySample`), `HomeLabAI/src/logic/cognitive_hub.py` (telemetry sample emission sites), `HomeLabAI/src/tests/test_telemetry_kpi_window.py` (new unit tests).
+  * *Anchor 2:* `/home/jallred/Dev_Lab/HomeLabAI/.venv/bin/pytest --noconftest HomeLabAI/src/tests/test_telemetry_kpi_window.py -v`
+  * *Anchor 3:* Extend `handle_telemetry_kpi` to accept optional `?hours=<float>` (`1..168`, returning all samples with `timestamp >= now - hours*3600`, capped at `max_rows=1000`, backward-compatible with `?n=`); add `prompt_tokens: int = 0` to `TelemetrySample` and populate from provider `usage.prompt_tokens` where available.
+  * *Anchor 4:* `[FEAT-T20.3]`, `[FEAT-641]`, `[BKM-024]`, `[WIS-015]`
+* **Story `118.12` (`[SWARM:LOCAL]` — Lane `1`):**
+  * *Anchor 1:* `Portfolio_Dev/field_notes/benchmarks.html` (`L772-795`, `L1077-1115`), `Portfolio_Dev/field_notes/benchmarks.js` (`L919-1115`).
+  * *Anchor 2:* `node --check Portfolio_Dev/field_notes/benchmarks.js` + `build_site.py` JS lint gate.
+  * *Anchor 3:* Remove `📈 Continuous Trend` button/branch; make Canvas `renderSwarmTokenChart()` default to single stacked bars per sprint (bottom→top `Local Silicon` `#3fb950` → `Opencode Cloud` `#f778ba` → `Fallback AGY` `#bc8cff`), split each tier solid (`CERTIFIED`) vs. diagonal hatch (`ESCALATED`), filter outlier sprint keys (`5`, `_116`, `_118`, `(none)`), add interactive hover tooltip.
+  * *Anchor 4:* `[FEAT-496]`, `[FEAT-522]`, `[BKM-049]`
+* **Story `118.13` (`[SWARM:LOCAL]` — Lane `2`):**
+  * *Anchor 1:* `Portfolio_Dev/field_notes/benchmarks.html` (directly below `#swarm-token-chart`), `Portfolio_Dev/field_notes/benchmarks.js` (new `renderSwarmReliabilityChart(runs)` invoked from `loadDelegationRuns()`).
+  * *Anchor 2:* `node --check Portfolio_Dev/field_notes/benchmarks.js` + `build_site.py` JS lint gate.
+  * *Anchor 3:* Add paired canvas `#swarm-reliability-chart` sharing the exact Sprint X-axis with toggle `Local Silicon` (default) \| `All Swarm`: left Y-axis stacked run counts (Green `#3fb950` `CERTIFIED`, Amber `#d29922` `ESCALATED`, Red `#f85149` `ABORTED`), right Y-axis `0–100%` Success Rate line (`CERTIFIED / total`), hover tooltip with `N/M (X%)`, raw abort split (`DISPATCH_FAILED` vs. `API_ERROR`), wasted wall-minutes floor, and `--log-agy` completion-only footnote.
+  * *Anchor 4:* `[FEAT-522]`, `[FEAT-552]`, `[BKM-049]`
+* **Story `118.14` (`[SWARM:LOCAL]` — Lane `3.1`):**
+  * *Anchor 1:* `Portfolio_Dev/monitor/grafana/provisioning/dashboards/pinky_dashboard.json` (new `panelId=12` `"System Triage (%)"`), `Portfolio_Dev/field_notes/status.html` (`L269`, `L285`, `L351-354`, `L674-820` retire client 5s canvas loop).
+  * *Anchor 2:* `python3 -m json.tool Portfolio_Dev/monitor/grafana/provisioning/dashboards/pinky_dashboard.json > /dev/null` + `build_site.py` JS lint gate.
+  * *Anchor 3:* Add persisted Grafana timeseries `panelId=12` (`unit: percent`, `min: 0`, `max: 100`) combining `hw_cpu_load_percent`, `DCGM_FI_DEV_GPU_UTIL`, `DCGM_FI_DEV_MEM_COPY_UTIL`, `RAM %`, `VRAM %`, `Swap %`, and `CPU/Mem/IO PSI %`; wire `status.html` `SYSTEM` tab to `updatePanel(12, this)` so `1H/8H/24H/7D` buttons and Grafana hover work natively; delete dead 5s `/sys_metrics` canvas poller.
+  * *Anchor 4:* `[FEAT-099]`, `[FEAT-T20.5]`, `[FEAT-641]`, `[BKM-057]`
+* **Story `118.15` (`[SWARM:CLOUD]` — Lane `3.2`):**
+  * *Anchor 1:* `Portfolio_Dev/field_notes/benchmarks.html` (`L687-735` `#tab-delta-t`), `Portfolio_Dev/field_notes/benchmarks.js` (new scatter renderer reusing Theil-Sen median ray math), `Portfolio_Dev/field_notes/status.html` (`L270`, `L283`, `L349`, `L374-420` retire `LEDGER` tab), `HomeLabAI/src/tests/test_benchmarks_elapsed_time_ui.py` (`L28-31` update tab label assertion).
+  * *Anchor 2:* `node --check Portfolio_Dev/field_notes/benchmarks.js` + `build_site.py` + `SCR-082` Playwright test.
+  * *Anchor 3:* Rename tab & section heading `"Live Round Table Elapsed Time"` → `"Live Round Table Telemetry"`; quietly hide choppy Grafana Round Table toggle/embed (Canvas `#delta-t-chart` takes over); add 4 sub-tabs: **`Elapsed Time`** (unchanged Canvas, default) \| **`Joules`** (`Energy Efficiency: Total Joules vs. Output Tokens`) \| **`TTFT`** (`Prefill Efficiency: TTFT (ms) vs. Prompt/Input Tokens`) \| **`Watts`** (`Perf-per-Watt: Throughput (tok/s) vs. GPU Power (W)`), colored by node (`pinky`/`brain`/`thought`/`lab`) with Theil-Sen rays & hover tooltips; remove redundant `LEDGER` tab from `status.html`.
+  * *Anchor 4:* `[FEAT-525]`, `[FEAT-T20.4]`, `[WIS-015]`, `[SCR-082]`
+* **Story `118.16` (`[SWARM:LOCAL]` — Lane `3.3`):**
+  * *Anchor 1:* `Portfolio_Dev/field_notes/status.html` (`L271`, `L274-279` `updateTime`, `L581-672` `showKpi` → `showInference`).
+  * *Anchor 2:* `build_site.py` JS lint gate + live Playwright check on `status.html`.
+  * *Anchor 3:* Rename `KPI` tab → **`INFERENCE`**; retain the 5 sparkline cards (`TTFT`, `THROUGHPUT`, `GPU POWER`, `J / TOKEN`, `SYNTHETIC TCO`); remove duplicate 15-row `RECENT GENERATIONS` table; render a spikey wall-clock multi-Y-axis blended timeline canvas right beneath the cards wired to `/attendant/telemetry_kpi?hours=<1|8|24|168>` and synced with `status.html`'s `1H/8H/24H/7D` time controls (interactive hover crosshair showing native units + clickable legend toggles).
+  * *Anchor 4:* `[FEAT-T20.4]`, `[FEAT-641]`, `[WIS-015]`
+* **Story `118.17` (`[SWARM:CLOUD]` — Lane `3.4`):**
+  * *Anchor 1:* `Portfolio_Dev/dna_forge/templates/dna_forge.html` (`L30-55`), `Portfolio_Dev/dna_forge/js/dna_forge.js`, `Portfolio_Dev/dna_forge/css/dna_forge.css`, `Portfolio_Dev/field_notes/status.html` (`L272`, `L286`, `L352`, `L462-579` retire `RAG EVAL` tab).
+  * *Anchor 2:* `python3 Portfolio_Dev/field_notes/dna_forge_build.py` + `build_site.py` JS lint & link gate.
+  * *Anchor 3:* Incorporate Story `118.10` Oracle guidance; add top-of-Forge Quality / RAG Eval panel/tab in `dna_forge/templates/dna_forge.html`, fix `validation_ledger.jsonl` schema partitioning (RAG `kender_audit` vs. LoRA training vs. feedback), surface live `judge_backpressure.jsonl` health, replace hardcoded `2022–2024` draft scan with dynamic lakehouse scan, add inline expandable rows, and remove `RAG EVAL` tab from `status.html`.
+  * *Anchor 4:* `[FEAT-401]`, `[FEAT-596]`, `[LOOP-004]`, `[LOOP-005]`
+* **Story `118.18` (`[AGY:PRIMARY]`):** Restart `lab-attendant.service` & `field_grafana`, fix `validation_ledger.jsonl` perms (`600→644`), run live `BKM-024` probes (`/telemetry_kpi?hours=168`, Grafana `panelId=12`), run headless Playwright zero-error verification on `benchmarks.html`, `status.html`, `dna_forge.html` + `SCR-082`, run `build_site.py` + `sync_sprint_dna.py`, log `--log-agy`, and deliver `BKM-007` Heads-Up Report.
