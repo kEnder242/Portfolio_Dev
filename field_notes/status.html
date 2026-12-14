@@ -523,7 +523,7 @@
             const pctOf = (key, v) => (v == null || !scale[key]) ? null : Math.min(1.04, v / scale[key]);
 
             const pad2 = v => String(v).padStart(2, '0');
-            const drawFrame = (hoverIdx) => {
+            const drawFrame = (hoverIdx, activeKey) => {
                 ctx.clearRect(0, 0, W, H);
                 ctx.fillStyle = '#111217';
                 ctx.fillRect(0, 0, W, H);
@@ -604,19 +604,19 @@
                     ctx.strokeStyle = 'rgba(201, 209, 217, 0.35)'; ctx.lineWidth = 1; ctx.setLineDash([4, 3]);
                     ctx.beginPath(); ctx.moveTo(hx, padTop); ctx.lineTo(hx, padTop + chartH); ctx.stroke();
                     ctx.restore();
-                    Object.keys(seriesCfg).forEach(key => {
-                        if (!window._inferenceSeriesEnabled || !window._inferenceSeriesEnabled[key]) return;
-                        const pc = pctOf(key, buckets[hoverIdx][key]);
-                        if (pc == null) return;
-                        ctx.fillStyle = seriesCfg[key].color;
-                        ctx.beginPath(); ctx.arc(hx, padTop + (1 - pc) * chartH, 3.5, 0, Math.PI * 2); ctx.fill();
-                        ctx.strokeStyle = '#111217'; ctx.lineWidth = 1.2; ctx.stroke();
-                    });
+                    if (activeKey && seriesCfg[activeKey]) {          // closest series only
+                        const pc = pctOf(activeKey, buckets[hoverIdx][activeKey]);
+                        if (pc != null) {
+                            ctx.fillStyle = seriesCfg[activeKey].color;
+                            ctx.beginPath(); ctx.arc(hx, padTop + (1 - pc) * chartH, 5, 0, Math.PI * 2); ctx.fill();
+                            ctx.strokeStyle = '#111217'; ctx.lineWidth = 1.5; ctx.stroke();
+                        }
+                    }
                 }
             };
 
             drawFrame(null);
-            canvas._blendState = { buckets, n, padLeft, chartW, drawFrame, scale };
+            canvas._blendState = { buckets, n, padLeft, chartW, padTop, chartH, drawFrame, scale, seriesCfg, pctOf };
             if (canvas._blendHandler) return;
             canvas._blendHandler = ev => {
                 const st = canvas._blendState; if (!st || st.n < 2) return;
@@ -626,7 +626,16 @@
                 const frac = Math.max(0, Math.min(1, (mx - st.padLeft) / st.chartW));
                 const idx = Math.round(frac * (st.n - 1));
                 const b = st.buckets[idx];
-                st.drawFrame(idx);
+                const scaleY = rect.height ? (canvas.height / rect.height) : 1;
+                const my = (ev.clientY - rect.top) * scaleY;
+                let activeKey = null, bestD = Infinity;
+                Object.keys(st.seriesCfg).forEach(k => {
+                    if (!window._inferenceSeriesEnabled || !window._inferenceSeriesEnabled[k]) return;
+                    const pcv = st.pctOf(k, b ? b[k] : null); if (pcv == null) return;
+                    const d = Math.abs(st.padTop + (1 - pcv) * st.chartH - my);
+                    if (d < bestD) { bestD = d; activeKey = k; }
+                });
+                st.drawFrame(idx, activeKey);
 
                 let tip = document.getElementById('inference-blend-tooltip');
                 if (!tip) {
@@ -645,18 +654,17 @@
                     return;
                 }
                 const h = b.held, sc = st.scale;
-                const pc = (v, k) => (v != null && sc[k] ? Math.round(100 * v / sc[k]) + '%' + (v > sc[k] ? '\u25b2' : '') : '\u2014');
                 const ageMin = b.ageSec / 60;
                 const ageStr = b.count ? 'new turn this bucket' : (ageMin < 90 ? 'held ' + ageMin.toFixed(0) + ' min' : 'held ' + (ageMin / 60).toFixed(1) + ' h');
-                const jptStr = h.out_tok > 0 ? (h.joules / h.out_tok).toFixed(2) + ' J/tok' : '\u2014';
-                const inStr = b.in_tok != null ? Math.round(b.in_tok).toLocaleString() + ' (' + pc(b.in_tok, 'in_tok') + ')' : '\u2014';
-                tip.innerHTML =
-                    'TIME: ' + tStr + ' &nbsp;|&nbsp; <span style="color:#8b949e;">' + ageStr + (b.count > 1 ? ' (' + b.count + ' turns, last shown)' : '') + '</span>' +
-                    '<br>LAST TURN: ' + new Date(h.ts * 1000).toLocaleTimeString([], {hour12:false}) + ' &nbsp;|&nbsp; NODE: ' + (h.node || '\u2014') +
-                    '<br><span style="color:#58a6ff;">TTFT:</span> ' + h.ttft.toFixed(0) + ' ms (' + pc(h.ttft, 'ttft') + ') &nbsp;|&nbsp; <span style="color:#39c5cf;">IN TOK:</span> ' + inStr +
-                    '<br><span style="color:#3fb950;">OUT TOK:</span> ' + Math.round(h.out_tok).toLocaleString() + ' (' + pc(h.out_tok, 'out_tok') + ') &nbsp;|&nbsp; <span style="color:#e3b341;">TOK/S:</span> ' + h.tps.toFixed(1) + ' (' + pc(h.tps, 'tps') + ')' +
-                    '<br><span style="color:#f78166;">GPU:</span> ' + h.power.toFixed(0) + ' W (' + pc(h.power, 'power') + ') &nbsp;|&nbsp; <span style="color:#d2a8ff;">JOULES:</span> ' + h.joules.toFixed(1) + ' J (' + pc(h.joules, 'joules') + ')' +
-                    '<br><span style="color:#8b949e;">DERIVED:</span> ' + jptStr + ' &nbsp;|&nbsp; TCO: ' + h.tco_u.toFixed(2) + ' \u00b5$';
+                const lbl = { ttft: ['TTFT', h.ttft, 0, ' ms'], in_tok: ['IN TOK', b.in_tok, 0, ''], out_tok: ['OUT TOK', h.out_tok, 0, ''],
+                              tps: ['TOK/S', h.tps, 1, ''], power: ['GPU', h.power, 0, ' W'], joules: ['JOULES', h.joules, 1, ' J'] };
+                const L = lbl[activeKey];
+                const head = 'TIME: ' + tStr + ' &nbsp;|&nbsp; <span style="color:#8b949e;">' + ageStr + (b.count > 1 ? ' (' + b.count + ' turns, last shown)' : '') + '</span>' +
+                    '<br>LAST TURN: ' + new Date(h.ts * 1000).toLocaleTimeString([], {hour12:false}) + ' &nbsp;|&nbsp; NODE: ' + (h.node || '\u2014');
+                if (!L || L[1] == null) { tip.innerHTML = head; return; }
+                const val = L[2] ? Number(L[1]).toFixed(L[2]) : Math.round(L[1]).toLocaleString();
+                const pcs = sc[activeKey] ? Math.round(100 * L[1] / sc[activeKey]) + '% of p95' + (L[1] > sc[activeKey] ? ' \u25b2' : '') : '';
+                tip.innerHTML = head + '<br><span style="color:' + st.seriesCfg[activeKey].color + ';font-weight:bold;">' + L[0] + ':</span> ' + val + L[3] + ' &nbsp;(' + pcs + ')';
             };
             canvas.addEventListener('mousemove', canvas._blendHandler);
             canvas.addEventListener('mouseleave', () => {
