@@ -1659,47 +1659,9 @@ async function renderRoundTableScatter(mode) {
         ctx.stroke();
     });
 
-    // Trend lines (same method family as Decode Generation Efficiency): outlier-resistant Theil-Sen.
-    //  solid-dash = through-origin ray  y = median(y/x)·x      (cf. median tok/s ray on the decode chart)
-    //  dotted     = Theil-Sen with intercept  y = a + b·x       (reveals fixed overhead, e.g. prefill floor)
-    let trendNote = '';
-    if (pts.length >= 8 && (mode === 'ttft' || mode === 'joules')) {
-        const med = (arr) => { const t = arr.slice().sort((a, b) => a - b); const m = t.length >> 1; return t.length % 2 ? t[m] : (t[m - 1] + t[m]) / 2; };
-        const unitX = (mode === 'ttft') ? (hasPromptTokens ? 'prompt tok' : 'output tok') : 'output tok';
-        const unitY = (mode === 'ttft') ? 'ms' : 'J';
-        const k0 = med(pts.map(p => p.y / p.x));
-        const sample = pts.length > 500 ? pts.filter((_, i) => i % Math.ceil(pts.length / 500) === 0) : pts;
-        const slopes = [];
-        for (let i = 0; i < sample.length; i++) for (let j = i + 1; j < sample.length; j++) {
-            const dx = sample[j].x - sample[i].x; if (Math.abs(dx) > 1e-9) slopes.push((sample[j].y - sample[i].y) / dx);
-        }
-        const b1 = slopes.length ? med(slopes) : k0;
-        const a1 = med(pts.map(p => p.y - b1 * p.x));
-        const drawLine = (y0, y1, color, dash, lw) => {
-            // clip the segment x in [0,maxX] to y in [0,maxY]
-            let xa = 0, ya = y0, xb = maxX, yb = y1;
-            const slope = (yb - ya) / (xb - xa || 1);
-            if (ya < 0) { xa = (0 - ya) / slope; ya = 0; }
-            if (yb > maxY) { xb = xa + (maxY - ya) / slope; yb = maxY; }
-            if (ya > maxY || xb <= xa) return;
-            ctx.save(); ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = lw;
-            ctx.beginPath(); ctx.moveTo(px(xa), py(ya)); ctx.lineTo(px(xb), py(yb)); ctx.stroke(); ctx.restore();
-            return { x: px(xb), y: py(yb) };
-        };
-        const e0 = drawLine(0, k0 * maxX, '#f0f6fc', [7, 5], 1.6);
-        const e1 = drawLine(a1, a1 + b1 * maxX, '#ffa657', [2, 3], 1.8);
-        ctx.font = '10px "JetBrains Mono", monospace'; ctx.textAlign = 'left';   // fixed legend top-left: no overlap with end-of-line points
-        const lx = padLeft + 10, ly = padTop + 14;
-        ctx.save(); ctx.setLineDash([7, 5]); ctx.strokeStyle = '#f0f6fc'; ctx.lineWidth = 1.6; ctx.beginPath(); ctx.moveTo(lx, ly - 3); ctx.lineTo(lx + 22, ly - 3); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#f0f6fc'; ctx.fillText('median ' + k0.toFixed(k0 < 10 ? 2 : 1) + ' ' + unitY + '/' + unitX + ' (through origin)', lx + 28, ly);
-        ctx.save(); ctx.setLineDash([2, 3]); ctx.strokeStyle = '#ffa657'; ctx.lineWidth = 1.8; ctx.beginPath(); ctx.moveTo(lx, ly + 13); ctx.lineTo(lx + 22, ly + 13); ctx.stroke(); ctx.restore();
-        ctx.fillStyle = '#ffa657'; ctx.fillText('Theil-Sen fit: ' + a1.toFixed(0) + (b1 >= 0 ? ' + ' : ' - ') + Math.abs(b1).toFixed(b1 < 10 ? 2 : 1) + '·x', lx + 28, ly + 16);
-        trendNote = ' · trend: median ' + k0.toFixed(2) + ' ' + unitY + '/' + unitX + ' (dashed), fit ' + a1.toFixed(1) + ' + ' + b1.toFixed(3) + '·x (dotted)';
-    }
-
     if (meta) {
         if (pts.length) {
-            meta.textContent = pts.length + ' samples · live 7-day telemetry' + trendNote;
+            meta.textContent = pts.length + ' samples · live 7-day telemetry';
         } else {
             meta.textContent = 'No telemetry samples — attendant endpoint unreachable or empty window.';
         }
