@@ -384,17 +384,18 @@
                     const jpt = Number(s.joules_per_token) || 0;
                     const joules = (jpt > 0 && out_tok > 0) ? jpt * out_tok : (pwr > 0 && dur > 0 ? pwr * dur : 0);
                     return {
-                        ts: s.timestamp, ttft: Number(s.ttft_ms) || 0, in_tok, out_tok, tokens: out_tok, tps, power: pwr, joules,
-                        tco_u: (Number(s.tco_usd) || 0) * 1e6, node: s.node || '', model: s.model || ''
+                        ts: s.timestamp, ttft: (Number(s.ttft_ms) || 0) / 1000, total_s: dur > 0 ? dur : null, in_tok, out_tok, tokens: out_tok,
+                        tot_tok: in_tok != null ? in_tok + out_tok : null, tps, power: pwr, joules,
+                        tco_u: (Number(s.tco_usd) || 0) * 1e6, node: s.node || '', engine: s.engine_type || '', model: s.model || ''
                     };
                 })
                 .sort((a, b) => a.ts - b.ts);
             const turns = allTurns.filter(t => t.ts >= tMin);
-            let priorHeld = null, priorInTok = null;
+            let priorHeld = null, priorInTok = null, priorTot = null;
             for (let i = 0; i < allTurns.length; i++) {
                 if (allTurns[i].ts < tMin) {
                     priorHeld = allTurns[i];
-                    if (allTurns[i].in_tok != null) priorInTok = allTurns[i].in_tok;
+                    if (allTurns[i].in_tok != null) { priorInTok = allTurns[i].in_tok; priorTot = allTurns[i].tot_tok; }
                 } else break;
             }
 
@@ -406,23 +407,24 @@
                 if (!v.length) return 0;
                 return v[Math.min(v.length - 1, Math.floor(0.95 * (v.length - 1) + 0.5))] || v[v.length - 1];
             };
+            const timeScale = p95(scalePool.map(t => t.total_s)) || p95(scalePool.map(t => t.ttft)) || 1;   // total time + TTFT share ONE seconds scale
+            const tokScale = p95(inPool.map(t => t.tot_tok)) || 0;                                          // input + total tokens share ONE token scale
             const scale = {
-                ttft:    p95(scalePool.map(t => t.ttft)) || 1,
-                in_tok:  p95(inPool.map(t => t.in_tok)),
-                out_tok: p95(scalePool.map(t => t.out_tok)) || 1,
-                tps:     p95(scalePool.map(t => t.tps)) || 1,
-                power:   p95(scalePool.map(t => t.power)) || 1,
-                joules:  p95(scalePool.map(t => t.joules)) || 1
+                total:   timeScale,
+                ttft:    timeScale,
+                in_tok:  tokScale,
+                tot_tok: tokScale,
+                power:   p95(scalePool.map(t => t.power)) || 1
             };
 
             const buckets = [];
-            let ptr = 0, held = priorHeld, heldInTok = priorInTok;
+            let ptr = 0, held = priorHeld, heldInTok = priorInTok, heldTot = priorTot;
             for (let i = 0; i < bucketCount; i++) {
                 const tStart = tMin + i * stepSec, tEnd = tStart + stepSec;
                 let fresh = 0;
                 while (ptr < turns.length && turns[ptr].ts <= tEnd) {
                     held = turns[ptr];
-                    if (turns[ptr].in_tok != null) heldInTok = turns[ptr].in_tok;
+                    if (turns[ptr].in_tok != null) { heldInTok = turns[ptr].in_tok; heldTot = turns[ptr].tot_tok; }
                     ptr++; fresh++;
                 }
                 buckets.push({
@@ -430,12 +432,11 @@
                     count: fresh,
                     held,
                     ageSec: held ? Math.max(0, (tStart + stepSec * 0.5) - held.ts) : null,
+                    total:   held ? held.total_s : null,
                     ttft:    held ? held.ttft : null,
                     in_tok:  heldInTok,
-                    out_tok: held ? held.out_tok : null,
-                    tps:     held ? held.tps : null,
-                    power:   held ? held.power : null,
-                    joules:  held ? held.joules : null
+                    tot_tok: heldTot,
+                    power:   held ? held.power : null
                 });
             }
             return { buckets, tMin, tMax: nowSec, stepSec, turns, scale };
@@ -465,14 +466,13 @@
                 const { scale } = buildInferenceBuckets(samples, hours);
 
                 const seriesCfg = {
-                    ttft:    { label:'TTFT (ms)',  color:'#58a6ff' },
-                    in_tok:  { label:'IN TOK',     color:'#39c5cf' },
-                    out_tok: { label:'OUT TOK',    color:'#3fb950' },
-                    tps:     { label:'TOK/S',      color:'#e3b341' },
-                    power:   { label:'GPU W',      color:'#f78166' },
-                    joules:  { label:'JOULES (J)', color:'#d2a8ff' }
+                    total:   { label:'TOTAL TIME (s)', color:'#e3b341' },
+                    ttft:    { label:'TTFT (s)',       color:'#58a6ff' },
+                    in_tok:  { label:'IN TOK',         color:'#39c5cf' },
+                    tot_tok: { label:'TOTAL TOK',      color:'#3fb950' },
+                    power:   { label:'GPU W (local)',  color:'#f78166' }
                 };
-                window._inferenceSeriesEnabled = window._inferenceSeriesEnabled || { ttft:true, in_tok:true, out_tok:true, tps:true, power:true, joules:true };
+                window._inferenceSeriesEnabled = window._inferenceSeriesEnabled || { total:true, ttft:true, in_tok:true, tot_tok:true, power:true };
                 Object.keys(seriesCfg).forEach(k => {
                     if (typeof window._inferenceSeriesEnabled[k] === 'undefined') window._inferenceSeriesEnabled[k] = true;
                 });
@@ -480,7 +480,7 @@
                 Object.keys(seriesCfg).forEach(key => {
                     const on = window._inferenceSeriesEnabled[key];
                     const sv = scale[key];
-                    const fmtP = !sv ? '\u2014' : ((key === 'in_tok' || key === 'out_tok') ? Math.round(sv).toLocaleString() : (key === 'tps' ? sv.toFixed(1) : (sv >= 100 ? sv.toFixed(0) : sv.toFixed(1))));
+                    const fmtP = !sv ? '\u2014' : ((key === 'in_tok' || key === 'tot_tok') ? Math.round(sv).toLocaleString() : ((key === 'total' || key === 'ttft') ? sv.toFixed(1) + ' s' : (sv >= 100 ? sv.toFixed(0) : sv.toFixed(1))));
                     pillsHtml += `<button type="button" class="inf-pill" data-key="${key}" style="display:inline-flex;align-items:center;gap:6px;background:#181b1f;border:1px solid #2c3235;border-radius:999px;padding:3px 10px;font-family:monospace;font-size:0.68rem;color:#c9d1d9;cursor:pointer;opacity:${on?1:0.45};" onclick="window._inferenceSeriesEnabled['${key}'] = !window._inferenceSeriesEnabled['${key}']; this.style.opacity = window._inferenceSeriesEnabled['${key}'] ? 1 : 0.45; drawInferenceBlendTimeline(window._lastInferenceSamples, window._lastInferenceHours);"><span style="width:9px;height:9px;border-radius:2px;background:${seriesCfg[key].color};display:inline-block;"></span>${seriesCfg[key].label} <span style="color:#8b949e;">p95</span> ${fmtP}</button>`;
                 });
                 kpi.innerHTML =
@@ -513,13 +513,12 @@
             const n = buckets.length;
             const xOf = i => padLeft + (n > 1 ? (i / (n - 1)) * chartW : chartW / 2);
             const seriesCfg = {
-                ttft:    { label: 'TTFT (ms)',  color: '#58a6ff' },
-                in_tok:  { label: 'IN TOK',     color: '#39c5cf' },
-                out_tok: { label: 'OUT TOK',    color: '#3fb950' },
-                tps:     { label: 'TOK/S',      color: '#e3b341' },
-                power:   { label: 'GPU W',      color: '#f78166' },
-                joules:  { label: 'JOULES (J)', color: '#d2a8ff' }
-            };
+                    total:   { label:'TOTAL TIME (s)', color:'#e3b341' },
+                    ttft:    { label:'TTFT (s)',       color:'#58a6ff' },
+                    in_tok:  { label:'IN TOK',         color:'#39c5cf' },
+                    tot_tok: { label:'TOTAL TOK',      color:'#3fb950' },
+                    power:   { label:'GPU W (local)',  color:'#f78166' }
+                };
             const pctOf = (key, v) => (v == null || !scale[key]) ? null : Math.min(1.04, v / scale[key]);
 
             const pad2 = v => String(v).padStart(2, '0');
@@ -656,11 +655,11 @@
                 const h = b.held, sc = st.scale;
                 const ageMin = b.ageSec / 60;
                 const ageStr = b.count ? 'new turn this bucket' : (ageMin < 90 ? 'held ' + ageMin.toFixed(0) + ' min' : 'held ' + (ageMin / 60).toFixed(1) + ' h');
-                const lbl = { ttft: ['TTFT', h.ttft, 0, ' ms'], in_tok: ['IN TOK', b.in_tok, 0, ''], out_tok: ['OUT TOK', h.out_tok, 0, ''],
-                              tps: ['TOK/S', h.tps, 1, ''], power: ['GPU', h.power, 0, ' W'], joules: ['JOULES', h.joules, 1, ' J'] };
+                const lbl = { total: ['TOTAL TIME', h.total_s, 1, ' s'], ttft: ['TTFT', h.ttft, 2, ' s'], in_tok: ['IN TOK', b.in_tok, 0, ''],
+                              tot_tok: ['TOTAL TOK', b.tot_tok, 0, ''], power: ['GPU (local)', h.power, 0, ' W'] };
                 const L = lbl[activeKey];
                 const head = 'TIME: ' + tStr + ' &nbsp;|&nbsp; <span style="color:#8b949e;">' + ageStr + (b.count > 1 ? ' (' + b.count + ' turns, last shown)' : '') + '</span>' +
-                    '<br>LAST TURN: ' + new Date(h.ts * 1000).toLocaleTimeString([], {hour12:false}) + ' &nbsp;|&nbsp; NODE: ' + (h.node || '\u2014');
+                    '<br>LAST TURN: ' + new Date(h.ts * 1000).toLocaleTimeString([], {hour12:false}) + ' &nbsp;|&nbsp; NODE: ' + (h.node || '\u2014') + (h.engine ? ' &middot; ' + h.engine : '');
                 if (!L || L[1] == null) { tip.innerHTML = head; return; }
                 const val = L[2] ? Number(L[1]).toFixed(L[2]) : Math.round(L[1]).toLocaleString();
                 const pcs = sc[activeKey] ? Math.round(100 * L[1] / sc[activeKey]) + '% of p95' + (L[1] > sc[activeKey] ? ' \u25b2' : '') : '';
